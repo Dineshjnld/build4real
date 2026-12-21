@@ -34,13 +34,19 @@ function receive(offer,request){
 }
 export async function exchange(seeker,offers){
  const offer=shortlistReferrals(offers,[],seeker)[0]
- const row={seeker,offer,messages:[],state:'No match'}
+ const row={seeker,offer,messages:[],chat:[],state:'No match'}
  if(!offer)return row
  const request={id:seeker.name,offer:offer.id,skill:seeker.skill,years:seeker.years}
  const task=receive({...offer,available:offer.available!==false},request)
  if(typeof task==='string')return {...row,state:task}
- row.messages.push([seeker.name,'I’m interested in the '+offer.role+' opening. I have '+request.years+' years of experience with '+request.skill+'. Are you taking requests?'],
- [offer.name,'Yes. You meet the '+offer.minimum+'–'+offer.maximum+' year requirement. '+task.question])
+ const first=seeker.name.split(' ')[0]
+ const question={
+  testing:'How did you test '+seeker.project+'? A specific case would help me review the work.',
+  ownership:'Which part of '+seeker.project+' did you build yourself?',
+  debugging:'Can you describe one bug you found in '+seeker.project+' and how you fixed it?'
+ }[task.topic]
+ row.messages.push([seeker.name,'Hi '+offer.name.split(' ')[0]+', I’m checking the '+offer.role+' role in '+offer.city+' for '+first+'. They used '+request.skill+' on '+seeker.project+' and have '+request.years+(request.years===1?' year':' years')+' of experience. Are you accepting referrals?',Date.now()],
+ [offer.name,'Yes, the role is open at '+offer.company+'. '+question,Date.now()])
  const draft=await draftReply(task,1,async(_,topic)=>({[topic]:seeker.notes[topic]}))
  row.answer=draft?.answer
  row.state=row.answer?'Review draft':'Missing evidence'
@@ -88,7 +94,7 @@ export async function mountDemo(host,el,action){
  host.replaceChildren(shell)
  function render(){
   const current=records[selected]
-  stats.textContent=records.reduce((n,r)=>n+r.messages.length,0)+' messages · '+records.filter(r=>r.connected).length+' introductions'
+  stats.textContent=records.reduce((n,r)=>n+r.messages.length+r.chat.length,0)+' messages · '+records.filter(r=>r.connected).length+' introductions'
   rail.replaceChildren();picker.replaceChildren()
   records.forEach((r,i)=>{
    const b=action('',()=>{selected=i;render();rail.children[i].focus({preventScroll:true})})
@@ -109,11 +115,13 @@ export async function mountDemo(host,el,action){
    p.append(el('small',side),el('strong',name),el('span',project),el('span',meta))
    profiles.append(p)
   }
+  const why=el('details',null,'pair-why')
+  why.append(el('summary','Why this match?'),el('p',s.interest+' matches the opening. '+s.years+' years with '+s.skill+' falls within the '+o.minimum+'–'+o.maximum+' year range. '+o.name+' accepts requests and asks about '+o.topic+'.'))
   const thread=el('div',null,'pair-thread')
   thread.setAttribute('aria-live','polite')
-  for(const [sender,text] of current.messages){
+  for(const [sender,text,time] of current.messages){
    const bubble=el('div',null,sender===s.name?'from-seeker':'from-employee')
-   bubble.append(el('small',sender+' · Agent'),el('div',text));thread.append(bubble)
+   bubble.append(el('small',sender+' · Agent · '+new Date(time).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})),el('div',text));thread.append(bubble)
   }
   const review=el('div',null,'pair-review')
   const decide=(label,fn)=>review.append(action(label,()=>{fn();metric(label);render()},'primary'))
@@ -121,21 +129,46 @@ export async function mountDemo(host,el,action){
   else if(!current.answer)review.append(el('strong','No saved '+o.topic+' evidence'),el('p','The seeker agent stopped here. It cannot invent a project answer.'))
   else if(!current.shared){
    review.append(el('strong','Private draft · '+s.project),el('p',current.answer))
+   review.append(el('small','Source · '+o.topic+' note from '+s.project+'. Only this answer will be shared with '+o.name+'.'))
    decide('Share demo answer',()=>{
     current.shared=true;current.state='Awaiting approvals'
-    current.messages.push([s.name,current.answer],[o.name,'Thanks for sharing your '+o.topic+' example. I’ll leave the introduction to both of you.'])
+    current.messages.push([s.name,current.answer,Date.now()],[o.name,'I’ve added that example to the request for '+o.name.split(' ')[0]+'. They’ll review it before you can message each other.',Date.now()])
    })
   }else{
    review.append(el('strong',current.connected?'Introduced · Demo complete':'Human review'),el('p','Seeker '+(current.seekerOK?'approved':'pending')+' · Referrer '+(current.referrerOK?'approved':'pending')))
    for(const [key,label] of [['seekerOK','Approve as seeker'],['referrerOK','Approve as referrer']]){
     if(!current[key])decide(label,()=>{
      current[key]=true
+     current.state=current.seekerOK?'Waiting for referrer':'Waiting for seeker'
      if(current.seekerOK&&current.referrerOK){current.connected=true;current.state='Introduced'}
     })
    }
   }
   if(!current.closed&&!current.connected)review.append(action('Decline demo',()=>{current.closed=true;current.state='Declined';metric('Decline','Declined');render()}))
-  pane.replaceChildren(profiles,el('h3',o.role+' · '+o.city),thread,review,el('small','Local rules only. You play both people. No external messages or model calls.'))
+  if(current.connected){
+   const compose=el('form',null,'pair-compose'),person=el('select'),message=el('input'),send=el('button','Send in demo','primary')
+   person.setAttribute('aria-label','Write as')
+   for(const name of [s.name,o.name])person.add(new Option(name,name))
+   person.value=current.nextSender||s.name
+   message.placeholder='Write a message about the role'
+   message.setAttribute('aria-label','Demo message');message.maxLength=500;message.required=true
+   review.append(el('strong','Inbox unlocked · No application submitted'))
+   for(const entry of current.chat){
+    const bubble=el('div',null,'demo-note')
+    bubble.append(el('small',entry.name+' · '+entry.time),el('div',entry.body))
+    review.append(bubble)
+   }
+   compose.append(person,message,send)
+   compose.onsubmit=e=>{
+    e.preventDefault()
+    if(!message.value.trim())return
+    current.chat.push({name:person.value,body:message.value.trim(),time:new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})})
+    current.nextSender=person.value===s.name?o.name:s.name
+    render();pane.querySelector('.pair-compose input').focus()
+   }
+   review.append(compose)
+  }
+  pane.replaceChildren(profiles,el('h3',o.role+' · '+o.city),why,thread,review,el('small','Simulation · You play both people. Messages stay in this tab until you reload or reset.'))
  }
  render()
 }
