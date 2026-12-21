@@ -47,7 +47,12 @@ def run(base):
         page.locator("#city-query").fill("Hyderabad")
         page.locator("#city-query").press("Enter")
         page.locator("#scout-matches").click()
-        page.wait_for_function(r"/\b[\d,]+ companies\b/.test(document.getElementById('scope-note').innerText) && document.getElementById('scout-overview').innerText.includes('mapped by area')")
+        # Early responses can contain only the two hand-curated companies.
+        page.wait_for_function("""() => {
+            const count = document.getElementById('scope-note').innerText.replaceAll(',', '')
+            return parseInt(count, 10) >= 800 &&
+                document.getElementById('scout-overview').innerText.includes('mapped by area')
+        }""", timeout=30000)
         print("Hyderabad", page.locator("#scout-overview").inner_text()[:60].replace("\n", " "), flush=True)
         page.locator("#scout-request").fill("Python jobs in Hyderabad")
         page.locator("#scout-request").press("Enter")

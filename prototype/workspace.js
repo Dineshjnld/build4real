@@ -2227,7 +2227,7 @@ async function refresh(message=''){
  finally{if(n===loadNumber)$('content').removeAttribute('aria-busy')}
 }
 let openings=[],feedVersion=0,cityFilter='',searchedCity=''
-let directory=original,directoryVersion=0
+let directory=[],directoryVersion=0,directoryNotice='Loading company directory…'
 const employerAreas=new Map([
  ['https://krify.com/careers/',{city:'Kakinada',area:'Thimmapuram',point:[82.24927,17.03135],source:'https://krify.com/contact-us/',geo:'https://www.openstreetmap.org/node/5626613457'}],
  ['https://nevatrix.com/careers',{city:'Warangal',area:'Kazipet',point:[79.53074,17.97764],source:'https://nevatrix.com/careers',geo:'https://www.geonames.org/1267354/'}]
@@ -2561,6 +2561,7 @@ function renderDirectory(items){
  const matched=items.flatMap(x=>x.jobs),examples=matched.filter(sampleRole).length
  $('finder-count').textContent=items.length+(items.length===1?' company location':' company locations')+' · '+roleTotal(matched.length-examples,examples)+(filtering()?' · Company results only':'')
  $('finder-reset').textContent='Clear search'
+ if(directoryNotice)$('finder-count').textContent=directoryNotice
  $('finder-reset').hidden=!filtering()
  gridItems=items
  if($('company-grid').hidden)return
@@ -2617,6 +2618,7 @@ async function loadDirectory(background=false){
  await registerPoints(rows)
  const leads=await startupCatalog(await cities)
  if(n!==directoryVersion)return
+ directoryNotice=leads.length?'':'Partial directory · Refresh to retry'
  const next=combineCompanies(original.concat(pages,employers,rows.filter(r=>!pages.some(p=>p.city===r.city&&p.careers===r.careers))),leads)
  if(selectedCompany&&$('company-profile').open){
   const current=next.find(s=>['name','city','careers','reviewed'].every(k=>s[k]===selectedCompany[k]))
@@ -2918,6 +2920,7 @@ function renderScout(visible,counts){
  $('scope-note').textContent=(!counts.size&&!n?'No mapped matches. Try a wider area.':
   n?n.toLocaleString('en-IN')+(n===1?' company.':' companies.'):'Showing selected listings.')+
   (radius?' Approximate areas or city centres.':'')
+ if(directoryNotice&&!browseKind())$('scope-note').textContent=directoryNotice
  if(!picks.hidden){
   const ranked=companies.map(x=>({s:x.s,roles:x.jobs.filter(r=>!sampleRole(r)).length}))
   ranked.sort((a,b)=>b.roles-a.roles||byDistance(a.s,b.s)||a.s.name.localeCompare(b.s.name))
@@ -3054,6 +3057,7 @@ function showOpenings(){
   $('city-reply').textContent=[searchedCity,rows.length+(rows.length===1?' project':' projects'),companies+(companies===1?' company':' companies'),events+(events===1?' event':' events')].join(' · ')
  }
  if(eventType)$('city-reply').textContent=searchedCity+' · '+eventType+' · '+activeEvents().filter(e=>e.city===searchedCity&&e.category===eventType).length+' upcoming'
+ if(searchedCity&&directoryNotice&&!browseKind())$('city-reply').textContent=searchedCity+' · '+directoryNotice
  $('opening-count').textContent=rows.length===1?'1 volunteer opening':rows.length+' volunteer openings'
  $('opening-status').textContent=rows.length?'':'Try another skill or a longer time window.'
  if(cityFilter){

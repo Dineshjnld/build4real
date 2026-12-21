@@ -6,6 +6,8 @@ This repository contains a local prototype. Use fictional profile data. Director
 
 ## Try the public demo
 
+[Open Build4Real](https://build4real.onrender.com/) · [Explore startup careers](https://build4real.onrender.com/#startups) · [View the agent manifest](https://build4real.onrender.com/agent-manifest.json)
+
 The static build serves the map, company directory, opportunities, browser-based search and a read-only workspace. Projects and builders use fictional examples. City suggestions cover directory cities. Listings come from snapshots, so roles and events can disappear when freshness checks expire. Confirm availability with the original source.
 
 On Render, create a Static Site with the build command `node tools/build-public.mjs` and publish directory `dist`. On Vercel, import the repository root using the Other framework preset. The included `vercel.json` builds the same directory. No environment variables or developer keys are needed. Live chat requires a visitor-configured provider and may incur provider charges. Profiles, passkeys, applications, private referrals, scheduled updates and local service integrations require the full app.
