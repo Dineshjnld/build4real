@@ -1,0 +1,187 @@
+import {shortlistReferrals,questions,challenge,draftReply,isOpen,forSkill} from './referral-agents.js'
+function el(tag,text,cls){
+ const item=document.createElement(tag)
+ if(text!=null)item.textContent=text
+ if(cls)item.className=cls
+ return item
+}
+function action(text,run,cls){
+ const item=el('button',text,cls)
+ item.type='button';item.onclick=run
+ return item
+}
+export function opportunityModes(root,jobs,toggle,rows,card,refer){
+ const nav=el('div',null,'ref-modes')
+ for(const [name,state] of [['Competitions & events',false],['Jobs · '+rows.length,true]]){
+  const b=action(name,()=>toggle(state))
+  b.setAttribute('aria-pressed',jobs===state)
+  nav.append(b)
+ }
+ root.append(nav)
+ if(!jobs)return
+ const box=el('section',null,'ref-jobs'),query=el('input'),list=el('div')
+ query.type='search';query.placeholder='Filter by company, city, title or skill'
+ query.setAttribute('aria-label',query.placeholder)
+ let limit=12
+ function render(){
+  const hits=rows.filter(r=>[r.company,r.city,r.role,...r.skills].join(' ').toLowerCase().includes(query.value.trim().toLowerCase()))
+  list.replaceChildren()
+  for(const role of hits.slice(0,limit)){
+   const row=card(role)
+   row.append(action('Explore referrals',()=>refer(role.company,role.city)))
+   list.append(row)
+  }
+  if(!hits.length)list.append(el('p','No roles match these filters.'))
+  if(hits.length>limit)list.append(action('Show more jobs',()=>{limit+=12;render()}))
+ }
+ query.oninput=()=>{limit=12;render()}
+ box.append(query,list);root.append(box);render()
+}
+const stamp=value=>value?new Date(value).toLocaleString():null
+export function referralBoard(root,data,publicDemo,scope,clear,openDesk,map){
+ const {offers=[],threads=[],memory,restricted}=data.referrals||{}
+ const inScope=o=>!scope||o?.job.split(' · ')[0].toLowerCase()===scope.company.toLowerCase()&&o.job.endsWith(' · '+scope.city)
+ const cases=threads.map(t=>({t,o:offers.find(o=>o.id===t.offer)})).filter(row=>inScope(row.o))
+ const matched=restricted?[]:shortlistReferrals(offers,threads,memory).filter(inScope)
+ const board=el('section',null,'ref-board')
+ const bar=el('div',null,'ref-bar'),body=el('div'),menu=el('select')
+ root.append(board);board.append(bar,body)
+ const sample=publicDemo||!cases.length
+ let index=0
+ if(scope){
+  const note=el('div',null,'ref-scope')
+  note.append(el('strong',scope.company+' · '+scope.city),action('Map ↗',()=>map(scope.city)),action('Clear filter',clear))
+  board.prepend(note)
+ }
+ bar.append(el('strong',sample?'Practice exchange':'Member requests'))
+ if(cases.length){
+  cases.forEach(({t,o},i)=>menu.add(new Option((t.provider?'Incoming':'Outgoing')+' · '+(o?.job||'Unavailable listing'),String(i))))
+  menu.setAttribute('aria-label','Referral request')
+  menu.onchange=()=>{index=Number(menu.value);render()}
+  bar.append(menu)
+ }
+ if(!publicDemo)bar.append(action('Matches · '+matched.length,()=>openDesk('Matches')),action('Open inbox · '+threads.length,()=>openDesk('Inbox'),'primary'))
+ else bar.append(el('span','Simulation only · No messages sent'))
+ if(!publicDemo&&!cases.length)board.insertBefore(el('p',matched.length?'Eligible offers are ready in Matches. Review one to start a request.':'No requests here. Set up your skills and referral preferences in Workspace.'),body)
+ if(!publicDemo&&matched.length){
+  const details=el('details',null,'ref-eligible')
+  details.append(el('summary',matched.length+' eligible offers · Review skill and experience checks'))
+  details.open=!cases.length
+  for(const offer of matched){
+   const row=el('div'),entry=forSkill(memory,offer.skill)
+   row.append(el('strong',offer.job),el('p',offer.skill+' · '+entry.years+' years reported · Requires '+offer.minimum+(offer.maximum!=null?'–'+offer.maximum:'+')+' years · '+(offer.topic?'Screening required':'No screening question')))
+   details.append(row)
+  }
+  details.append(action('Review and request in Workspace',()=>openDesk('Matches'),'primary'))
+  board.insertBefore(details,bar)
+ }
+ let years=3,skill='Python',willing=true,note=true,share=false,candidate=false,referrer=false,declined=false
+ let history=[]
+ function reset(){
+  history=[];share=candidate=referrer=declined=false
+  render()
+ }
+ async function run(){
+  const start=performance.now()
+  const o={id:1,job:'Fieldnote · Platform engineer · Hyderabad',skill:'Python',minimum:2,maximum:5,topic:'testing'}
+  const m={skill,years,interest:'Platform engineer'}
+  const valid=shortlistReferrals([o],[],m).length>0
+  const log=(actor,msg)=>history.push([actor,msg,'+'+(performance.now()-start).toFixed(1)+' ms'])
+  log('Candidate agent',skill+' · '+years+' years · Interested in platform engineering')
+  if(!valid){log('Eligibility check','Stopped before contact. Requires Python and 2–5 years.');render();return}
+  if(!willing){log('Referrer policy','Requests paused. No profile shared.');render();return}
+  log('Candidate → Referrer','Request screening for the platform engineer role. Python experience fits the offer.')
+  const task=challenge(o,{id:1,offer:o.id})
+  log('Referrer → Candidate',task.question)
+  const reply=await draftReply(task,1,async()=>note?{testing:'I wrote regression tests for duplicate sensor readings in Fieldnote.'}:{})
+  log('Private draft',reply?.answer||'No saved project answer. Stopped without inventing a reply.')
+  render()
+ }
+ function render(){
+  body.replaceChildren()
+  const {t,o}=cases[index]||{}
+  const title=sample?'Fieldnote · Platform engineer · Hyderabad':o?.job||'Unavailable listing'
+  const log=sample?[...history]:[]
+  const eligible=sample?history.length>=4:!t.removed&&t.eligible!==false&&isOpen(o)
+  const left=sample?candidate:t.provider?t.theirs:t.mine
+  const right=sample?referrer:t.provider?t.mine:t.theirs
+  const connected=sample?left&&right:!!(left&&right&&t.peer)
+  const answered=sample?share:!o?.topic||!!t.decision
+  if(!sample){
+   log.push(['Candidate → Referrer',t.removed?'Project withdrawn.':(o?.skill||'Skill unavailable')+' · '+t.years+' years reported',stamp(t.created)])
+   if(o?.topic)log.push(['Referrer → Candidate',questions[o.topic],stamp(t.created)])
+   if(t.decision)log.push(['Candidate → Referrer',!t.removed&&t.decision==='share'?t.evidence:'Answer skipped or withdrawn',stamp(t.answeredAt)])
+   if(!eligible)log.push(['Policy','Listing, project or eligibility changed. Review in Inbox.'])
+   if(left)log.push(['Candidate','Introduction approved'])
+   if(right)log.push(['Referrer','Introduction approved'])
+  }
+  if(connected)log.push(['Consent check',sample?'Both practice approvals received. No contact details released.':'Both members approved. Open Inbox to chat.'])
+  const stage=connected?'Connected':declined?'Declined':!log.length?'Ready to run':!eligible?'Stopped':!answered?'Screening':'Human review'
+  const scene=el('div',null,'ref-scene'),head=el('div'),canvas=el('canvas')
+  canvas.setAttribute('aria-hidden','true')
+  head.append(el('strong',title),el('span',stage))
+  const path=el('div',null,'ref-path')
+  for(const [who,status] of [['Candidate agent',left?'Approved':'Applicant'],['Consent gate',Number(!!left)+Number(!!right)+' / 2 approvals'],['Referrer agent',right?'Approved':'Employee']]){
+   const node=el('div')
+   node.append(el('strong',who),el('span',status));path.append(node)
+  }
+  scene.append(head,canvas,path)
+  body.append(scene)
+  import('./ref-scene.js').then(m=>m.paint(canvas,eligible&&!declined&&!connected,connected)).catch(()=>canvas.hidden=true)
+  const columns=el('div',null,'ref-columns'),trace=el('section'),policy=el('section')
+  columns.append(trace,policy);body.append(columns)
+  trace.append(el('h3',sample?'Exchange log':'Request history'),el('small',sample?'Browser rules · 0 model calls · Fictional records':'Current records · Only recorded timestamps are shown'))
+  const feed=el('ol')
+  feed.setAttribute('aria-live','polite')
+  log.forEach(([actor,message,time])=>{
+   const row=el('li')
+   if(time)row.append(el('small',time))
+   row.append(el('strong',actor),el('p',message));feed.append(row)
+  })
+  if(!log.length)for(const [actor,description] of [
+   ['01   Candidate agent','Compare skills and experience with the offer before sharing anything.'],
+   ['02   Referrer agent','Check availability and ask for testing evidence from a saved project.'],
+   ['03   Human review','Review the draft, then collect both approvals before opening a conversation.']
+  ]){
+   const step=el('li')
+   step.append(el('strong',actor),el('p',description))
+   feed.append(step)
+  }
+  trace.append(feed)
+  if(sample){
+   policy.append(el('h3','Screening rules'),el('small','Fictional offer · Python · 2–5 years'))
+   if(scope)policy.append(el('p','No member exchange to display for '+scope.company+'. Practice uses Fieldnote.'))
+   function control(label,values,value,change){
+    const l=el('label',label),sel=el('select')
+    for(const option of values)sel.add(new Option(option,option))
+    sel.setAttribute('aria-label',label);sel.value=value;sel.onchange=()=>{change(sel.value);reset()}
+    l.append(sel);policy.append(l)
+   }
+   control('Skill',['Python','Rust','React'],skill,x=>skill=x)
+   control('Years of experience',[0,1,2,3,4,5,6,7],years,x=>years=+x)
+   control('Referrer availability',['Accepting','Paused'],willing?'Accepting':'Paused',x=>willing=x==='Accepting')
+   control('Testing evidence',['Saved note','Missing'],note?'Saved note':'Missing',x=>note=x==='Saved note')
+   const step=(label,fn)=>policy.append(action(label,fn,'primary'))
+   if(!history.length)step('Run screening',run)
+   else{
+    if(eligible&&note&&!declined&&!connected){
+     if(!share)step('Share sample answer',()=>{share=true;history.push(['Candidate → Referrer',history[3][1]]);render()})
+     else for(const side of ['Candidate','Referrer']){
+      if(side==='Candidate'?left:right)continue
+      step(side+' approves',()=>{if(side==='Candidate')candidate=true;else referrer=true;history.push([side,'Introduction approved']);render()})
+     }
+     policy.append(action('Decline',()=>{declined=true;history.push(['Human review','Declined. Introduction closed.']);render()}))
+    }
+    policy.append(action('Reset practice',reset))
+   }
+  }else{
+   policy.append(el('h3','Eligibility & consent'))
+   for(const [k,v] of [['Skill',o?.skill],['Reported years',t.removed?'Withdrawn':t.years],['Required years',o?o.minimum+'–'+(o.maximum??'no maximum'):null],['Eligibility',eligible?'Eligible':'Recheck required'],['Listing',isOpen(o)?'Open':'Unavailable'],['Screening',answered?'Resolved':'Needs answer'],['Candidate',left?'Approved':'Pending'],['Referrer',right?'Approved':'Pending']]){
+    const row=el('label',k);row.append(el('strong',v??'Unknown'));policy.append(row)
+   }
+   policy.append(action('Review in Inbox',()=>openDesk('Inbox'),'primary'))
+   if(o?.job.split(' · ')[2])policy.append(action('View city on map',()=>map(o.job.split(' · ')[2])))
+  }
+ }
+ render()
+}

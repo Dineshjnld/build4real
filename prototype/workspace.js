@@ -21,6 +21,13 @@ import {questions,outcomes,shortlistReferrals,challenge,draftReply,privateFields
 import {clearPreview,previewCities,shortlistViewport} from './atlas.js'
 import {cities,syncCommunity,flyCity,indiaView,drawRange,focusCountry,viewport,fitPair,clearPair,markPoint} from './atlas.js'
 const $=id=>document.getElementById(id)
+import {referralBoard,opportunityModes} from './assets/referrals.js'
+let referralScope=null,jobsView=false
+function referralsFor(company,city){
+ referralScope={company,city}
+ for(const dialog of document.querySelectorAll('dialog[open]'))dialog.close()
+ location.hash='referrals'
+}
 const endpoint='/api/workspace'
 let directoryTerms={}
 const roleDirectory=createRoleDirectory()
@@ -157,7 +164,7 @@ async function request(payload){
   if(payload)throw Error('The public demo is read-only.')
   return samples()
  }
- const url=!payload&&screen!=='workspace'?endpoint+'?community_only=true':endpoint
+ const url=!payload&&!['workspace','referrals'].includes(screen)?endpoint+'?community_only=true':endpoint
  const r=await fetch(url,payload?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)}:{cache:'no-store',signal:AbortSignal.timeout(15000)})
  if(!r.ok)throw Error((await r.json().catch(()=>({}))).error||'Start the Rust workspace server to use community features.')
  if(payload&&['start','delete'].includes(payload.op)){
@@ -1976,7 +1983,18 @@ function draw(){
  root.replaceChildren()
  if(screen==='workspace')applyPreference()
  if(screen==='projects'&&location.hash.startsWith('#projects/'))return openingPage(root,location.hash.slice(10))
- if(screen==='opportunities'){drawEvents(root);return}
+ if(screen==='referrals'){
+  referralBoard(root,data,publicDemo,referralScope,()=>{referralScope=null;draw()},view=>{deskView=view;location.hash='workspace'},city=>{
+   location.hash='discover'
+   window.addEventListener('hashchange',()=>exploreHub(city),{once:true})
+  })
+  return
+ }
+ if(screen==='opportunities'){
+  opportunityModes(root,jobsView,value=>{jobsView=value;draw()},publicJobs().display.filter(r=>inCountry(r.city)),roleCard,referralsFor)
+  if(!jobsView)drawEvents(root)
+  return
+ }
  if(screen==='workspace')for(const s of data.submissions||[]){
   const item=node('article')
   item.append(line(s.category+' · '+s.city+' · '+s.state),node('h2',s.name),button('Withdraw opportunity',()=>{
@@ -2114,7 +2132,7 @@ function disconnectInbox(){
  syncBadge.hidden=true
 }
 function connectInbox(){
- if(screen!=='workspace'||!data?.referrals||document.hidden){disconnectInbox();return}
+ if(!['workspace','referrals'].includes(screen)||!data?.referrals||document.hidden){disconnectInbox();return}
  if(inboxConnection)return
  let timer,loading=false,dirty=false,stopped=false
  const state=(message,online=false)=>{
@@ -2156,6 +2174,7 @@ function connectInbox(){
     return
    }
    if(JSON.stringify(next)!==JSON.stringify(current.referrals)){
+    if(screen==='referrals'){current.referrals=next;draw();state('Live inbox',true);return}
     const desk=$('content').querySelector('.refdesk')
     if(desk){
      const selected=document.activeElement
@@ -2214,7 +2233,7 @@ async function refresh(message=''){
  $('feedback').textContent='Loading…'
  $('content').setAttribute('aria-busy','true')
  try{
-  const [next]=await Promise.all([request(),screen==='startups'?Promise.all([loadDirectory(),roleData]):screen==='opportunities'?loadEvents():screen==='workspace'?roleData.then(()=>Date.now()-lastFetched>60000?updateRoles():null):null])
+  const [next]=await Promise.all([request(),screen==='startups'?Promise.all([loadDirectory(),roleData]):screen==='opportunities'?Promise.all([loadEvents(),roleData]):['workspace','referrals'].includes(screen)?roleData.then(()=>Date.now()-lastFetched>60000?updateRoles():null):null])
   if(n!==loadNumber)return
   data=next
   watchAccount(next.profile)
@@ -2387,6 +2406,7 @@ function showCompany(s){
   s.sector==='Employer job board'?'Employer job board':'Curated career link'
  $('company-name').textContent=s.name
  info.replaceChildren(line([s.city,s.sector,s.work_mode].filter(Boolean).join(' · ')),para(source))
+ info.append(button('Explore referrals',()=>referralsFor(s.name,s.city)))
  if(s.summary)info.append(para(s.summary))
  if(s.district){
   const d=s.district
@@ -3157,8 +3177,10 @@ function navigate(){
  applyOpening=true
  leadSection=''
  deskQuery=''
- screen=['projects','workspace','builders','startups','opportunities'].includes(location.hash.slice(1))?location.hash.slice(1):'discover'
+ screen=['projects','referrals','workspace','builders','startups','opportunities'].includes(location.hash.slice(1))?location.hash.slice(1):'discover'
  if(screen!=='workspace')deskView=null
+ if(screen!=='referrals')referralScope=null
+ $('new').hidden=publicDemo||screen==='referrals'
  const toolbar=$('heading').parentElement
  themeButton.hidden=screen!=='workspace'
  accountButton.hidden=publicDemo||screen!=='workspace'
@@ -3168,17 +3190,22 @@ function navigate(){
  else $('community').prepend(toolbar)
  const opening=location.hash.startsWith('#projects/')
  if(opening)screen='projects'
- $('geography').hidden=opening||['workspace','builders'].includes(screen)
+ $('geography').hidden=opening||['workspace','builders','referrals'].includes(screen)
  $('new').textContent=screen==='opportunities'?'Share opportunity':screen==='startups'?'List a startup':'Post project'
  $('new').onclick=screen==='opportunities'?submitEvent:screen==='startups'?submitStartup:create
  document.querySelectorAll('nav a').forEach(a=>{if(a.hash==='#'+screen)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')})
+ if(matchMedia('(max-width:990px)').matches){
+  const nav=$('primary-links'),selected=nav.querySelector('[aria-current]')
+  if(selected)nav.scrollLeft=selected.offsetLeft-nav.offsetLeft-(nav.clientWidth-selected.offsetWidth)/2
+ }
  $('community').hidden=screen==='discover';$('discover').hidden=!$('community').hidden
- $('heading').textContent={projects:'Team projects',workspace:'Workspace',builders:'Builders',startups:'Startup careers',opportunities:'Opportunities'}[screen]||''
+ $('heading').textContent={referrals:'Referrals',projects:'Team projects',workspace:'Workspace',builders:'Builders',startups:'Startup careers',opportunities:'Opportunities'}[screen]||''
  $('page-name').textContent=$('heading').textContent||'Opportunity map'
  $('brief-open').hidden=screen!=='discover'
  $('page-description').textContent={
   discover:'Explore teams, open roles and events around the world.',
-  opportunities:'Find competitions, hackathons and workshops by deadline.',
+  opportunities:'Explore jobs, competitions and upcoming events.',
+  referrals:'Follow screening, evidence and decisions on both sides.',
   projects:'Find a team to join or open your project to contributors.',
   builders:'Meet people who have shared their skills and availability.',
   workspace:'Inspect matches, review introductions and manage your work.',

@@ -125,9 +125,33 @@ def run(base):
         print("Browser scout and chat interface opened", flush=True)
         if "--providers" in sys.argv:
             check_providers(page)
+        page.goto(base + "/#referrals")
+        def click(label):
+            page.get_by_role("button", name=label, exact=True).click()
+        click("Run screening")
+        click("Share sample answer")
+        click("Referrer approves")
+        assert "1 / 2 approvals" in page.locator(".ref-path").inner_text()
+        click("Candidate approves")
+        assert "Connected" in page.locator(".ref-scene").inner_text()
+        click("Reset practice")
+        def scenario(field, value, reason):
+            page.locator(".ref-board").get_by_label(field, exact=True).select_option(value)
+            click("Run screening")
+            assert reason in page.locator(".ref-columns").inner_text()
+        scenario("Skill", "Rust", "Stopped before contact")
+        page.locator(".ref-board").get_by_label("Skill", exact=True).select_option("Python")
+        scenario("Referrer availability", "Paused", "Requests paused")
+        page.locator(".ref-board").get_by_label("Referrer availability", exact=True).select_option("Accepting")
+        scenario("Testing evidence", "Missing", "No saved project answer")
+        page.goto(base + "/#opportunities")
+        page.locator(".ref-modes button").last.click()
+        page.locator(".ref-jobs article button").first.click()
+        page.wait_for_selector(".ref-scope")
+        click("Clear filter")
         for width, height in [(1366, 768), (390, 844)]:
             page.set_viewport_size({"width": width, "height": height})
-            for route in ("discover", "opportunities", "projects", "builders", "startups", "workspace"):
+            for route in ("discover", "opportunities", "projects", "builders", "startups", "referrals", "workspace"):
                 page.goto(base + "/#" + route, wait_until="domcontentloaded")
                 page.wait_for_selector('body[data-screen="' + route + '"]', state="attached")
                 if route != "discover":
