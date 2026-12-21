@@ -554,7 +554,7 @@ function referralDesk(manual=null){
    changed()
   }
  }
- async function offer(event,initialKey){
+ async function offer(event){
   const trigger=event.currentTarget
   trigger.disabled=true
   let live
@@ -562,10 +562,6 @@ function referralDesk(manual=null){
   catch(e){$('feedback').textContent=e.message;return}
   finally{trigger.disabled=false}
   if(!trigger.isConnected||$('editor').open)return
-  if(initialKey&&!live.some(r=>r.key===initialKey)){
-   $('feedback').textContent='This opening is no longer available for referrals. Refresh for current listings.'
-   return
-  }
   const samples=catalog.map(r=>({job:title(r),skills:r.skills}))
   const payload={op:'offer_referral'}
   form('Offer a referral','Offers stay in this local demo. Other members can see the criteria. Employer affiliation is unverified.',[
@@ -610,8 +606,8 @@ function referralDesk(manual=null){
   }
   job.onchange=choose
   search.oninput=()=>filter()
-  filter(initialKey)
-  if(!initialKey)search.focus()
+  filter()
+  search.focus()
  }
  function remove(label,op,id){
   return button(label,()=>{if(confirm(label+'? '+(op==='forget_memory'?'This removes all skills, notes, schedules and alerts. ':'')+'Associated requests, messages and outcomes will be deleted for both people.'))act({op,id,revision:m?.revision,confirm:true})})
@@ -1028,7 +1024,7 @@ function referralDesk(manual=null){
   const compact=button(m?'Edit preferences':'Set up my agent',settings,true)
   compact.classList.add('settings-compact')
   actions.append(compact)
-  if(!restricted)actions.append(button('Offer a referral',offer))
+  if(!restricted&&current==='My offers')actions.append(button('Offer a referral',offer))
  }
  else actions.append(button(publicDemo?'Run locally':'Create profile',()=>join(),true))
  if(pending&&current!=='Inbox')actions.append(button('Review inbox',()=>show('Inbox'),true))
@@ -1116,12 +1112,6 @@ function referralDesk(manual=null){
   map.title=map.textContent
   if(Object.hasOwn(coordinates,r.city))links.append(map)
   links.append(a)
-  if(!scheduled&&data.profile&&!restricted&&r.checked&&!r.cached&&r.skills.length&&!mine.some(o=>o.job===title(r))){
-   const offerRole=button('Offer referral',e=>offer(e,r.id))
-   offerRole.className='offer-role'
-   offerRole.setAttribute('aria-label','Offer referral for '+title(r))
-   links.append(offerRole)
-  }
   const facts=reasons||r.skills
   if(facts.length){
    const tags=node('div',null,'role-facts')

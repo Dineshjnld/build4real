@@ -33,7 +33,8 @@ def run(browser):
             api(page,'start',alias=name,adult=True,consent=True)
             signed.append(page)
             page.goto(HOME+'/#workspace')
-            expect(button(page,'Offer a referral')).to_be_visible()
+            expect(button(page,'Set up my agent')).to_be_visible()
+            expect(button(page,'Offer a referral')).to_have_count(0)
         button(candidate,'Set up my agent').click()
         fields=candidate.locator('#fields')
         fields.locator('[name=skill]').select_option('Python')
@@ -46,6 +47,7 @@ def run(browser):
         submit(candidate)
         expect(button(candidate,'Edit preferences')).to_be_visible()
         for topic in ('testing','ownership'):
+            provider.locator('.reftabs button').filter(has_text='My offers').click()
             button(provider,'Offer a referral').click()
             panel=provider.locator('#fields')
             for key,value in [('job',ROLE),('skill','Python'),('topic',topic)]:

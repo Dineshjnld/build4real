@@ -29,6 +29,7 @@ with sync_playwright() as pw:
    p.goto(base+'/#workspace')
    expect(p.get_by_text('Explore sample roles')).to_be_visible()
    check(p)
+  c.locator('.reftabs button').filter(has_text='My offers').click()
   click(c,'Offer a referral')
   submit(c,job='SandSpace Technologies · Software Trainee · Vijayawada',skill='Python',years='0')
   expect(c.get_by_text('Stop offering')).to_be_visible()
