@@ -4,6 +4,7 @@ CREATE TABLE IF NOT EXISTS people(
  notice text NOT NULL DEFAULT 'demo-v1', sharing boolean NOT NULL DEFAULT false,
  skills text NOT NULL DEFAULT '', availability text NOT NULL DEFAULT ''
 );
+ALTER TABLE people ADD COLUMN IF NOT EXISTS referral_hold boolean NOT NULL DEFAULT false;
 ALTER TABLE people ADD COLUMN IF NOT EXISTS workspace_view text NOT NULL DEFAULT 'overview'
  CHECK(workspace_view IN ('overview','jobs','offers','inbox','projects','startup'));
 ALTER TABLE people ADD COLUMN IF NOT EXISTS workspace_revision integer NOT NULL DEFAULT 0
@@ -353,7 +354,6 @@ CREATE OR REPLACE VIEW referral_inventory AS
  AND o.minimum BETWEEN coalesce(c.min_years,0) AND coalesce(c.max_years,80);
 
 -- Referral safety actions never require disclosing a peer's account ID.
-ALTER TABLE people ADD COLUMN IF NOT EXISTS referral_hold boolean NOT NULL DEFAULT false;
 CREATE TABLE IF NOT EXISTS referral_blocks(
  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
  owner_id uuid NOT NULL REFERENCES people ON DELETE CASCADE,
