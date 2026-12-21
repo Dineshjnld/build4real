@@ -52,6 +52,9 @@ fn public_host() -> String {
     std::env::var("RENDER_EXTERNAL_HOSTNAME").unwrap_or_default()
 }
 fn origin() -> String {
+    if hosted() && public_host()=="build4real-app.onrender.com" {
+        return "https://build4real-seven.vercel.app".to_owned();
+    }
     if hosted() { return format!("https://{}",public_host()); }
     format!("http://127.0.0.1:{}", port())
 }
