@@ -1,0 +1,323 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="assets/sparkles.svg"><title>Build4Real — Find a contribution</title><link rel="stylesheet" href="assets/maplibre-gl.css"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="workspace.css"><link rel="stylesheet" href="assets/interface.css"><link rel="stylesheet" href="assets/studio.css"><link rel="stylesheet" href="assets/scout.css"><link rel="stylesheet" href="assets/design.css"><link rel="stylesheet" href="assets/execution.css"><link rel="stylesheet" href="assets/atlas-workspace.css"><link rel="stylesheet" href="assets/mission.css"><link rel="stylesheet" href="assets/agenda.css"><link rel="preload" as="font" type="font/woff2" crossorigin href="assets/inter.woff2"></head>
+<body><a href="#page-name" id="skip-main">Skip to main content</a><header><a class="brand" href="#discover"><svg viewBox="0 0 36 36" width="34" height="34" aria-hidden="true"><path fill="#2956ef" d="M2 7 17 0l16 8-15 8zM2 12l14 7v15L2 27zm18 8 14-7v8l-14 7zm0 11 14-7v4l-14 7z"/></svg>Build4Real</a><button id="menu" aria-label="Navigation" aria-expanded="false"></button>
+<button type="button" id="rail-toggle" aria-label="Collapse sidebar" aria-controls="primary-links" aria-expanded="true" aria-keyshortcuts="Control+Backslash Meta+Backslash">
+ <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.75" y="4" width="18.5" height="16" rx="3"/><path d="M9 4v16"/><path class="rail-arrow" d="m16.5 9-3 3 3 3"/></svg>
+</button>
+<nav id="primary-links" aria-label="Main"><a href="#discover"><span>Discover</span></a><a href="#opportunities"><span>Opportunities</span></a><a href="#projects"><span>Projects</span></a><a href="#startups"><span>Startups</span></a><a href="#builders"><span>Builders</span></a><a href="#workspace"><span>Workspace</span></a></nav>
+<div class="tools"><button id="work-menu" aria-label="Workspace shortcuts" aria-haspopup="dialog" aria-keyshortcuts="Control+. Meta+." title="Workspace shortcuts (Ctrl + .)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M9 9H6a3 3 0 1 1 3-3v12a3 3 0 1 1-3-3h12a3 3 0 1 1-3 3V6a3 3 0 1 1 3 3Z"/></svg><span>Shortcuts</span></button><button id="show"><span>My plan (0)</span></button> <button id="ask" class="primary" aria-haspopup="dialog" aria-controls="bot"><span>Ask AI</span></button></div></header>
+<dialog id="work-actions" aria-labelledby="work-title">
+<form method="dialog"><h2 id="work-title">Workspace shortcuts</h2><button aria-label="Close shortcuts">Close</button></form>
+<a href="/assets/start.html">Read the field guide <span>Getting started ↗</span></a>
+<button type="button" id="appearance">Dark theme</button>
+<button type="button" id="route-assist">Ask about this page</button>
+<div id="route-jumps"></div>
+</dialog>
+<div id="rail-tip" aria-hidden="true" hidden></div>
+<main><div class="topline"><div><h1 id="page-name" tabindex="-1">Discover</h1><p id="page-description">Explore teams, open roles and events around the world.</p></div>
+<div class="actions"><div id="location-control"><label><span class="sr">Country or territory</span><select id="country"><option value="">Worldwide</option></select></label></div><button id="filter-button" aria-expanded="false" aria-controls="filter-panel">Filters</button><button id="brief-open" class="primary">Build shortlist</button></div></div>
+<section id="filter-panel" hidden><div class="filter-flex"><div class="filters"><label>Skill<select id="skill"><option>Any skill</option><option>Python</option><option>React</option><option>Rust</option></select></label>
+<label>Time available<select id="time"><option value="60">1 hour</option><option value="90">90 minutes</option><option selected value="120">2 hours</option><option value="180">3 hours</option><option value="10080">Any duration</option></select></label></div><fieldset id="layers"><legend>Show on map</legend><label><input id="layer-company" type="checkbox" checked>Companies</label><label><input id="layer-roles" type="checkbox">Matching roles</label><label><input id="layer-event" type="checkbox" checked>Events</label><label><input id="layer-project" type="checkbox" checked>Projects</label><label><input id="layer-places" type="checkbox" checked>Place names</label><label><input id="layer-demo" type="checkbox">Samples</label></fieldset>
+</div><div id="geography"><label id="online-label"><input type="checkbox" id="include-online" checked> Include online opportunities</label><span id="country-info" role="status"></span><a href="https://www.geonames.org/" target="_blank" rel="noreferrer">GeoNames</a><a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a></div>
+</section><div id="discover">
+<div id="map-work">
+<div id="browse-tools">
+<select id="browse-kind" aria-label="Explore by listing type"><option value="">All listings</option><option value="events">All events</option><option value="Hackathon">Hackathons</option><option value="Competition">Competitions</option><option value="projects">Projects</option></select>
+<input type="search" id="finder" placeholder="Company, role, skill or area" aria-label="Search companies, roles, skills and areas" maxlength="100">
+<button id="hiring-now" aria-pressed="false">Hiring only</button>
+<div class="view-switch"><button id="pins-view" aria-label="Map" title="Map" aria-pressed="true"><span>Map</span></button><button id="cards-view" aria-label="Grid" title="Grid" aria-pressed="false"><span>Grid</span></button></div>
+<button id="wide-view" aria-label="Expand" title="Expand" aria-pressed="false"><span>⛶ Expand</span></button>
+</div>
+<div id="browse-meta"><span id="finder-count" role="status"></span><button id="career-pages" aria-pressed="false" title="Show employers with a listed career page or job board">Career links</button><button id="browse-roles">View jobs</button><button id="finder-reset" hidden>Clear search</button></div>
+<div id="company-grid" hidden></div><div class="explorer">
+<aside id="scout-panel" aria-label="Map scout">
+<div class="scout-intro">
+ <div class="scout-brand"><img src="assets/scout-iris.svg" width="44" height="44" alt="">
+ <div><h2>Map scout</h2><span id="scout-health" role="status">Local search</span></div>
+ <button type="button" id="scout-refresh" title="Refresh matches" aria-label="Refresh matches"></button></div>
+ <form id="scout-prompt"><input id="scout-request" type="text" placeholder="Try “Python jobs in Hyderabad”" aria-label="Ask Scout to build a local shortlist" required maxlength="200" autocomplete="off">
+ <button type="submit" aria-label="Run local scout" title="Run local scout"></button></form>
+</div>
+<div class="scout-modes" role="group" aria-label="Map tools">
+ <button id="scout-matches" aria-pressed="true" aria-controls="scout-overview">Matches</button>
+ <button id="scout-location" aria-pressed="false" aria-controls="city-desk">Location</button>
+ <button id="scout-compare" aria-pressed="false" aria-controls="compare-picker">Compare</button>
+</div>
+<div id="scout-overview">
+ <section id="scout-scope" hidden>
+  <div><strong id="scope-name"></strong><button id="scope-clear" aria-label="Clear map selection">Clear</button></div>
+  <div id="scope-distance" role="group" aria-label="Radius in kilometres" hidden></div>
+  <p id="scope-note" role="status"></p>
+  <div id="pin-breakdown" hidden></div>
+ </section>
+<section id="agent-shelf" aria-labelledby="discovery-heading">
+ <div class="scout-band">
+  <div class="scout-identity">
+   <span class="scout-planet" aria-hidden="true"></span>
+   <div><h2 id="discovery-heading">Your agents</h2>
+    <button id="show-scan" aria-controls="scan-detail" aria-expanded="false">View checks</button></div>
+  </div>
+  <div id="agents"></div>
+  <div class="scan-actions"><button id="run-agents">Refresh</button></div>
+ </div>
+ <div id="scan-detail" hidden>
+  <div class="scan-head"><strong>Local checks</strong><span id="scan-area"></span><button id="scan-filter">Edit filters</button></div>
+  <div id="scan-steps"></div>
+  <p>These agents filter the current listings in your browser. No model tokens are used.</p>
+ </div>
+ <p class="runtime-note" role="status" hidden></p>
+</section>
+<div id="scout-picks" hidden></div>
+<button id="city-insight" hidden></button>
+<div id="city-sort"><strong id="city-total">Cities</strong><select id="city-order" aria-label="Sort cities"><option value="roles">Top roles</option><option value="listings">Most listings</option><option value="name">City name</option></select></div>
+<div id="suggested" aria-label="Cities with listings"></div>
+<button id="try-scout">Find roles with Astra</button>
+</div>
+<section id="city-desk" aria-label="City explorer" hidden>
+<details id="compare-picker"><summary>Compare cities</summary>
+<form id="compare-form">
+<label>A<select id="city-a" required aria-label="First city"></select></label>
+<label>B<select id="city-b" required aria-label="Second city"></select></label>
+<button class="primary">Compare locally</button>
+<div id="pair-scout">
+<label>Prioritize<select id="pair-priority"><option value="all">All matches</option><option value="0">Roles</option><option value="1">Events</option><option value="2">Projects</option></select></label>
+<button type="button" id="suggest-pair">Suggest two cities</button>
+</div>
+<small id="compare-help" role="status">Uses indexed city centres and your current country filter.</small>
+</form></details>
+<div id="comparison" aria-label="City comparison"></div>
+<div id="location-options">
+<button id="india-toggle" aria-expanded="false" aria-controls="india-panel">Search India by radius</button>
+<section id="india-panel" hidden>
+<small id="india-count"></small>
+<form id="india-search">
+<select aria-label="State or union territory" id="region"><option value="">All states and union territories</option></select>
+<input type="search" id="locality" placeholder="City, village or locality" aria-label="Locality" maxlength="140">
+<label>Within <input type="number" id="radius" min="1" max="500" value="50" required> km</label>
+<button class="primary">Search locally</button></form>
+<button id="india-ai">✧ Ask Astra to locate a place</button>
+<small>Only the Astra button sends search text to OpenAI. Charges may apply.</small>
+<p id="india-status" role="status"></p><div id="places"></div><div id="nearby"></div>
+<small>Approximate locations adapted from <a href="https://www.geonames.org/" target="_blank" rel="noreferrer">GeoNames</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a></small>
+</section>
+<div id="standard-search">
+<label class="planner">Search mode <select id="planner"><option value="plan">Local</option><option value="scout">Astra · Career agent</option><option value="openai">OpenAI · Compare</option><option value="gemini">Gemini</option></select></label>
+<small id="ai-disclosure" hidden>Only your search text goes to the selected AI provider. Avoid personal details. Provider charges may apply.</small>
+<form id="city-form"><input id="city-query" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="world-results" autocomplete="off" required maxlength="150" aria-label="Ask the map" placeholder="Search a city or ask the map"><button class="primary" aria-label="Explore city">→</button></form>
+<div id="world-results" role="listbox" aria-label="Matching cities" hidden></div>
+<div class="city-row"><span id="city-reply" role="status">Search project hubs and company career pages.</span><button id="all-cities" hidden>All cities</button></div>
+<div id="city-referrals"></div>
+<form id="global-range" hidden>
+<label>Within <input type="number" id="global-km" min="1" max="500" value="50" required> km</label>
+<button>Find nearby</button>
+</form>
+<div id="global-nearby"></div>
+<div id="companies"></div>
+</div>
+</div></section>
+</aside>
+<section class="geo" aria-label="Opportunity map"><div id="atlas"></div><div id="map-state">Loading map…</div><button id="area-scan" aria-pressed="false">Search this area</button><div id="map-controls"><button id="fit" title="Fit map" aria-label="Fit map"></button>
+<button id="nearest" title="Places near map centre" aria-label="Places near map centre" aria-controls="point-panel" aria-expanded="false"></button>
+<button id="tilt" hidden aria-pressed="false" title="Tilt street map">3D</button></div>
+<dialog id="landmark-dialog" aria-labelledby="landmark-title"><form method="dialog"><button>Close</button></form>
+<h2 id="landmark-title">Around the map centre</h2>
+<p id="landmark-note"></p><div id="landmarks"></div></dialog>
+<section id="point-panel" hidden aria-label="Nearby places">
+<div class="bar"><strong>Nearby places</strong><button id="point-close">Close</button></div>
+<small id="point-status" role="status"></small><div id="point-places"></div>
+</section><button id="landmark-scan" hidden>Find landmarks</button>
+<details class="street-option"><summary>Layers</summary><div class="street-panel">
+ <label><input type="checkbox" id="streets" aria-describedby="street-info"> Street detail</label>
+ <small id="street-info" role="status">OpenFreeMap receives your IP and the map areas you view.</small>
+</div></details></section>
+</div>
+</div>
+<section id="watch-panel" hidden aria-label="Watched shortlists">
+<div class="bar"><h3>Watched shortlists</h3><span id="watch-status" role="status"></span></div>
+<div id="watch-list"></div>
+</section>
+<dialog id="watch-results" aria-labelledby="watch-title"><form method="dialog"><button>Close</button></form>
+<h2 id="watch-title">New matches</h2><p id="watch-scope"></p>
+<p id="watch-expiry"></p>
+<section id="watch-map" hidden>
+<label>Filter matches by city <select id="watch-city"></select></label>
+<div id="watch-atlas" aria-label="Watched city centres"></div>
+<div id="watch-cluster" hidden></div>
+<small>Counts show current listings at city centres. Online listings appear under All locations.</small>
+</section>
+<div id="watch-items"></div><button id="watch-read">Mark these as seen</button></dialog>
+<details id="feed-monitor">
+<summary>Job and event updates <span id="feed-badge"></span></summary>
+<p>Check approved employer career pages, Greenhouse, Devpost and Codeforces now and every six hours while the local service runs. These checks use public feeds and send no profile data or AI requests. This setting applies to all local tabs and resets on restart.</p>
+<button id="feed-toggle" disabled>Checking status…</button>
+<span id="feed-status" role="status"></span>
+</details>
+
+<dialog id="brief"  aria-labelledby="brief-title">
+<form method="dialog"><button>Close</button></form>
+<h2 id="brief-title">Your map shortlist</h2>
+<p class="runtime-note" role="status" hidden></p><p id="brief-scope"></p>
+<div id="scout-summary" hidden><strong></strong><button type="button" aria-controls="brief-form">Edit search</button></div>
+<form id="brief-form">
+<label for="brief-query">What should Scout find?</label>
+<textarea id="brief-query" required maxlength="200" rows="3" placeholder="Entry-level Python jobs, projects up to 90 minutes and online hackathons in the next 30 days"></textarea>
+<small>Use “Python and React” for both skills or “Python or React” for either. Try “On-site Flutter jobs” to filter by work arrangement.</small>
+<small>Only this text goes to OpenAI when you ask Astra. Charges may apply. Leave out personal information.</small>
+<div class="brief-actions"><button id="brief-local" class="primary">Search locally</button><button id="brief-astra">Ask Astra</button><button type="reset">Use map filters only</button></div>
+</form>
+<section id="refinements" hidden aria-label="Refine shortlist">
+<div id="criteria" aria-label="Applied search filters"></div>
+<form id="follow-form">
+<label for="follow-query">Refine locally</label>
+<input id="follow-query" maxlength="160" required placeholder="Remote only, in Nellore, or add React">
+<button id="follow-apply">Apply</button><button type="button" id="follow-undo">Undo</button>
+</form>
+<small>New values replace matching filters. Use “add” to require another skill. The original search above starts over.</small>
+</section>
+<div id="brief-map-tools"><button id="brief-expand" aria-pressed="false">Map these matches</button><button id="brief-area" aria-pressed="false" hidden>Search this view</button><span id="brief-location-count" role="status"></span></div>
+<p id="brief-status"  role="status"></p>
+<details id="brief-geography">
+<summary>Explore matches by city</summary>
+<label>Show results for <select id="brief-city"></select></label>
+<p id="brief-totals" role="status"></p>
+<div id="brief-atlas" aria-label="Shortlist city centres"></div>
+<div id="brief-cluster" hidden></div>
+<small>Numbers count matches. Select a double-ring marker to explore grouped cities. Online listings appear only under All locations.</small>
+</details>
+<div id="watch-actions"><button id="watch-save">Watch this shortlist</button>
+<small>Checks for new matches while Discover is visible. Stores filters and listing IDs in this tab for up to 24 hours. No further AI calls.</small></div>
+<div id="brief-results"></div>
+</dialog>
+<dialog id="agent-results"><form method="dialog"><button>Close</button></form><h2 id="agent-title"></h2><p class="runtime-note" role="status" hidden></p><p id="agent-note"></p>
+<section id="project-tools" hidden>
+<form id="ask-projects"><label for="project-intent">Narrow these projects</label>
+<input id="project-intent" required maxlength="145" placeholder="Python or React in Vijayawada, up to 90 minutes">
+<small>Ask Astra sends only this request to OpenAI. Charges may apply. Matching runs locally within your map filters.</small>
+<div><button class="primary">Ask Astra</button> <button type="reset">Clear request</button></div></form>
+<p id="project-plan" role="status"></p>
+</section>
+<section id="event-tools" hidden>
+<form id="ask-events"><label for="event-intent">Describe the events you want</label><input id="event-intent" required maxlength="145" placeholder="Coding contests under 3 hours in the next 30 days">
+<small>Ask Astra sends this text to OpenAI. Charges may apply. The listing search runs locally.</small>
+<button class="primary">Ask Astra</button></form>
+<div id="quick-events"><button data-kind="short">Up to 2 hours</button><button data-kind="weekend">Weekend starts</button><button data-kind="beginner">Beginner friendly</button><button data-kind="all">Clear</button></div>
+<p id="event-plan" role="status"></p>
+<details id="contest-plan">
+<summary>Plan a contest schedule</summary>
+<p id="contest-zone"></p>
+<div class="contest-window">
+<label>From<input id="contest-from" type="time" value="09:00"></label>
+<label>Until<input id="contest-to" type="time" value="23:00"></label>
+<label>Break<select id="contest-break"><option value="0">None</option><option value="15" selected>15 min</option><option value="30">30 min</option><option value="60">1 hour</option></select></label>
+</div>
+<small>Uses filtered events with start times and durations. Equal times allow a full day. No calendar access or registration.</small>
+<p id="contest-summary" role="status"></p>
+<ol id="contest-list"></ol>
+<button type="button" id="contest-export">Download calendar (.ics)</button>
+</details>
+</section><div id="agent-items"></div></dialog>
+<section id="role-results" hidden><div class="bar"><h2 tabindex="-1" id="role-heading">Hiring</h2><button id="clear-roles">Clear results</button></div><p id="role-evidence" role="status"></p><div id="roles" class="cards"></div></section>
+<section><div class="bar"><h2>Upcoming opportunities</h2><a href="#opportunities">Browse all ↗</a></div><div id="upcoming" class="cards"></div></section>
+<section id="openings" hidden aria-label="Volunteer openings"><div class="bar"><h2 id="opening-count"></h2><button id="reload-openings">Refresh openings</button></div><p id="opening-status" role="status"></p><div class="cards" id="opening-list"></div></section>
+<aside class="partner"><div><b>Field Station</b><div id="source">Add tasks from a separate weather project.</div></div><div><a hidden href="http://127.0.0.1:8747/" target="_blank" rel="noopener noreferrer" id="visit">Project desk ↗</a> <button id="refresh" hidden>Refresh</button> <button id="connect">Connect project</button></div></aside>
+<dialog id="permission"><h2>Connect Field Station?</h2><p>This tab will read the public task list and agent network at <b>http://127.0.0.1:8747</b>. Refreshing or saving a partner task checks that list again.</p><p>The project receives normal connection metadata. We don’t send it your filters, keys or chat. Connected sample tasks can appear in the optional AI assistant.</p><button id="deny">Keep local only</button> <button class="primary" id="allow">Connect for this tab</button></dialog>
+<div class="bar"><h2 id="count"></h2><span>Fictional projects · Remote</span></div>
+<p id="status" role="status"></p><div class="split"><div id="list"></div><article id="panel"></article></div>
+<footer><button id="reset">Reset demo</button><a href="#projects">Explore team projects ↗</a></footer></div>
+<dialog id="company-group" aria-labelledby="company-group-name">
+ <div class="group-head"><h2 id="company-group-name"></h2><form method="dialog"><button>Close</button></form></div>
+ <p id="company-group-note"></p>
+ <div class="company-filter"><input id="company-group-query" type="search" aria-label="Filter companies in this group" placeholder="Company, area or sector" autofocus><button id="closer-zoom">Zoom in</button></div>
+ <small id="company-group-count" role="status"></small>
+ <div id="company-group-rows"></div>
+</dialog>
+<dialog id="company-profile" aria-labelledby="company-name">
+<form method="dialog"><button>Close</button></form>
+<h2 id="company-name"></h2>
+<div id="company-info"></div>
+</dialog>
+<section id="community" hidden><div class="section-heading"><h2 id="heading"></h2><span id="inbox-sync" role="status" hidden></span><div><button id="workspace-theme" aria-label="Dark workspace" aria-pressed="false" title="Toggle dark workspace" hidden><svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M20.9 13.1A9 9 0 0 1 10.9 3a9 9 0 1 0 10 10.1Z"/><g><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g></svg></button> <button id="reload">Refresh</button> <button id="new" class="primary">Post project</button></div></div>
+<p id="feedback" role="status"></p><div id="content"></div></section>
+<dialog id="desk-map" aria-labelledby="desk-map-title">
+ <div class="desk-map-head"><span class="atlas-symbol" aria-hidden="true"></span><div><small>Workspace agent · Private view</small><h2 id="desk-map-title">Opportunity map</h2></div><form method="dialog"><button>Close</button></form></div>
+ <div class="desk-map-controls"><label>Show<select id="desk-map-mode"></select></label><label>Country<select id="desk-map-country"></select></label><label>City<select id="desk-map-city"></select></label></div>
+ <div class="desk-map-grid"><div>
+  <div id="desk-atlas" aria-label="Opportunity counts by approximate city centre"></div>
+  <div id="desk-cluster" hidden></div>
+  <p id="desk-map-note"></p>
+ </div><section aria-labelledby="desk-map-total"><h3 id="desk-map-total" aria-live="polite"></h3><div id="desk-map-watch" hidden></div><div id="desk-map-list"></div></section></div>
+</dialog>
+<dialog id="referral-results" aria-labelledby="referral-heading"><form method="dialog"><button>Close</button></form><h2 id="referral-heading"></h2><div id="referral-body" aria-live="polite"></div></dialog>
+<dialog id="editor" ><form method="dialog"><button>Close</button></form><h2 id="form-title"></h2><form id="fields"></form><p role="alert" id="form-error"></p></dialog>
+<dialog id="plan"><form method="dialog"><button>Close</button></form><h2>My plan</h2><p>Saved in this tab only. No application has been sent.</p><div id="saved"></div></dialog>
+<dialog id="bot" aria-labelledby="bot-title">
+<div class="bot-head"><span class="agent-face" aria-hidden="true"></span><h2 id="bot-title">Ask AI</h2><span id="ready" role="status">Loading assistant…</span><button id="ask-map">Map search</button><form method="dialog"><button>Close</button></form></div>
+<p>Chat messages and public results go to your selected model provider. Leave out personal details.</p>
+<div id="answer-cities" aria-label="Map cities from the directory" hidden></div><div id="agent-app"></div></dialog>
+<dialog id="chat-review" aria-labelledby="review-title" aria-describedby="review-scope">
+ <h2 id="review-title">Allow AI to process this message?</h2>
+ <p id="review-scope"></p>
+ <div id="review-text" tabindex="0" role="region" aria-label="Your message"></div>
+ <p>Remove private details and keys. A reply can use several model calls.</p>
+ <div class="review-controls"><button type="button" id="review-edit" autofocus>Cancel and edit</button><button type="button" id="review-send" class="primary">Allow once</button></div>
+</dialog>
+<div id="guide" hidden>
+ <button id="guide-float" aria-expanded="false" aria-controls="guide-panel" aria-label="Open guide" type="button">
+  <svg viewBox="0 0 64 64" width="54" height="54" aria-hidden="true">
+   <defs>
+    <linearGradient id="g-metal" x1="0" y1="0" x2=".28" y2="1"><stop stop-color="white"/><stop offset=".68" stop-color="#e6efff"/><stop offset="1" stop-color="#aabcdf"/></linearGradient>
+    <linearGradient id="g-glass" x2="0" y2="1"><stop stop-color="#273754"/><stop offset="1" stop-color="#0a1126"/></linearGradient>
+   </defs>
+   <path d="M17 59q0-12 15-12t15 12q-15 7-30 0" fill="url(#g-metal)"/><path d="m27 55 5 4 5-4" stroke="currentColor" stroke-width="3" fill="none"/>
+   <g class="guide-face">
+    <path d="M33 18q0-8 7-11" fill="none" stroke="#c9d8fb" stroke-width="3"/>
+    <circle cx="41" cy="7" r="4" fill="currentColor" stroke="white" stroke-width="1.5"/>
+    <rect x="2" y="27" width="60" height="16" rx="7" fill="currentColor"/>
+    <rect x="7" y="13" width="50" height="40" rx="18" fill="url(#g-metal)" stroke="#fbfdff" stroke-width="1.5"/>
+    <rect x="11" y="21" width="42" height="25" rx="12" fill="url(#g-glass)"/>
+    <path d="M16 30q1-6 10-6" fill="none" stroke="#596d94" stroke-width="2" stroke-linecap="round"/>
+    <g class="guide-eyes" fill="currentColor"><rect x="21" y="29" width="5" height="9" rx="2.5"/><rect x="38" y="29" width="5" height="9" rx="2.5"/></g>
+    <path d="M29 38q3 3 6 0" stroke="#fff" stroke-linecap="round" stroke-width="1.6" fill="none"/>
+   </g>
+  </svg>
+ </button>
+ <section id="guide-panel" aria-labelledby="guide-heading" hidden>
+  <div class="guide-top"><div><small>Personal guides</small><h2 id="guide-heading"></h2></div>
+   <button id="guide-dock" type="button" title="Movement settings" aria-label="Movement settings" aria-expanded="false" aria-controls="guide-move"></button>
+   <button id="guide-close" type="button" aria-label="Close guide"></button>
+  </div>
+  <div id="guide-move" hidden><label>Position <select id="guide-position" aria-label="Guide position">
+   <option value="auto">Follow the page</option><option value="left">Keep on left</option><option value="right">Keep on right</option><option value="quiet">Hide until reopened</option>
+  </select></label><small>Drag the guide to place it. Use Guides in Ask AI to bring it back.</small></div>
+  <div class="guide-switch"><label for="guide-kind">Helping now</label><select id="guide-kind"></select></div>
+  <p id="guide-summary" aria-live="polite"></p>
+  <div id="guide-actions"></div>
+  <div class="guide-compose"><textarea id="guide-text" autocomplete="off" aria-label="Guide draft" rows="2" maxlength="200" placeholder="Type or dictate a request"></textarea>
+   <div class="guide-actions-row"><button id="guide-voice" aria-expanded="false" aria-controls="guide-audio" type="button">Voice</button><button id="guide-pass" class="primary" type="button">Review in Ask AI</button></div>
+  </div>
+  <div id="guide-audio" hidden>
+   <small id="voice-note">Your browser may send audio to its speech service. Use only public information. Review the transcript before sending.</small>
+   <div class="guide-actions-row"><button id="guide-record" type="button" aria-describedby="voice-note">Start listening</button><button id="guide-speak" type="button">Read guide</button></div>
+  </div>
+  <small id="guide-note" role="status"></small>
+ </section>
+</div>
+<template id="ask-start">
+ <div class="ask-intro">
+  <div class="ask-planet" aria-hidden="true"></div>
+  <h3>What are you looking for?</h3>
+  <p>Choose a starting point or write your own request.</p>
+  <div class="ask-choices">
+   <button data-example="compare"><strong>Compare cities</strong><span>Compare two job markets</span></button>
+   <button data-example="watch"><strong>Watch jobs</strong><span>Preview a city alert</span></button>
+   <button data-example="event"><strong>Find hackathons</strong><span>Explore online events</span></button>
+  </div>
+ </div>
+ <section class="ask-route" aria-label="Request preview">
+  <h3>Request preview</h3>
+  <ol><li>Your request</li><li id="ask-via"></li><li id="ask-result"></li></ol>
+  <p id="ask-scope"></p>
+ </section>
+ <div class="guide-return"><div class="ask-delivery" role="status" id="ask-delivery"></div><button type="button" id="guide-resume">Guides</button></div>
+</template>
+</main><script src="assets/supercluster.js"></script><script src="assets/maplibre-gl.js"></script><script type="module" src="./workspace.js"></script><script type="module" src="./app.js"></script></body></html>
+

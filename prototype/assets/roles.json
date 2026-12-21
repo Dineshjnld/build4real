@@ -1,0 +1,9 @@
+[
+ {"city":"Vijayawada","company":"SandSpace Technologies","sector":"Software engineering","role":"Software Trainee","skills":["Python","React","Java","JavaScript"],"years":[0,1],"url":"https://www.sandspacetechnologies.com/careers"},
+ {"city":"Vijayawada","company":"SandSpace Technologies","sector":"Software engineering","role":"AI / Machine Learning Engineer","skills":["Python","TensorFlow","PyTorch","FastAPI"],"years":[2,4],"url":"https://www.sandspacetechnologies.com/careers"},
+ {"city":"Vijayawada","company":"SandSpace Technologies","sector":"Software engineering","role":"Senior Full Stack Developer","skills":["React","Node.js","TypeScript","PostgreSQL"],"years":[3,5],"url":"https://www.sandspacetechnologies.com/careers"},
+ {"city":"Visakhapatnam","company":"Fluentgrid","sector":"Energy and infrastructure software","role":"Database Engineer","skills":["PostgreSQL"],"years":[2,5],"url":"https://fluentgrid.com/jobs/database-engineer-postgresql/"},
+ {"city":"Vijayawada","company":"Fluentgrid","sector":"Energy and infrastructure software","role":"Database Engineer","skills":["PostgreSQL"],"years":[2,5],"url":"https://fluentgrid.com/jobs/database-engineer-postgresql/"},
+ {"city":"Hyderabad","company":"Skyroot Aerospace","sector":"Space technology","role":"Methods Engineer – Composites","skills":["Composites"],"years":null,"url":"https://www.skyroot.in/careers"},
+ {"city":"Hyderabad","company":"Skyroot Aerospace","sector":"Space technology","role":"Cryogenic Propulsion Test Engineer","skills":["Propulsion"],"years":null,"url":"https://www.skyroot.in/careers"}
+]

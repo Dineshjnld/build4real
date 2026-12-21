@@ -1,0 +1,65 @@
+/* Account and security */
+body[data-screen=workspace] #account-control:not([hidden]){display:flex;align-items:center;justify-content:center;gap:7px;min-height:42px;color:var(--ink);font-weight:550}
+#account-control svg{width:18px;height:18px}
+body #account-panel[open]{width:min(550px,94vw);max-height:calc(100dvh - 32px);padding:0;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:20px;box-shadow:0 28px 110px #060f3442;overflow:auto;overscroll-behavior:contain}
+body:has(#account-panel[open]){overflow:hidden}
+body #account-panel::backdrop{background:#09152c82;backdrop-filter:blur(6px)}
+#account-panel :is(.ac-head,.ac-actions,form div,.ac-intro,li,h3){display:flex;align-items:center;gap:12px}
+#account-panel .ac-head{position:sticky;z-index:1;top:0;justify-content:space-between;border-bottom:1px solid var(--line);background:var(--surface);padding:13px 22px}
+#account-panel h2{font-size:20px;margin:0;letter-spacing:-.04em}
+#account-panel button{min-height:40px;line-height:1.25;padding:10px 13px;border:1px solid var(--line);border-radius:10px;font-size:14px;font-weight:570;background:var(--surface);color:var(--ink);box-shadow:none}
+#account-panel .ac-head button{display:grid;width:40px;place-items:center;padding:0;border:0;background:var(--raised)}
+#account-panel .ac-head button:before,#account-panel i:before{content:'';height:18px;width:18px;background:currentColor;mask:url(x.svg) center/contain no-repeat}
+#account-panel button:hover{background:var(--raised);border-color:var(--accent)}
+#account-panel .ac-main{display:grid;padding:20px 24px 24px;gap:20px}
+#account-panel .ac-intro{border:1px solid color-mix(in srgb,var(--accent) 18%,var(--line));border-radius:14px;background:linear-gradient(115deg,color-mix(in srgb,var(--accent) 9%,var(--surface)),var(--raised));padding:17px}
+#account-panel svg{width:44px;height:44px;flex:none;background:#5248d6;color:white;padding:10px;border-radius:13px}
+#account-panel h3{margin:0;font-size:16px;font-weight:660;line-height:1.35;letter-spacing:-.025em;gap:8px}
+#account-panel h3 span,#account-panel .ac-now{font-size:12px;font-weight:600;background:var(--raised);color:var(--muted);padding:3px 7px;border-radius:6px}
+#account-panel .ac-now{background:#d5f7ef;color:#056252}
+.night-workspace #account-panel .ac-now{background:#133f3b;color:#8ff9da}
+#account-panel p{margin:4px 0 0;color:var(--muted);line-height:1.5;font-size:13px}
+#account-panel ul{padding:0;margin:6px 0 0}
+#account-panel li{font-size:14px;list-style:none;padding:10px 0;gap:10px;border-bottom:1px solid var(--line)}
+#account-panel li div{flex:1;min-width:0;overflow-wrap:anywhere}
+#account-panel li strong{display:block;margin:0;font:620 14px/1.4 Inter,system-ui,sans-serif;letter-spacing:-.015em}
+#account-panel summary{cursor:pointer;min-height:40px;padding:10px 12px;color:var(--accent);background:var(--raised);border-radius:9px;font-size:14px;font-weight:590}
+#account-panel details[open] summary{margin-bottom:10px}
+#account-panel details{margin-top:-10px}
+#account-panel .ac-intro p{text-wrap:pretty}
+#account-panel li p{margin-top:1px}
+#account-panel i{border-radius:11px;width:38px;height:38px;display:grid;place-items:center;background:var(--raised);color:var(--accent);flex:none}
+#account-panel i.ac-device:before{mask-image:url(laptop.svg)}
+#account-panel i.ac-key:before{mask-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 24 24' xmlns='http://www.w3.org/2000/svg' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M14 3a6 6 0 0 0-5.5 8.4L2 18v4h4v-3h3v-3h2l1.7-1.7A6 6 0 1 0 14 3Z'/%3E%3Ccircle cx='16' cy='7.5' r='1'/%3E%3C/svg%3E")}
+#account-panel form{margin:0;display:grid;gap:8px}
+#account-panel form label{font-size:14px;font-weight:600}
+#account-panel form input{height:44px;min-width:0;flex:1;padding:8px 12px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-size:16px;border-radius:10px}
+#account-panel button.ac-primary{background:#5046ce;border-color:#5046ce;color:white;min-height:44px}
+#account-panel button.ac-primary:hover{background:#4037b1}
+#account-panel .ac-actions{justify-content:space-between;flex-wrap:wrap;gap:6px}
+#account-panel [role=status]{margin:0;padding:14px 24px;position:sticky;bottom:0;background:var(--raised);color:var(--ink);font-size:14px;border-top:1px solid var(--line)}
+#account-panel [role=status]:empty{display:none}
+@media(max-width:1100px){
+ body[data-screen=workspace] #account-control{width:42px;min-width:42px;padding:0}
+ #account-control span{display:none}
+}
+@media(max-width:450px){
+ body[data-screen=workspace] .section-heading #new{font-size:0;width:42px;min-width:42px}
+ body[data-screen=workspace] .section-heading #new:before{margin:0;vertical-align:middle}
+ body dialog#account-panel[open]{width:calc(100vw - 20px);padding:0;max-height:calc(100dvh - 18px)}
+ #account-panel .ac-main{padding:16px;gap:14px}
+ #account-panel .ac-head{padding:10px 14px}
+ #account-panel .ac-intro{padding:14px;align-items:start}
+ #account-panel svg{width:36px;height:36px;padding:8px}
+ #account-panel .ac-main form div{display:grid;gap:8px}
+ #account-panel form input{width:100%}
+ #account-panel h2{font-size:18px}
+ #account-panel button{padding-inline:10px}
+}
+@media(max-width:355px){
+ body[data-screen=workspace] .topline .section-heading{width:100%}
+ body[data-screen=workspace] .section-heading:has(#inbox-sync[hidden]) #new{width:auto;flex:1;font-size:12px}
+ body[data-screen=workspace] .section-heading:has(#inbox-sync[hidden]) #new:before{margin-right:5px}
+ body[data-screen=workspace] .section-heading:has(#inbox-sync[hidden])>div{flex:1}
+ #account-panel i{display:none}
+}

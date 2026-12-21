@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 156" fill="none">
+ <defs>
+  <radialGradient id="o" cx=".34" cy=".22" r=".79"><stop stop-color="#acecfc"/><stop offset=".33" stop-color="#779dff"/><stop offset=".69" stop-color="#5341d8"/><stop offset=".91" stop-color="#302577"/><stop offset="1" stop-color="#7f79f6"/></radialGradient>
+  <linearGradient id="s" x2=".9" y2=".55"><stop stop-color="#63d9ed"/><stop offset=".55" stop-color="#b8c9ff"/><stop offset="1" stop-color="#9171ff"/></linearGradient>
+  <clipPath id="rim"><circle r="56" cx="120" cy="78"/></clipPath>
+  <path id="line" d="M32 95C89 152 110 32 211 84"/>
+  <path id="star" d="M0-8Q1-1 7 0Q1 1 0 8Q-1 1-7 0Q-1-1 0-8" fill="currentColor"/>
+ </defs>
+ <g transform="rotate(-19 120 78)" stroke="url(#s)"><ellipse rx="107" ry="28" cx="120" cy="78" opacity=".6"/><ellipse rx="88" ry="42" cx="120" cy="78" opacity=".35"/></g>
+ <circle r="56" cx="120" cy="78" fill="url(#o)"/>
+ <g clip-path="url(#rim)" stroke="#f0fbff" stroke-width="1" opacity=".73">
+ <use href="#line" transform="translate(120 27.300000000000004) rotate(27.3) translate(-120 -78)"/>
+ <use href="#line" transform="translate(120 31.200000000000003) rotate(25.200000000000003) translate(-120 -78)"/>
+ <use href="#line" transform="translate(120 35.1) rotate(23.1) translate(-120 -78)"/>
+ <use href="#line" transform="translate(120 39) rotate(21) translate(-120 -78)"/>
+ <use href="#line" transform="translate(120 42.9) rotate(18.900000000000002) translate(-120 -78)"/>
+ <use href="#line" transform="translate(120 46.8) rotate(16.8) translate(-120 -78)"/>
+ <use href="#line" transform="translate(120 50.7) rotate(14.700000000000001) translate(-120 -78)"/>
+ <use href="#line" transform="translate(120 54.6) rotate(12.600000000000001) translate(-120 -78)"/>
+ <use href="#line" transform="translate(120 58.5) rotate(10.5) translate(-120 -78)"/>
+ <use href="#line" transform="translate(120 62.4) rotate(8.4) translate(-120 -78)"/>
+ <use href="#line" transform="translate(120 66.3) rotate(6.300000000000001) translate(-120 -78)"/>
+ <use href="#line" transform="translate(120 70.2) rotate(4.2) translate(-120 -78)"/>
+ <use href="#line" transform="translate(120 74.1) rotate(2.1) translate(-120 -78)"/>
+ <use href="#line" transform="translate(120 78) rotate(0) translate(-120 -78)"/>
+ <use href="#line" transform="translate(120 81.9) rotate(-2.1) translate(-120 -78)"/>
+ <use href="#line" transform="translate(120 85.8) rotate(-4.2) translate(-120 -78)"/>
+ <use href="#line" transform="translate(120 89.7) rotate(-6.300000000000001) translate(-120 -78)"/>
+ <use href="#line" transform="translate(120 93.6) rotate(-8.4) translate(-120 -78)"/>
+ <use href="#line" transform="translate(120 97.5) rotate(-10.5) translate(-120 -78)"/>
+ <use href="#line" transform="translate(120 101.4) rotate(-12.600000000000001) translate(-120 -78)"/>
+ <use href="#line" transform="translate(120 105.3) rotate(-14.700000000000001) translate(-120 -78)"/>
+ <use href="#line" transform="translate(120 109.2) rotate(-16.8) translate(-120 -78)"/>
+ <use href="#line" transform="translate(120 113.1) rotate(-18.900000000000002) translate(-120 -78)"/>
+ <use href="#line" transform="translate(120 117) rotate(-21) translate(-120 -78)"/>
+ <use href="#line" transform="translate(120 120.9) rotate(-23.1) translate(-120 -78)"/>
+ <use href="#line" transform="translate(120 124.8) rotate(-25.200000000000003) translate(-120 -78)"/>
+ <use href="#line" transform="translate(120 128.7) rotate(-27.3) translate(-120 -78)"/>
+ <use href="#line" transform="translate(120 132.6) rotate(-29.400000000000002) translate(-120 -78)"/>
+ </g>
+ <path d="M13 78a107 28 0 0 0 214 0" transform="rotate(-19 120 78)" stroke="url(#s)" stroke-width="2"/>
+ <path d="M32 78a88 42 0 0 0 176 0" transform="rotate(-19 120 78)" stroke="url(#s)" opacity=".66"/>
+ <circle r="4" cx="51" cy="122" fill="#32c7d2"/><circle r="5" cx="205" cy="68" fill="#7961e9"/>
+ <use href="#star" transform="translate(48 45)" color="#8b80ec"/><use href="#star" transform="translate(183 107) scale(.75)" color="#49bac8"/><use href="#star" transform="translate(173 20) scale(.55)" color="#908bf2"/>
+</svg>

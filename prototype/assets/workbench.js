@@ -1,0 +1,36 @@
+// @ts-check
+/** Shared navigation controls. The application owns routing and preference storage. */
+export function installShortcuts(){
+ const dialog=document.querySelector('#work-actions')
+ const routes=document.querySelector('#route-jumps')
+ const launcher=document.querySelector('#work-menu')
+ if(!(dialog instanceof HTMLDialogElement)||!routes||!(launcher instanceof HTMLButtonElement))return
+ const open=()=>dialog.showModal()
+ launcher.onclick=open
+ document.getElementById('skip-main')?.addEventListener('click',event=>{
+  event.preventDefault()
+  document.getElementById('page-name')?.focus()
+ })
+ document.getElementById('appearance')?.addEventListener('click',()=>{
+  document.getElementById('workspace-theme')?.click()
+  dialog.close()
+ })
+ document.getElementById('route-assist')?.addEventListener('click',()=>{
+  dialog.close()
+  document.getElementById('ask')?.click()
+ })
+ for(const target of document.querySelectorAll('#primary-links a')){
+  if(!(target instanceof HTMLAnchorElement))continue
+  const link=document.createElement('a')
+  link.textContent=target.textContent
+  link.href=target.hash
+  link.onclick=()=>dialog.close()
+  routes.append(link)
+ }
+ document.addEventListener('keydown',event=>{
+  if((event.ctrlKey||event.metaKey)&&event.key==='.'&&!document.querySelector('dialog[open]')){
+   event.preventDefault()
+   open()
+  }
+ })
+}

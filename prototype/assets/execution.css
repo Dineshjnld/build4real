@@ -1,0 +1,60 @@
+/* Scout uses the same paper and type colors as the rest of the workspace. */
+#content .flow-canvas{
+ --route:var(--accent);
+ color:var(--ink);
+ background:radial-gradient(var(--line) 1px,transparent 1px) center/16px 16px var(--raised)
+}
+#content .flow-board .wire{--signal:var(--route);filter:none}
+#content .wire .bed{display:none}
+#content .wire .pulse{opacity:0}
+#content .flow-board:is(.no-offers) .wire-1,
+#content .flow-board.no-screening .wire-3{--signal:var(--muted)}
+#content .flow-board[data-step=feed] .wire-0 .lead,
+#content .flow-board[data-step=rank] .wire-2 .lead,
+#content .flow-board[data-step=offers] .wire-1 .lead,
+#content .flow-board[data-step=screen] .wire-3 .lead{stroke-width:3;opacity:1}
+#content .scout-studio .flow-board button.flow-node{
+ --color:var(--route);
+ color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:6px;box-shadow:none
+}
+#content .scout-studio .flow-board button.flow-node:is(:hover,[aria-pressed=true]){
+ border-color:var(--route);background:color-mix(in srgb,var(--route) 6%,var(--surface))
+}
+#content .flow-node .flow-symbol{border:0;border-radius:4px}
+#content .flow-node .socket{background:var(--surface);box-shadow:none}
+#content .flow-core{max-width:64px}
+#content .flow-core button.agent-figure{
+ color:#fff;background:#154eeb;border:none;box-shadow:none;border-radius:50%
+}
+#content .flow-core button.agent-figure:hover{background:#123fc2}
+#content .flow-core .agent-figure .agent-face{filter:none;color:inherit}
+#content .flow-caption{font-size:12px}
+#content .flow-caption .flow-clock{color:var(--muted);border-color:var(--line)}
+#content .flow-timeline .stage-log>strong{font-size:14px;letter-spacing:normal}
+#content .flow-caption,#content .flow-node .fn-text span,#content .core-name,
+#content .trace-menu,#content .chat-usage small,#content .trace-row span:last-child,
+#content .stage-log small{color:var(--muted)}
+#content .flow-bars meter::-webkit-meter-optimum-value{background:var(--accent)}
+#content .flow-bars meter::-moz-meter-bar{background:var(--accent)}
+#content .flow-timeline,#content .trace-menu select{
+ background:var(--surface);color:var(--ink);border-color:var(--line)
+}
+#content .flow-timeline .chat-usage{color:var(--ink);border-color:var(--line)}
+#content .flow-timeline .chat-usage>strong{font-size:15px;letter-spacing:-.01em}
+#content .flow-timeline .run-stage{padding:0;margin:0;background:none;border:0;border-radius:0}
+#content .flow-timeline summary.trace-row{
+ cursor:pointer;list-style:none;border-color:var(--line);color:var(--ink);min-height:44px;
+ text-align:left;line-height:1.5;padding-inline:4px;font-weight:520
+}
+#content .trace-row::-webkit-details-marker{display:none}
+#content .trace-row span:first-child{display:flex;align-items:center;gap:8px}
+#content .trace-row span:first-child:before{
+ content:'';width:6px;height:6px;border:solid currentColor;border-width:1.5px 1.5px 0 0;
+ transform:rotate(45deg);flex:none
+}
+#content .run-stage[open] span:first-child:before{transform:rotate(135deg)}
+#content .run-stage[open] summary,#content .run-stage summary:hover{background:var(--raised)}
+#content .flow-timeline .trace-row svg{height:6px;background:var(--line);fill:var(--route)}
+#content .stage-log{padding:8px 20px 16px;background:var(--raised);font-size:13px;line-height:1.55}
+#content .stage-log p{margin:4px 0;color:var(--muted);font-size:inherit}
+#content .flow-canvas :focus-visible{outline:2px solid var(--route);outline-offset:2px}

@@ -1,0 +1,206 @@
+use axum::{
+    extract::{DefaultBodyLimit, State},
+    http::{HeaderMap, StatusCode},
+    response::{IntoResponse, Response},
+    routing::{get, post},
+    Json, Router,
+};
+use serde_json::{json, Value};
+use sqlx::{postgres::PgPoolOptions, PgPool};
+use tower_http::services::{ServeDir, ServeFile};
+mod ai;
+mod api;
+mod screening;
+mod skills;
+mod scouts;
+mod safety;
+mod activity;
+mod auth;
+#[derive(Debug)]
+struct Fail(StatusCode, &'static str);
+impl IntoResponse for Fail {
+    fn into_response(self) -> Response {
+        (self.0, Json(json!({"error":self.1}))).into_response()
+    }
+}
+fn bad() -> Fail {
+    Fail(
+        StatusCode::BAD_REQUEST,
+        "Check the required fields and try again.",
+    )
+}
+fn conflict() -> Fail {
+    Fail(
+        StatusCode::CONFLICT,
+        "Not available. Refresh to see the latest state.",
+    )
+}
+impl From<sqlx::Error> for Fail {
+    fn from(e: sqlx::Error) -> Self {
+        eprintln!(
+            "Database request failed: {}",
+            e.as_database_error()
+                .map(|x| x.message())
+                .unwrap_or("connection or decoding")
+        );
+        Fail(StatusCode::SERVICE_UNAVAILABLE, "Workspace unavailable.")
+    }
+}
+fn origin() -> String {
+    format!("http://127.0.0.1:{}", port())
+}
+fn port() -> u16 {
+    std::env::var("B4R_PORT")
+        .ok()
+        .and_then(|s| s.parse().ok())
+        .unwrap_or(8746)
+}
+fn guard(h: &HeaderMap) -> Result<(), Fail> {
+    if h.get("origin").and_then(|x| x.to_str().ok()) != Some(origin().as_str()) {
+        return Err(Fail(StatusCode::FORBIDDEN, "Origin denied."));
+    }
+    Ok(())
+}
+#[tokio::main]
+async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let pool = PgPoolOptions::new()
+        .max_connections(12)
+        .connect(&std::env::var("B4R_DB")?)
+        .await?;
+    let restricted = sqlx::query_scalar::<_, bool>(r#"
+        SELECT current_user='b4r_app'
+          AND NOT (rolsuper OR rolcreaterole OR rolcreatedb OR rolbypassrls OR rolreplication)
+          AND NOT has_schema_privilege('public','CREATE')
+          AND NOT EXISTS (
+            SELECT 1 FROM (VALUES ('startups'),('opportunities')) AS t(name)
+            WHERE has_column_privilege(name,'state','UPDATE,INSERT')
+               OR has_column_privilege(name,'reviewed','UPDATE,INSERT')
+          )
+          AND NOT pg_has_role(current_user,'b4r_review','MEMBER')
+          AND NOT pg_has_role(current_user,'b4r_feed','MEMBER')
+          AND NOT has_table_privilege('referral_catalog','INSERT,UPDATE,DELETE')
+          AND NOT has_column_privilege('referral_reports','state','UPDATE,INSERT')
+          AND NOT has_column_privilege('people','referral_hold','UPDATE,INSERT')
+        FROM pg_roles WHERE rolname=current_user
+    "#).fetch_one(&pool).await?;
+    if !restricted {
+        return Err("Workspace requires the restricted application database role.".into());
+    }
+    let activity = activity::listen(&pool).await?;
+    let authenticator = auth::setup()?;
+    tokio::spawn(scouts::worker(pool.clone()));
+    let cleanup = pool.clone();
+    let pending_auth = authenticator.clone();
+    tokio::spawn(async move {
+        loop {
+            pending_auth.discard_expired();
+            if sqlx::query("DELETE FROM account_sessions WHERE expires<=now()").execute(&cleanup).await.is_err(){
+                eprintln!("Session cleanup deferred.");
+            }
+            let delay = match sqlx::query_scalar::<_,i64>("SELECT expire_demo_batch()")
+                .fetch_one(&cleanup).await {
+                Ok(100) => 1,
+                Ok(_) => 60,
+                Err(_) => {
+                    eprintln!("Demo cleanup failed. Retrying in one minute.");
+                    60
+                }
+            };
+            tokio::time::sleep(std::time::Duration::from_secs(delay)).await;
+        }
+    });
+    let mut app=Router::new()
+ .route("/api/workspace",get(api::board).post(api::action))
+ .route("/api/auth/status",get(auth::status))
+ .route("/api/auth/begin",post(auth::begin))
+ .route("/api/auth/finish",post(auth::finish))
+ .route("/api/auth/manage",post(auth::manage))
+ .route_service("/passkey",ServeFile::new("passkey.html"))
+ .route_service("/passkey.js",ServeFile::new("passkey.js"))
+ .route_service("/passkey.css",ServeFile::new("passkey.css"))
+ .route("/api/referrals/evidence",get(screening::evidence))
+ .route("/api/skills/{record}",get(skills::details))
+ .route("/api/skills/repository",post(skills::repository))
+ .route("/api/referrals/city",get(screening::city))
+ .route("/api/referrals/catalog",get(screening::catalog))
+ .route("/api/referrals",get(activity::snapshot))
+ .route("/api/referrals/stream",get(activity::stream).layer(axum::Extension(activity)))
+ .route("/api/openings",get(api::openings))
+ .route("/api/startups",get(api::directory))
+ .route("/api/opportunities",get(api::opportunities))
+ .route("/api/model",get(||async{Json(json!({"ready":ai::key().is_some()}))}))
+ .route("/api/ai/chat/completions",post(ai::chat))
+ .route("/agent-manifest.json",get(||async{
+ let mut m:Value=serde_json::from_str(include_str!("../../agent-manifest.json")).unwrap();
+ m["llm_router"]=json!({"base_url":format!("{}/api/ai",origin()),"publisher_funded":true,"mock":false});
+ Json(m)
+ }))
+ .route("/build4real.network.json",get(||async{
+ let mut m:Value=serde_json::from_str(include_str!("../../build4real.network.json")).unwrap();
+ m["llm_config"]["model_name"]=json!("gpt-4.1-mini");Json(m)
+ }))
+ .route_service("/",ServeFile::new("index.html"))
+ .nest_service("/assets",ServeDir::new("assets"))
+ .nest_service("/runtime",ServeDir::new("runtime"));
+    for f in [
+        "index.html",
+        "links.json",
+        "app.js",
+        "board.js",
+        "fit.js",
+        "fit.wasm",
+        "site-actions.js",
+        "station.js",
+        "style.css",
+        "workspace.js",
+        "atlas.js",
+        "workspace.css",
+        "COGNIZANT-LICENSE.txt",
+    ] {
+        app = app.route_service(&format!("/{f}"), ServeFile::new(f));
+    }
+    let app = app
+        .layer(axum::Extension(authenticator))
+        .layer(DefaultBodyLimit::max(49152))
+        .layer(axum::middleware::from_fn(
+            |req: axum::extract::Request, next: axum::middleware::Next| async move {
+                let ceremony=matches!(req.uri().path(),"/passkey"|"/passkey.js"|"/passkey.css");
+                let host=if ceremony{"localhost"}else{"127.0.0.1"};
+                if req.headers().get("host").and_then(|h| h.to_str().ok())
+                    != Some(format!("{host}:{}", port()).as_str())
+                {
+                    return StatusCode::FORBIDDEN.into_response();
+                }
+                let public = matches!(
+                    req.uri().path(),
+                    "/links.json" | "/agent-manifest.json" | "/build4real.network.json"
+                );
+                let mut r = next.run(req).await;
+                let h = r.headers_mut();
+                if ceremony {
+                    h.insert("content-security-policy","default-src 'none'; script-src 'self'; style-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'".parse().unwrap());
+                }
+                if public {
+                    h.insert("access-control-allow-origin", "*".parse().unwrap());
+                }
+                for (k, v) in [
+                    ("x-frame-options", "DENY"),
+                    ("referrer-policy", "no-referrer"),
+                    ("x-content-type-options", "nosniff"),
+                    ("cache-control", "no-store"),
+                    (
+                        "permissions-policy",
+                        "geolocation=(), camera=(), microphone=()",
+                    ),
+                ] {
+                    h.insert(k, v.parse().unwrap());
+                }
+                r
+            },
+        ))
+        .with_state(pool);
+    let socket = tokio::net::TcpListener::bind(("127.0.0.1", port())).await?;
+    println!("Build4Real at {}", origin());
+    axum::serve(socket, app).await?;
+    Ok(())
+}

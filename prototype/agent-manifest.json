@@ -1,0 +1,59 @@
+{
+  "brand": "Build4Real",
+  "networks": [
+    {
+      "name": "build4real",
+      "front_man": "navigator",
+      "hocon": "./build4real.network.json",
+      "description": "Discover public employers, indexed roles and events by city, or match a fictional contribution task.",
+      "sample_queries": [
+        "Find a Python task under two hours.",
+        "Which companies are in Nellore?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "byok_router": "https://api.otari.ai/api/v1",
+    "mock": false
+  },
+  "allowed_peers": [
+    "http://127.0.0.1:8747"
+  ],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": []
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "agentTools": [
+      "read_open_tasks",
+      "read_directory"
+    ]
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "build4real",
+        "front_man": "navigator",
+        "aliases": [
+          "build4real",
+          "navigator"
+        ],
+        "url": "build4real"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  }
+}

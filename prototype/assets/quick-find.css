@@ -1,0 +1,82 @@
+/* Bound to the workspace palette. */
+#content .desk-search button.qc-launch{width:auto;flex:0 0 auto;padding:4px;min-width:36px;background:transparent;color:var(--muted);border-radius:7px}
+#content .desk-search button.qc-launch:before{display:none}
+#content .desk-search button.qc-launch:hover{color:var(--accent);background:var(--surface)}
+.qc-launch kbd{font:550 12px/1.5 Inter,system-ui,sans-serif;padding:2px 6px;background:var(--surface);border:1px solid var(--line);box-shadow:0 1px 0 var(--line);border-radius:5px}
+body:has(#quick-find[open]){overflow:hidden}
+body dialog#quick-find[open]{padding:0;border-radius:18px;background:var(--surface);color:var(--ink);width:min(800px,96vw);max-height:calc(100dvh - 20px);overflow:hidden;display:flex;flex-direction:column;border:1px solid var(--line);box-shadow:0 26px 90px #09132b45}
+#quick-find::backdrop{background:#0a12247d;backdrop-filter:blur(6px)}
+#quick-find :is(.qc-input,.qc-kinds,.qc-option,.qc-footer){display:flex;align-items:center;gap:10px}
+#quick-find .qc-input{padding:12px 18px 6px}
+#quick-find input{font-size:17px;font-weight:500;background:transparent;min-width:0;height:44px;flex:1;border:none;box-shadow:none;padding:0 4px;margin:0;color:var(--ink);letter-spacing:-.025em}
+#quick-find input:focus{outline:none}
+#quick-find .qc-input:focus-within{box-shadow:inset 0 3px var(--accent)}
+#quick-find input::placeholder{color:var(--muted)}
+#quick-find button{background:none;box-shadow:none;min-height:35px;font-size:13px;font-weight:560;color:var(--muted);border:1px solid transparent;border-radius:8px;padding:6px 11px}
+#quick-find .qc-input button{border-color:var(--line);background:var(--raised);font-size:12px}
+#quick-find .qc-kinds{padding:0 18px 12px;border-bottom:1px solid var(--line);gap:5px}
+#quick-find button[aria-pressed=true],#quick-find button:hover{background:var(--raised);color:var(--accent)}
+#quick-find .qc-grid{min-height:0;display:grid;grid-template-columns:56% minmax(0,1fr);height:min(374px,53dvh)}
+#quick-find #qc-items{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scroll-padding:8px;min-width:0;padding:8px;scrollbar-color:var(--line) transparent}
+#quick-find .qc-option{padding:9px 10px;cursor:pointer;min-height:50px;border:1px solid transparent;border-radius:10px}
+#quick-find .qc-option[aria-selected=true]{background:color-mix(in srgb,var(--accent) 8%,var(--surface));border-color:color-mix(in srgb,var(--accent) 25%,var(--line))}
+.qc-label{font-size:14px;font-weight:560;letter-spacing:-.015em;overflow-wrap:anywhere}
+.qc-count{margin-left:auto;white-space:nowrap;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.qc-icon{display:grid;place-items:center;flex:none;color:var(--accent);width:30px;height:30px;border-radius:8px;background:var(--raised)}
+.qc-icon:before{content:"";width:17px;height:17px;mask:var(--qc-mask) center/contain no-repeat;background:currentColor}
+.qc-spark{--qc-mask:url(sparkles.svg)}
+.qc-map{--qc-mask:url(map.svg)}
+.qc-work{--qc-mask:url(briefcase-business.svg)}
+.qc-skills{--qc-mask:url(code-xml.svg)}
+.qc-people{--qc-mask:url(users-round.svg)}
+.qc-runs{--qc-mask:url(list-filter.svg)}
+.qc-clock{--qc-mask:url(clock-3.svg)}
+.qc-access{--qc-mask:url(sliders-horizontal.svg)}
+.qc-pin{--qc-mask:url(map-pin.svg)}
+.qc-open{--qc-mask:url(arrow-right.svg);width:16px;height:16px;background:none;opacity:0}
+.qc-option[aria-selected=true] .qc-open{opacity:1}
+.qc-option[aria-selected=true] .qc-icon:not(.qc-open){background:#4c43cf;color:#fff}
+#quick-find .qc-preview{padding:24px;border-left:1px solid var(--line);overflow:auto;background:linear-gradient(144deg,color-mix(in srgb,var(--accent) 6%,var(--surface)),var(--raised));overflow-wrap:anywhere}
+#quick-find .qc-preview>.qc-icon{display:inline-grid;vertical-align:middle;margin-right:9px;background:var(--surface);border:1px solid var(--line)}
+.qc-kicker{color:var(--muted);font-size:12px;font-weight:580}
+#quick-find h3{font-size:21px;margin:16px 0 6px;letter-spacing:-.035em}
+#quick-find p{font-size:14px;line-height:1.55;margin:0;color:var(--muted)}
+#quick-find .qc-note{margin-top:18px;font-size:13px;color:var(--accent);font-weight:560}
+.qc-chart{border-top:1px solid var(--line);margin-top:16px;padding-top:12px}
+.qc-line{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 12px;font-size:13px;margin-top:9px}
+.qc-line span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.qc-line b{font-weight:600;font-variant-numeric:tabular-nums}
+.qc-line i{grid-column:1/-1;height:5px;border-radius:4px;background:linear-gradient(90deg,#8177f9 var(--portion),var(--line) var(--portion))}
+#quick-find .qc-footer{padding:12px 18px;border-top:1px solid var(--line);color:var(--muted);font-size:12px;gap:18px}
+.qc-local{display:flex;align-items:center;gap:7px;margin-right:auto}
+.qc-local:before{content:'';width:7px;height:7px;border-radius:50%;background:#17aa90;box-shadow:0 0 0 3px #16a0851f}
+#quick-find.qc-empty .qc-grid,#quick-find.qc-empty .qc-footer span:not([role]){display:none}
+#quick-find.qc-empty .qc-footer{padding:40px 16px;font-size:14px;justify-content:center;text-align:center}
+@container scout (max-width:790px){
+ #content .desk-search button.qc-launch kbd{display:none}
+ #content .desk-search button.qc-launch:before{display:block;mask-image:url(list-filter.svg);background:currentColor;width:19px;height:19px}
+}
+@media(max-width:680px){
+ body dialog#quick-find[open]{width:calc(100vw - 20px);padding:0;margin-top:max(10px,7dvh);max-height:86dvh}
+ #quick-find .qc-grid{display:flex;height:auto;max-height:min(375px,48dvh)}
+ #quick-find #qc-items{width:100%}
+ #quick-find #qc-items{max-height:100%;padding:5px}
+ #quick-find .qc-preview,#quick-find .qc-help{display:none}
+ #quick-find .qc-kinds{padding:2px 8px 9px;gap:1px;flex-wrap:wrap}
+ #quick-find .qc-input{gap:5px;padding:10px 10px 6px}
+ #quick-find input{font-size:16px}
+ #quick-find input::placeholder{font-size:13px}
+ #quick-find .qc-kinds button{padding:5px 8px;font-size:12px}
+ #quick-find .qc-option{padding:8px;gap:8px}
+ .qc-label{font-size:13px}
+ .qc-open{display:none}
+ #quick-find .qc-input button{padding:6px 9px}
+}
+@media(max-width:365px){
+ #quick-find .qc-kinds button{padding-inline:5px}
+ #quick-find .qc-input .qc-icon{display:none}
+}
+@media(max-height:455px){
+ body dialog#quick-find[open]{margin:auto;max-height:calc(100dvh - 12px)}
+ #quick-find .qc-footer{padding-block:6px}
+}

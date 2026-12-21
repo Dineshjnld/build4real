@@ -1,0 +1,151 @@
+body{width:min(1220px,93%);background:#f9faf6;color:#183c35;font-family:"Segoe UI",Arial,sans-serif}
+[hidden]{display:none!important}
+header{border-bottom:1px solid #dce2d9;padding:18px 0}
+a{color:#145544}
+.brand,nav,.tools,.section-heading,.hero,.buttons{display:flex;align-items:center;gap:14px}
+.brand{font-size:24px;letter-spacing:-1.2px;font-weight:740;gap:9px;text-decoration:none}
+nav{gap:26px}
+nav a{text-decoration:none;color:#4b6359;padding:8px 0;border-bottom:2px solid transparent;font-weight:500}
+nav a[aria-current]{color:#0c4b38;border-color:#ed7441;font-weight:650}
+button,select,input,textarea{font-size:15px;border-radius:9px;padding:10px 15px}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #e86c36;outline-offset:2px}
+.hero,.section-heading{background:transparent;color:inherit;justify-content:space-between;padding:30px 0 24px;overflow:visible;border-radius:0}
+h1{font-family:Georgia,"Times New Roman",serif;letter-spacing:-1.9px;font-size:clamp(36px,4.2vw,56px);line-height:1.07}
+.intro p{margin:8px 0 0;color:#52685e}
+.geo{border-radius:18px;overflow:hidden;position:relative;background:#ecf2ed;border:1px solid #c7d7cd}
+#atlas{height:clamp(250px,33vh,380px)}
+#map-state,#map-controls{position:absolute;top:15px;right:16px}
+#map-state{left:16px;right:auto;font-size:13px;background:#fffefaed;padding:7px 12px;border-radius:7px;pointer-events:none}
+#fit{font-size:13px;padding:6px 12px}
+.pin{font:600 14px 'Segoe UI',sans-serif;border:2px solid white;background:#154c40;color:white;border-radius:22px;padding:7px 13px;box-shadow:0 2px 8px #193c3329;white-space:nowrap}
+.pin:after{content:'';position:absolute;left:calc(50% - 4px);bottom:-5px;width:8px;height:8px;transform:rotate(45deg);background:inherit}
+.pin.current,.pin:hover{background:#fa9a62;color:#142f28;z-index:2}
+.partner{background:none;border:0;border-bottom:1px solid #dce2d9;border-radius:0;padding:16px 0;margin:0}
+.partner b{font-size:16px}
+.partner>div:last-child{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.bar h2{margin:6px 0}
+.bar{margin:14px 0 10px}
+#panel:focus{outline:none}
+#panel{border-top:4px solid #1a624f;align-self:start}
+#list button[aria-pressed=true]{background:#e2eee5}
+#content,.cards{display:grid;gap:16px}
+.cards{grid-template-columns:repeat(auto-fit,minmax(min(100%,345px),1fr))}
+#content article,#opening-list article{min-width:0;overflow-wrap:anywhere}
+#openings{margin-bottom:22px}
+#skill{max-width: min(38vw,240px)}
+#content h2{margin-top:0}
+#content h3{margin-bottom:8px}
+#content .entry{padding:14px 0;border-top:1px solid #d9e2dd}
+#content .entry p{margin-bottom:7px}
+.buttons{flex-wrap:wrap;gap:8px;margin-top:14px}
+#editor label{display:block;font-weight:600;margin:12px 0}
+#editor input:not([type=checkbox]),#editor textarea{width:100%;cursor:text;margin-top:5px}
+#editor input[type=checkbox]{margin:0 10px 0 0}
+#editor textarea{height:85px}
+#feedback:not(:empty),#form-error:not(:empty){padding:12px;background:#fff0d4;border-radius:10px}
+#feedback:empty,#form-error:empty{margin:0}
+#community{padding-bottom:80px}
+#community>div:first-child{flex-wrap:wrap}
+#agent-app .ns-messages{max-height:40vh;overflow:auto}
+#agent-app textarea{cursor:text}
+#bot{max-height:92vh}
+@media(max-width:970px){header{flex-wrap:wrap}nav{order:3;width:100%;justify-content:space-between;gap:8px}header{padding:12px 0 4px}.hero{align-items:start;flex-direction:column}.filters{width:100%}.filters label{flex:1}.filters select{width:100%}}
+@media(max-width:630px){nav a{font-size:14px}.brand{font-size:20px}.brand svg{width:25px}.tools{gap:4px}.tools button{font-size:13px;padding:8px}.hero{padding:20px 0}.bar span{font-size:12px}#map-state{font-size:11px;left:8px;padding:7px}#map-controls{right:8px}.pin{font-size:11px;padding:5px 7px}.partner button{font-size:14px}#atlas{height:270px}article{padding:18px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+#city-desk{padding:16px 18px;background:white;border:1px solid #c7d7cd;border-radius:16px;margin-bottom:12px}
+#city-form,.city-row,#companies{display:flex;align-items:center;gap:10px}
+#city-query{min-width:0;flex:1;border:1px solid #adc5bb;background:#f9fbfa;color:#183c35}
+.city-row{justify-content:space-between;margin-top:10px;font-size:14px;color:#42665c}
+#companies{flex-wrap:wrap}
+#companies a{font-weight:600;padding:12px 0 2px}
+@media(max-width:600px){#city-form{align-items:stretch;flex-direction:column}#city-query{width:100%;font-size:16px}}
+@media(max-width:520px){header nav{gap:4px;flex-wrap:wrap}header nav a{font-size:clamp(11px,3.35vw,14px)}}
+#companies{gap:14px}
+.directory-link{display:inline-block;padding:8px 0;overflow-wrap:anywhere}
+.explorer{display:grid;grid-template-columns:minmax(320px,31%) minmax(0,1fr);border:1px solid #bdd1c8;border-radius:22px;overflow:hidden;background:white;box-shadow:0 6px 22px #163e3110}
+.explorer #city-desk{display:flex;flex-direction:column;border:0;margin:0;padding:23px;min-width:0}
+#city-desk h2{margin:0 0 14px;font-size:22px}
+.explorer #city-form{flex-direction:row;align-items:stretch;gap:6px}
+#city-form button{font-size:21px;padding:4px 14px}
+.explorer #city-query{width:0;cursor:text;padding:10px;font-size:14px}
+.explorer .geo{border:0;border-radius:0;min-height:420px}
+.explorer #atlas{position:absolute;inset:0;height:100%;width:100%}
+#suggested{margin:16px 0;max-height:190px;overflow:auto}
+#suggested button{display:flex;align-items:center;justify-content:space-between;width:100%;border:0;border-top:1px solid #e2eae4;border-radius:0;padding:13px 5px;font-weight:600}
+#suggested small{font-size:12px;font-weight:400}
+#suggested button:focus-visible{outline-offset:-3px}
+.street-option{margin-top:auto;padding-top:14px;border-top:1px solid #dfe7e0}
+.street-option label{display:flex;align-items:center;gap:7px;font-weight:600;cursor:pointer}
+#streets{accent-color:#154937;width:17px;height:17px;margin:0}
+#street-info{display:block;font-size:12px;margin-top:5px}
+#all-cities{white-space:nowrap;padding:6px 8px;font-size:13px}
+.explorer .geo:has(#atlas[hidden]){min-height:78px}
+@media(max-width:800px){.explorer{grid-template-columns:100%}.explorer .geo{min-height:345px}.explorer #city-desk{padding:16px}#suggested{max-height:105px;margin:8px 0}.street-option{padding-top:8px}}
+.opportunity{min-width:0;overflow-wrap:anywhere;display:flex;flex-direction:column;align-items:start;gap:9px;padding:21px}
+.opportunity small{background:#e6f2ea;color:#24563f;font-weight:600;border-radius:6px;padding:4px 9px}
+.opportunity h2{font:600 21px/1.22 "Segoe UI",sans-serif;margin:5px 0}
+.opportunity p{margin:0 0 7px;color:#47665a}
+.opportunity b{font-size:14px;margin-top:auto}
+.opportunity a{font-weight:600;font-size:14px}
+.event-filters{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.event-filters input{flex:1;min-width:0;cursor:text}
+.event-filters select{margin:0}
+@media(max-width:1100px){header{flex-wrap:wrap}header nav{order:3;width:100%;justify-content:space-between;gap:6px}}
+@media(max-width:620px){header nav{display:grid;grid-template-columns:repeat(3,1fr);text-align:center}header nav a{font-size:14px}.event-filters>*{flex-basis:100%!important}}
+.planner{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.planner select{font-size:14px;padding:6px 10px;min-width:0;width:auto;margin:0}
+#comparison button{margin:6px 6px 0 0;padding:7px 10px;font-size:13px}
+#ai-disclosure{display:block;margin-bottom:10px}
+#try-scout{margin:0 0 16px;background:#164f42;color:white;font-weight:600;min-height:44px}
+#try-scout:hover{background:#23694f}
+#role-evidence{color:#345e53;font-size:15px;max-width:78ch}
+#role-results{padding:8px 0 22px;border-bottom:1px solid #dce2d9}
+#roles article{border-top:4px solid #198865}
+#companies{max-height:115px;overflow:auto;gap:4px 14px}
+#companies a{font-size:14px}
+#city-reply{overflow-wrap:anywhere}
+.pin:after{display:var(--pin-tail,block)}
+#layers{display:flex;flex-wrap:wrap;gap:6px 14px;border:0;margin:14px 0 0;padding:0}
+#layers legend{font-size:13px;font-weight:600;margin-bottom:6px}
+#layers label{display:flex;align-items:center;gap:5px;font-size:13px;cursor:pointer}
+#layers input{margin:0;accent-color:#154937}
+#suggested{max-height:132px}
+@media(max-width:800px){.explorer #suggested{max-height:92px}}
+#india-toggle,#india-ai,#try-scout{width:100%;margin-bottom:12px;font-size:14px;padding:10px}
+#india-toggle{background:#e4f2ea;border-color:#9fbeb0;text-align:left}
+#india-panel{margin-bottom:12px}
+#india-panel small{font-size:12px;display:block;line-height:1.45}
+#india-search{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:center;margin:7px 0}
+#india-search :is(select,input[type=search]){grid-column:1/-1;width:100%;min-width:0}
+#india-search #radius{width:70px;padding:8px}
+#india-search button{padding:10px 6px;font-size:14px}
+#india-status{font-size:14px;margin:9px 0}
+#places,#nearby{max-height:185px;overflow:auto}
+#places button,#nearby button{width:100%;text-align:left;padding:10px;margin:3px 0;border-color:#d3e5db}
+#places button small{margin-top:3px}
+#nearby{font-size:14px}
+#nearby a{display:block;padding:6px 0}
+.place-picker{background:#edf5ef;padding:10px 14px;border-radius:10px;margin:5px 0 15px;font-size:14px}
+.place-picker summary{cursor:pointer;font-weight:600}
+.place-picker input{width:100%;margin:10px 0;cursor:text}
+.place-picker p{margin:6px 0}
+#fields select,#event-city,#content select{width:100%;min-width:0;max-width:100%;text-overflow:ellipsis}
+#suggested button{overflow-wrap:anywhere;text-align:left;gap:10px}
+#suggested button small{flex-shrink:0}
+#map-state{max-width:calc(100% - 110px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#geography,#world-search{display:flex;align-items:center;flex-wrap:wrap;gap:10px 15px}
+#geography{padding:12px 0;border-bottom:1px solid #dce2d9;font-size:13px;color:#42665c}
+#geography label{display:flex;align-items:center;gap:8px}
+#country{max-width:230px;margin:0;font-size:14px;padding:8px}
+#country-info{flex:1;min-width:135px}
+#world-search{margin-bottom:10px;gap:5px}
+#world-search input{flex:1;min-width:0;cursor:text}
+#world-results{max-height:180px;overflow:auto}
+#world-results button{display:block;width:100%;text-align:left;margin-bottom:6px}
+@media(max-width:620px){#country{max-width:52vw;min-width:0}#geography label{font-size:13px}#geography{font-size:12px;gap:7px}}
+.job-links{margin:12px 0;max-height:300px;overflow:auto}
+.job-links summary{font-weight:600;cursor:pointer}
+.job-links a,.job-links small{display:block}
+.job-links a{margin-top:13px}
+#content .event-filters select{width:auto;max-width:100%}
+#roles>button{align-self:center}

@@ -1,0 +1,76 @@
+/* The map and list share the same selected cities in comparison mode. */
+#desk-map .desk-map-controls[hidden],#desk-map .compare-tools[hidden],#desk-map .compare-open[hidden],
+#fields .scope-choices[hidden],#fields .scope-choices [hidden],#fields label[hidden]{display:none}
+#desk-map button.compare-open,#desk-map button.compare-back{align-self:end;display:inline-flex;align-items:center;justify-content:center;min-height:42px;gap:8px;color:var(--accent);background:var(--raised);border-color:var(--line);font-size:13px;padding-inline:13px}
+#desk-map .compare-open:before,.compare-back:before,.compare-chip:after,.compare-place-name:after,.compare-insight:before{content:"";display:block;width:16px;height:16px;flex:none;background:currentColor;mask:url(layers-3.svg) center/contain no-repeat}
+#desk-map .compare-back:before{mask-image:url(arrow-right.svg);transform:rotate(180deg)}
+#desk-map .compare-tools,.compare-chips,#desk-map .compare-chip,.compare-place,.compare-links,.compare-insight,.scope-chips,.scope-chip,.scope-result{display:flex;gap:8px;align-items:center}
+#desk-map .compare-tools{margin:16px 0;gap:12px;flex-wrap:wrap}
+#desk-map .compare-tools button.compare-back{align-self:center}
+.compare-chips{flex-wrap:wrap;flex:1;min-width:min(245px,100%)}
+#desk-map button.compare-chip,#fields .scope-chip{font-size:13px;font-weight:570;padding:7px 10px 7px 13px;min-height:38px;border-radius:10px;box-shadow:none;background:color-mix(in srgb,var(--accent) 8%,var(--surface));color:var(--accent);border:1px solid color-mix(in srgb,var(--accent) 23%,var(--line));min-width:0;overflow-wrap:anywhere}
+#desk-map button.compare-chip:after{mask-image:url(x.svg);width:14px;height:14px}
+#desk-map button.compare-chip:disabled:after{display:none}
+#desk-map button.compare-chip:disabled{opacity:1;cursor:default}
+#desk-map .compare-add{flex:0 1 172px;min-width:0;width:100%;margin:0;min-height:42px;border-radius:9px;background:var(--surface);color:var(--ink);padding:7px 10px;border:1px solid var(--line);font-size:14px}
+#desk-map .compare-tools button:hover:not(:disabled),#desk-map button.compare-open:hover{border-color:var(--accent)}
+#desk-map .comparison-list{padding:2px 4px;scrollbar-width:thin}
+#desk-map.comparing #desk-map-watch{margin:12px 0 0}
+#desk-map.comparing #desk-map-total{font-size:17px;letter-spacing:-.025em}
+.night-workspace #desk-map #desk-atlas{background:#101f36;border-color:#364d69}
+.night-workspace #desk-atlas .city-labels span{color:#bbcae5;text-shadow:0 0 3px #081933,0 1px 2px #081933}
+.night-workspace #desk-atlas .city-labels span:before{background:#9aafcd;box-shadow:0 0 0 1px #182945}
+.night-workspace #desk-atlas[data-loading]::after{background:#192943;color:#cbdcf6}
+.night-workspace #desk-map #desk-atlas .match-pin span{background:#16213b;color:#f2f5ff;border-color:#576d91}
+.night-workspace #desk-map #desk-atlas .match-pin{border-color:#c9c7ff;background:#4c43ce;box-shadow:0 2px 9px #080e24a1}
+.night-workspace #desk-map #desk-atlas .match-pin[aria-pressed=true]{border-color:#a5f4df;background:#026e56}
+#desk-map .compare-insight{align-items:start;border-radius:10px;line-height:1.5;background:var(--raised);padding:11px 13px;color:var(--ink);font-size:13px}
+#desk-map .compare-insight:before{mask-image:url(sparkles.svg);color:var(--accent);margin-top:2px}
+#desk-map .compare-row{padding:9px 2px 5px;border-bottom:1px solid var(--line)}
+.compare-place,.scope-result{justify-content:space-between}
+.compare-place span{font-size:14px;font-weight:580;white-space:nowrap;font-variant-numeric:tabular-nums}
+#desk-map .compare-row button{background:none;box-shadow:none;color:var(--accent);border:0;min-height:36px;padding:4px 1px;border-radius:5px}
+#desk-map .compare-row .compare-place-name{display:flex;gap:7px;align-items:center;text-align:left;font-size:15px;font-weight:650;letter-spacing:-.025em;color:var(--ink);overflow-wrap:anywhere}
+#desk-map .compare-place-name:after{mask-image:url(chevron-right.svg);width:15px;height:15px;color:var(--accent)}
+#desk-map .compare-row button:hover{color:var(--accent);text-decoration:underline}
+.compare-bar{margin:3px 0;height:7px;border-radius:4px;background:linear-gradient(90deg,#13a990 var(--pick-width),#8274f3 var(--pick-width) var(--role-width),var(--raised) var(--role-width));overflow:hidden}
+#desk-map .compare-links{color:var(--muted);min-height:34px;gap:0 12px;flex-wrap:wrap;font-size:12.5px}
+#desk-map .compare-links button{font-size:13px;font-weight:540}
+#desk-map .compare-links button:first-of-type{display:flex;align-items:center;gap:5px}
+#desk-map .compare-links button[data-mode=picks]:before{content:"";border-radius:50%;width:7px;height:7px;background:#13a990;flex:none}
+#fields .scope-choices{display:grid;gap:8px;min-width:0}
+#fields .scope-title{font-size:14px;font-weight:600}
+#fields .scope-chips{flex-wrap:wrap}
+#fields .scope-chip:has(button){padding:2px 3px 2px 12px}
+#fields .scope-chip button{width:36px;min-height:36px;border:0;padding:0;font-size:19px;color:var(--accent);background:none;box-shadow:none}
+#fields .scope-chip button:hover{background:var(--surface)}
+#fields .scope-hint{margin:0;font-size:13px;line-height:1.4;color:var(--muted)}
+#fields .scope-choices select{width:100%;min-width:0}
+.scope-report{margin:8px 0;background:var(--raised);padding:5px 10px;border-radius:8px}
+.scope-result{font-size:12px;color:var(--ink);padding:6px 0;line-height:1.45;flex-wrap:wrap}
+.scope-result+.scope-result{border-top:1px solid var(--line)}
+.scope-result span:last-child{color:var(--muted);font-variant-numeric:tabular-nums}
+@media(min-width:761px){
+ #desk-map.comparing .desk-map-grid>section{max-height:max(510px,62dvh)}
+ #desk-map.comparing .compare-row{padding:4px 2px}
+ #desk-map.comparing .compare-row button{min-height:32px}
+ #desk-map.comparing #desk-map-list{min-height:170px}
+ #desk-map.comparing #desk-atlas{height:clamp(350px,54dvh,540px)}
+}
+@media(max-width:760px){
+ #desk-map.comparing #desk-map-list{flex:none}
+ #desk-map.comparing #desk-atlas{height:clamp(165px,24dvh,210px)}
+ #desk-map.comparing #desk-map-note{font-size:12px}
+ #desk-map button.compare-open{grid-column:1/-1;min-height:40px}
+ #desk-map .compare-tools{display:grid;grid-template-columns:auto minmax(0,1fr);gap:9px;margin:13px 0}
+ #desk-map .compare-tools .compare-chips{grid-row:2;grid-column:1/-1;gap:6px}
+ #desk-map .compare-add{font-size:16px}
+ #desk-map .compare-chip{padding:6px 9px}
+ #desk-map .compare-row button{min-height:40px}
+ #desk-map .compare-links{gap:0 8px}
+}
+@media(max-width:375px){
+ #desk-map .compare-tools button.compare-back{font-size:12px;padding-inline:9px}
+ #desk-map .compare-tools button.compare-back:before{display:none}
+ #desk-map .compare-chip{font-size:12px;min-height:38px}
+}

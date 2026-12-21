@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144">
+ <defs>
+  <linearGradient id="rim" x1=".12" x2=".68" y1=".2" y2="1">
+   <stop stop-color="#f8ffff"/><stop offset=".34" stop-color="#deefff"/><stop offset=".64" stop-color="#99c7ff"/><stop offset=".88" stop-color="#6188e5"/><stop offset="1" stop-color="#2858b2"/>
+  </linearGradient>
+  <radialGradient id="body" cx=".39" cy=".24" r=".8">
+   <stop stop-color="white"/><stop offset=".48" stop-color="#f2fbff"/><stop offset=".68" stop-color="#d8f5ff"/><stop offset=".84" stop-color="#95c8fa"/><stop offset="1" stop-color="#395ea6"/>
+  </radialGradient>
+  <linearGradient id="glass" x2=".13" y2=".98">
+   <stop stop-color="#3d5a97"/><stop offset=".3" stop-color="#112958"/><stop offset=".7" stop-color="#051534"/><stop offset="1" stop-color="#17405d"/>
+  </linearGradient>
+  <linearGradient id="light" x2="0" y2="1">
+   <stop stop-color="#ebfffc"/><stop offset=".44" stop-color="#6bffed"/><stop offset="1" stop-color="#0bdcc9"/>
+  </linearGradient>
+  <filter id="glow" x="-90%" y="-90%" width="280%" height="280%"><feGaussianBlur stdDeviation="4"/></filter>
+  <g id="eyes"><rect x="40" y="62" width="10" height="20" rx="5"/><rect x="81" y="62" width="10" height="20" rx="5"/></g>
+ </defs>
+ <g transform="rotate(-7 72 72)">
+  <path d="M77 37Q76 14 94 11" stroke="url(#rim)" stroke-width="5" fill="none"/>
+  <circle cx="96" cy="11" r="7" fill="url(#light)" stroke="#ddfffc" stroke-width="1.5"/>
+  <rect x="7" y="58" width="23" height="32" rx="11" fill="url(#rim)"/>
+  <path d="M48 120C53 108 93 108 100 121C89 141 63 145 48 120Z" fill="url(#rim)" stroke="#9cdcfc"/>
+  <path d="M71 27C106 27 128 45 128 74C128 102 108 115 71 115C32 115 15 101 15 73C15 46 36 27 71 27Z" fill="url(#body)" stroke="url(#rim)" stroke-width="2"/>
+  <path d="M65 44C96 44 111 52 111 74C111 94 95 101 64 101C36 101 23 93 23 73C23 53 36 44 65 44Z" fill="url(#glass)" stroke="#4b79b2" stroke-width="1.7"/>
+  <path d="M31 59Q65 43 99 55Q57 49 31 65Z" fill="#ddf5ff" opacity=".35"/>
+  <rect x="117" y="57" width="19" height="34" rx="9.5" fill="url(#rim)" stroke="#c9f6ff" stroke-width="1.4"/>
+  <rect x="124" y="63" width="8" height="20" rx="4" fill="#20529d"/>
+  <rect x="126" y="66" width="4" height="14" rx="2" fill="url(#light)"/>
+  <use href="#eyes" fill="#19ffdc" filter="url(#glow)"/>
+  <use href="#eyes" fill="url(#light)"/>
+  <path d="M61 82Q66 87 71 82" fill="none" stroke="#70ffee" stroke-width="2.7" stroke-linecap="round"/>
+ </g>
+</svg>

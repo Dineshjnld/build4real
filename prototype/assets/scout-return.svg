@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 210" preserveAspectRatio="none" fill="none"><g transform="translate(320 210) rotate(180)"><defs><pattern id="dots" patternUnits="userSpaceOnUse" width="16" height="16"><circle cx="6" cy="10" r=".85" fill="#2455c3" opacity=".12"/>
+</pattern></defs><rect width="320" height="210" fill="url(#dots)"/>
+<path d="M-8 18 C70 18 80 58 134 58 S235 192 320 192" stroke="#4075de" opacity=".32"/>
+<path d="M-8 34 C70 34 80 66 134 66 S235 176 320 176" stroke="#4075de" opacity=".32"/>
+<path d="M-8 50 C70 50 80 74 134 74 S235 160 320 160" stroke="#4075de" opacity=".32"/>
+<path d="M-8 66 C70 66 80 82 134 82 S235 144 320 144" stroke="#4075de" opacity=".32"/>
+<path d="M-8 82 C70 82 80 90 134 90 S235 128 320 128" stroke="#4075de" opacity=".32"/>
+<path d="M-8 98 C70 98 80 98 134 98 S235 112 320 112" stroke="#4075de" opacity=".32"/>
+<path d="M-8 114 C70 114 80 106 134 106 S235 96 320 96" stroke="#4075de" opacity=".32"/>
+<path d="M-8 130 C70 130 80 114 134 114 S235 80 320 80" stroke="#4075de" opacity=".32"/>
+<path d="M-8 146 C70 146 80 122 134 122 S235 64 320 64" stroke="#4075de" opacity=".32"/>
+<path d="M-8 162 C70 162 80 130 134 130 S235 48 320 48" stroke="#4075de" opacity=".32"/>
+<path d="M-8 178 C70 178 80 138 134 138 S235 32 320 32" stroke="#4075de" opacity=".32"/>
+<circle cx="134" cy="74" r="10" fill="#4075de" opacity=".12"/>
+<circle cx="134" cy="74" r="5" stroke="white" stroke-width="2" fill="#2455c3"/>
+<circle cx="134" cy="130" r="10" fill="#4075de" opacity=".12"/>
+<circle cx="134" cy="130" r="5" stroke="white" stroke-width="2" fill="#2455c3"/>
+<circle cx="19" cy="98" r="10" fill="#4075de" opacity=".12"/>
+<circle cx="19" cy="98" r="5" stroke="white" stroke-width="2" fill="#2455c3"/>
+</g></svg>

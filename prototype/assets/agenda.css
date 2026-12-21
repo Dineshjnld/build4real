@@ -1,0 +1,126 @@
+/* The same listing has a short Discover preview and a dated agenda row. */
+body[data-screen] #upcoming {
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;gap:12px
+}
+body[data-screen] #upcoming .entry-preview {
+ position:relative;display:flex;flex-direction:column;align-items:stretch;gap:4px;
+ padding:14px 16px 7px;min-width:0;min-height:158px;border:1px solid var(--line);
+ background:var(--surface);color:var(--ink);border-radius:12px;box-shadow:none;overflow-wrap:anywhere
+}
+#upcoming .entry-top{display:flex;gap:3px 8px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:3px}
+#upcoming .entry-top :is(time,small){color:var(--muted);font:550 12px/1.45 Inter,system-ui}
+#upcoming .entry-top small{color:var(--accent)}
+#upcoming .entry-top time{font-variant-numeric:tabular-nums}
+body #upcoming .entry-preview h2{margin:0;color:var(--ink);font:650 16px/1.3 Inter,system-ui;letter-spacing:-.025em}
+body #upcoming .entry-preview p{color:var(--muted);font:400 13px/1.5 Inter,system-ui;margin:0}
+#upcoming .entry-preview details{margin-top:auto;padding-top:6px}
+#upcoming .entry-preview summary{min-height:35px;max-width:47%;font-size:13px}
+#upcoming .entry-preview a{position:absolute;right:16px;bottom:7px;display:flex;align-items:center;min-height:35px}
+#upcoming .entry-preview:has(details[open]){padding-bottom:44px}
+#upcoming .entry-preview details[open] p{margin-bottom:6px}
+:is(#upcoming,#events) summary{display:flex;align-items:center;gap:5px;list-style:none;cursor:pointer;color:var(--muted);font-weight:550}
+:is(#upcoming,#events) summary::-webkit-details-marker{display:none}
+:is(#upcoming,#events) summary:after{content:'';width:16px;height:16px;background:currentColor;mask:url(chevron-down.svg) center/contain no-repeat}
+:is(#upcoming,#events) details[open] summary:after{transform:rotate(180deg)}
+body :is(#upcoming,#events) article a{color:var(--accent);font-size:13px;font-weight:600;text-decoration:none;white-space:nowrap}
+body :is(#upcoming,#events) article a:hover{text-decoration:underline}
+body :is(#upcoming,#events) .event-timing :is(small,b,p){display:block;color:var(--muted);font:440 13px/1.55 Inter,system-ui;margin:0}
+body :is(#upcoming,#events) .event-timing b{color:var(--ink);font-weight:560}
+body[data-screen=opportunities] main #content {
+ display:grid;grid-template-columns:minmax(0,1fr) 294px;
+ grid-template-areas:'filters filters' 'status status' 'list month' 'refresh month';
+ gap:12px 20px;align-items:start
+}
+body[data-screen=opportunities] main #content .event-filters:has(#event-category){
+ grid-area:filters;display:grid;grid-template-columns:minmax(0,2fr) repeat(3,minmax(140px,1fr));
+ padding:0;margin:0;gap:8px;border:none;background:none
+}
+body[data-screen=opportunities] main #content .event-filters :is(input,select){
+ min-height:40px;width:100%;background-color:var(--surface);font-size:13px;min-width:0
+}
+body[data-screen=opportunities] main #content .event-filters input{padding-left:36px;background-image:url(search.svg);background-position:12px center;background-size:16px;background-repeat:no-repeat}
+#content .agenda-status{grid-area:status;display:flex;align-items:center;gap:8px;min-height:30px;flex-wrap:wrap}
+body[data-screen=opportunities] main #content #event-count{color:var(--ink);font:600 14px/1.45 Inter,system-ui;margin:0}
+#content .agenda-status button{min-height:32px;padding:4px 10px;color:var(--accent);font-size:13px}
+#content .agenda-status #open-month{display:none}
+#content .agenda-list{grid-area:list;min-width:0}
+#content .agenda-side{grid-area:month;position:sticky;top:18px;min-width:0}
+#content .agenda-refresh{grid-area:refresh;display:flex;justify-content:space-between;gap:10px;align-items:center}
+#content .agenda-refresh small{color:var(--muted);line-height:1.5;font-size:12px}
+#content .agenda-refresh button{flex:none;font-size:13px;padding:6px 10px}
+body[data-screen] main #content #events:not(:empty),#content #event-dates{
+ display:block;border:1px solid var(--line);border-radius:13px;background:var(--surface)
+}
+body[data-screen] main #content #events article.entry-agenda {
+ display:grid;grid-template-columns:46px minmax(0,1fr) auto 92px 32px;
+ align-items:center;gap:0 14px;min-width:0;position:relative;color:var(--ink);box-shadow:none;
+ background:transparent;margin:0;border:0;padding:12px 14px;border-radius:0
+}
+body[data-screen] main #content #events article.entry-agenda+article{border-top:1px solid var(--line)}
+body[data-screen] main #content #events article.entry-agenda:is(:hover,:focus-within){background:color-mix(in srgb,var(--wash) 35%,transparent)}
+#events .entry-agenda time{display:grid;justify-items:center;align-content:center;min-height:48px;border-radius:9px;background:var(--wash);color:var(--accent);font-variant-numeric:tabular-nums}
+#events .entry-agenda time span{font-size:10.5px;font-weight:650;letter-spacing:.06em;text-transform:uppercase}
+#events .entry-agenda time strong{font:660 19px/1.15 Inter,system-ui;letter-spacing:-.04em}
+body #content #events .event-identity{display:grid;gap:4px}
+body #content #events .entry-agenda h2{margin:0;font:630 15px/1.35 Inter,system-ui;color:var(--ink);letter-spacing:-.018em}
+body #content #events .entry-agenda :is(.event-identity p,.event-identity small:first-child,.entry-action,details p){
+ margin:0;font:450 12.5px/1.45 Inter,system-ui;color:var(--muted);padding:0;background:none
+}
+#events .entry-action{white-space:nowrap}
+#events .entry-agenda a{justify-self:end;display:flex;align-items:center;min-height:36px}
+#events .entry-agenda details{grid-column:1/-1}
+#events .entry-agenda summary{position:absolute;right:10px;top:16px;width:40px;height:40px;font-size:0;gap:0;justify-content:center;border-radius:8px}
+#events .entry-agenda summary:hover{background:var(--wash);color:var(--accent)}
+#events .entry-agenda details[open]{margin:10px 0 2px 60px}
+body #content #events .entry-agenda details>p{margin-bottom:6px}
+#content #event-dates{padding:14px}
+#content .month-controls{display:flex;align-items:center;gap:4px;margin-bottom:10px}
+body #content #event-dates h2{font:645 16px/1.4 Inter,system-ui;margin:0 auto 0 0;color:var(--ink)}
+#content #event-dates button{display:grid;place-items:center;position:relative;font:560 13px/1 Inter,system-ui;min-width:0;min-height:34px;padding:0;margin:0;border:0;border-radius:7px;background:none;color:var(--ink);box-shadow:none}
+#content #event-dates .month-controls button{width:34px}
+#content #event-dates .month-controls button:before{content:'';width:16px;height:16px;background:currentColor;mask:url(chevron-right.svg) center/contain no-repeat}
+#content #event-dates .month-controls button:first-of-type:before{transform:rotate(180deg)}
+#content #event-dates .month-controls button:disabled{opacity:.35}
+#content #event-dates .month-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;font-variant-numeric:tabular-nums}
+#content #event-dates .month-days :is(span,small){display:grid;place-items:center;font-size:13px;min-height:34px;color:var(--muted)}
+#content #event-dates .month-days small{min-height:28px;font-weight:550;font-size:11px}
+#content #event-dates .month-days button{font-weight:650;color:var(--accent)}
+#content #event-dates .month-days button:after,#content #event-dates .month-key:before{content:'';background:currentColor;border-radius:50%;height:4px;width:4px}
+#content #event-dates .month-days button:after{position:absolute;bottom:3px}
+#content #event-dates button:enabled:hover{background:var(--wash)}
+#content #event-dates button[aria-pressed=true]{background:var(--action);color:white}
+#content #event-dates .month-key{display:flex;align-items:center;gap:8px;margin:12px 0 0;padding:12px 4px 0;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
+#content #event-dates .month-key:before{background:var(--accent);width:6px;height:6px}
+@media(max-width:1120px){
+ body[data-screen=opportunities] main #content{grid-template-columns:minmax(0,1fr);grid-template-areas:'filters' 'status' 'month' 'list' 'refresh';gap:8px}
+ #content .agenda-side{position:static;width:min(100%,325px);justify-self:end}
+ #content .agenda-side:not(.month-open){display:none}
+ #content .agenda-status #open-month:not([hidden]){display:flex;align-items:center;gap:6px;margin-left:auto;min-height:38px}
+ #content #open-month:before{content:'';width:16px;height:16px;background:currentColor;mask:url(calendar-days.svg) center/contain no-repeat}
+}
+@media(max-width:960px){
+ body[data-screen] #upcoming{grid-template-columns:1fr;gap:8px}
+ body[data-screen] #upcoming .entry-preview{min-height:0}
+ body[data-screen=opportunities] main #content .event-filters:has(#event-category){grid-template-columns:repeat(3,minmax(0,1fr))}
+ body[data-screen=opportunities] main #content .event-filters input{grid-column:1/-1}
+}
+@media(max-width:720px){
+ body[data-screen] main #content #events article.entry-agenda{grid-template-columns:43px minmax(0,1fr) auto;gap:0 10px;padding:12px 12px 6px;align-items:start}
+ #events .entry-agenda .event-identity{grid-column:2/-1;padding-right:26px}
+ #events .entry-agenda .entry-action{grid-column:2;align-self:center}
+ #events .entry-agenda summary{top:4px;right:2px}
+ #events .entry-agenda details[open]{margin:4px 0 8px}
+ #events .entry-agenda a{min-height:38px}
+ #content .agenda-status{gap:5px}
+ #content .agenda-status #reset-day{order:3}
+}
+@media(max-width:560px){
+ body[data-screen=opportunities] main #content .event-filters:has(#event-category){grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ body[data-screen=opportunities] main #content .event-filters input{grid-column:1/-1;font-size:16px}
+ body[data-screen=opportunities] main #content .event-filters #event-category{grid-column:1/-1}
+ #content .agenda-side{justify-self:center}
+}
+
+@media(max-width:1120px){
+ body[data-screen=opportunities]:has(.agenda-side.month-open) #guide:has(#guide-panel[hidden]){visibility:hidden}
+}

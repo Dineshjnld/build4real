@@ -1,0 +1,18 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Field Station · Project desk</title>
+<style>body{margin:8vh auto;padding:0 5%;max-width:680px;font:17px/1.5 system-ui;background:#f4f6ed;color:#124737}h1{font:52px Georgia;margin-bottom:0}section{display:grid;gap:14px}article{background:white;border:1px solid #bcccbf;padding:20px;border-radius:16px}button{padding:10px 15px;cursor:pointer;color:white;background:#124737;border:0;border-radius:8px;font:inherit}a{color:inherit}</style>
+<h1>Field Station</h1><p>Fictional weather project. Change a task here to test how Build4Real handles a stale recommendation.</p>
+<section></section><p role="status"></p><a href="/agent-manifest.json">Agent manifest</a>
+<script>
+async function render(){
+ const rows=await (await fetch('/tasks')).json()
+ document.querySelector('section').replaceChildren(...rows.map(t=>{
+ const a=document.createElement('article'),b=document.createElement('button'),p=document.createElement('p')
+ p.textContent=t.title+' · '+t.skill+' · '+t.minutes+' min'
+ b.textContent=t.open?'Simulate claim':'Reopen task'
+ b.onclick=async()=>{b.disabled=true;const r=await fetch('/demo/'+t.id+'/'+t.revision,{method:'POST'})
+ document.querySelector('[role=status]').textContent=r.ok?'Updated. Recheck on Build4Real.':'State changed. Review before retrying.'
+ await render()}
+ a.append(p,b);return a}))
+}
+render()
+</script></html>

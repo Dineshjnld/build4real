@@ -1,0 +1,208 @@
+[
+  {
+    "city": "Guntur",
+    "name": "GK Web Technologies",
+    "sector": "Web development and marketing",
+    "careers": "https://www.gkwebtech.com/career.html",
+    "checked": "2026-12-20T11:18:20.070860+00:00",
+    "jobs": []
+  },
+  {
+    "city": "Kakinada",
+    "name": "Knight21 Digi Hub",
+    "sector": "Mobile apps and marketing",
+    "careers": "https://knight21.in/careers",
+    "checked": "2026-12-20T11:18:20.354275+00:00",
+    "jobs": [
+      {
+        "id": "page-knight21.in-app-developer",
+        "role": "App Developer",
+        "company": "Knight21 Digi Hub",
+        "city": "Kakinada",
+        "sector": "Mobile apps and marketing",
+        "url": "https://knight21.in/careers",
+        "skills": [
+          "Flutter",
+          "React Native",
+          "Java",
+          "Kotlin",
+          "Swift"
+        ],
+        "years": [
+          0,
+          1
+        ],
+        "mode": "On-site",
+        "checked": "2026-12-20T11:18:20.354275+00:00"
+      }
+    ]
+  },
+  {
+    "city": "Kakinada",
+    "name": "Krify",
+    "sector": "Web and mobile development",
+    "careers": "https://krify.com/careers/",
+    "checked": "2026-12-20T11:18:21.240758+00:00",
+    "jobs": []
+  },
+  {
+    "city": "Kakinada",
+    "name": "Spondias",
+    "sector": "Cloud and software engineering",
+    "careers": "https://www.spondias.com/careers",
+    "checked": "2026-12-20T11:18:21.468035+00:00",
+    "jobs": []
+  },
+  {
+    "city": "Tirupati",
+    "name": "Intixus Technologies",
+    "sector": "Business software",
+    "careers": "https://intixus.com/careers/",
+    "checked": "2026-12-20T11:18:20.703059+00:00",
+    "jobs": [
+      {
+        "id": "page-intixus.com-software-engineer",
+        "role": "Software Engineer",
+        "company": "Intixus Technologies",
+        "city": "Tirupati",
+        "sector": "Business software",
+        "url": "https://intixus.com/careers/",
+        "skills": [
+          "Full-stack"
+        ],
+        "years": null,
+        "mode": "Hybrid",
+        "checked": "2026-12-20T11:18:20.703059+00:00"
+      },
+      {
+        "id": "page-intixus.com-implementation-consultant",
+        "role": "Implementation Consultant",
+        "company": "Intixus Technologies",
+        "city": "Tirupati",
+        "sector": "Business software",
+        "url": "https://intixus.com/careers/",
+        "skills": [
+          "Implementation"
+        ],
+        "years": null,
+        "mode": "Field",
+        "checked": "2026-12-20T11:18:20.703059+00:00"
+      }
+    ]
+  },
+  {
+    "city": "Tirupati",
+    "name": "H&G NextGen",
+    "sector": "Web and mobile development",
+    "careers": "https://handgnextgenpvtltd.com/careers/",
+    "checked": "2026-12-20T11:18:20.937814+00:00",
+    "jobs": []
+  },
+  {
+    "city": "Warangal",
+    "name": "CodeVel",
+    "sector": "Custom software and mobile apps",
+    "careers": "https://www.codevel.com/careers",
+    "checked": "2026-12-20T11:18:21.133058+00:00",
+    "jobs": []
+  },
+  {
+    "city": "Nellore",
+    "name": "Tech Minds IT Solutions",
+    "sector": "Web and mobile development",
+    "careers": "https://www.techmindsit.com/careers/",
+    "checked": "2026-12-20T11:18:21.436463+00:00",
+    "jobs": [
+      {
+        "id": "page-www.techmindsit.com-frontend-developer",
+        "role": "Frontend Developer",
+        "company": "Tech Minds IT Solutions",
+        "city": "Nellore",
+        "sector": "Web and mobile development",
+        "url": "https://www.techmindsit.com/careers/",
+        "skills": [
+          "React",
+          "TypeScript",
+          "Tailwind CSS",
+          "REST APIs",
+          "Git"
+        ],
+        "years": [
+          0,
+          2
+        ],
+        "mode": "Remote",
+        "checked": "2026-12-20T11:18:21.436463+00:00"
+      },
+      {
+        "id": "page-www.techmindsit.com-backend-developer",
+        "role": "Backend Developer",
+        "company": "Tech Minds IT Solutions",
+        "city": "Nellore",
+        "sector": "Web and mobile development",
+        "url": "https://www.techmindsit.com/careers/",
+        "skills": [
+          "Node.js",
+          "Express",
+          "PostgreSQL",
+          "MongoDB",
+          "REST APIs"
+        ],
+        "years": [
+          0,
+          2
+        ],
+        "mode": "Remote",
+        "checked": "2026-12-20T11:18:21.436463+00:00"
+      },
+      {
+        "id": "page-www.techmindsit.com-mobile-app-developer",
+        "role": "Mobile App Developer",
+        "company": "Tech Minds IT Solutions",
+        "city": "Nellore",
+        "sector": "Web and mobile development",
+        "url": "https://www.techmindsit.com/careers/",
+        "skills": [
+          "React Native",
+          "Flutter",
+          "Firebase",
+          "REST APIs"
+        ],
+        "years": [
+          0,
+          2
+        ],
+        "mode": "Remote",
+        "checked": "2026-12-20T11:18:21.436463+00:00"
+      },
+      {
+        "id": "page-www.techmindsit.com-digital-marketing-executive",
+        "role": "Digital Marketing Executive",
+        "company": "Tech Minds IT Solutions",
+        "city": "Nellore",
+        "sector": "Web and mobile development",
+        "url": "https://www.techmindsit.com/careers/",
+        "skills": [
+          "SEO",
+          "Google Ads",
+          "Social Media Marketing",
+          "Analytics"
+        ],
+        "years": [
+          0,
+          2
+        ],
+        "mode": null,
+        "checked": "2026-12-20T11:18:21.436463+00:00"
+      }
+    ]
+  },
+  {
+    "city": "Warangal",
+    "name": "Nevatrix",
+    "sector": "Web development and digital marketing",
+    "careers": "https://nevatrix.com/careers",
+    "checked": "2026-12-20T11:18:22.621046+00:00",
+    "jobs": []
+  }
+]

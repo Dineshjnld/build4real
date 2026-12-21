@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 510 240" width="510" height="240">
+<defs>
+ <linearGradient id="fiber" x1="0" y1="0" x2="1" y2=".8">
+  <stop stop-color="#70faff"/><stop offset=".33" stop-color="#7eb3ff"/>
+  <stop offset=".68" stop-color="#8e73ff"/><stop offset="1" stop-color="#e2b6ff"/>
+ </linearGradient>
+ <radialGradient id="aura"><stop stop-color="#2d72ff" stop-opacity=".9"/><stop offset=".5" stop-color="#474bea" stop-opacity=".57"/><stop offset="1" stop-color="#4329b5" stop-opacity="0"/></radialGradient>
+ <radialGradient id="glass" cx=".27" cy=".16" r=".89">
+  <stop stop-color="#8aeeff"/><stop offset=".22" stop-color="#458aff"/>
+  <stop offset=".6" stop-color="#162568"/><stop offset=".84" stop-color="#231673"/><stop offset="1" stop-color="#8961f7"/>
+ </radialGradient>
+ <pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r=".75" fill="#92bfff" opacity=".43"/></pattern>
+ <linearGradient id="fade"><stop stop-color="white" stop-opacity="0"/><stop offset=".4" stop-color="white"/></linearGradient>
+ <mask id="crop"><rect width="510" height="240" fill="url(#fade)"/></mask>
+ <path id="wave" d="M-83 0 C-90 -44 -47 -80 -5 -70 C44 -59 83 -45 83 0 C83 54 40 80 -10 71 C-59 62 -76 44 -83 0Z"/>
+ <g id="coil">
+  <use xlink:href="#wave"/><use xlink:href="#wave" transform="rotate(4)"/>
+  <use xlink:href="#wave" transform="rotate(8)"/><use xlink:href="#wave" transform="rotate(12)"/>
+  <use xlink:href="#wave" transform="rotate(16)"/><use xlink:href="#wave" transform="rotate(20)"/>
+ </g>
+ <g id="node"><circle r="10" fill="#739cff" fill-opacity=".24"/><circle r="4.2" fill="#acf7ff"/><circle r="2" fill="white"/></g>
+ <g id="sat"><circle r="17" fill="#253f94" stroke="#6e95fb" stroke-width="1"/><circle r="22" stroke="#758eff" stroke-opacity=".33" fill="none"/></g>
+</defs>
+<g mask="url(#crop)">
+ <rect width="510" height="240" fill="url(#dots)"/>
+ <circle cx="286" cy="120" r="204" fill="url(#aura)"/>
+ <g transform="translate(286 120)">
+  <g stroke="#83a5ff" stroke-width=".75" fill="none">
+   <circle r="107" stroke-dasharray="2 6"/><circle r="158" opacity=".4"/><circle r="209" opacity=".4"/>
+   <ellipse rx="228" ry="76" transform="rotate(-18)" opacity=".6"/>
+   <ellipse rx="191" ry="65" transform="rotate(23)" opacity=".49"/>
+   <path opacity=".42" d="M-284 -68H-206L-165 -27H-92M-239 97H-176L-136 57H-77M76 38H134L174 78H245M78 -42H142L183 -83H239"/>
+  </g>
+  <use xlink:href="#node" x="-165" y="-27"/><use xlink:href="#node" x="174" y="78"/>
+  <use xlink:href="#node" x="-68" y="-83"/><use xlink:href="#node" x="83" y="67"/>
+  <circle r="71" fill="url(#glass)"/>
+  <g fill="none" stroke="url(#fiber)" stroke-width="1" opacity=".87">
+   <use xlink:href="#coil"/><use xlink:href="#coil" transform="rotate(26)"/>
+   <use xlink:href="#coil" transform="rotate(52)"/><use xlink:href="#coil" transform="rotate(78)"/>
+   <use xlink:href="#coil" transform="rotate(104)"/><use xlink:href="#coil" transform="rotate(130)"/>
+   <use xlink:href="#coil" transform="rotate(156)"/>
+   <use xlink:href="#coil" transform="rotate(160) scale(.86 .76)"/>
+   <use xlink:href="#coil" transform="rotate(190) scale(.84 .69)"/>
+   <use xlink:href="#coil" transform="rotate(215) scale(.86 .69)"/>
+  </g>
+  <path fill="white" d="M-5 -31 Q-2 -4 22 0 Q-1 3 -5 30 Q-9 4 -32 0 Q-10 -4 -5 -31 M20 -29 Q21 -20 30 -19 Q21 -17 20 -8 Q18 -17 10 -19 Q19 -20 20 -29"/>
+  <g transform="translate(-136 57)"><use xlink:href="#sat"/><path d="M-8 -4H8V7H-8ZM-4 -4V-8H4V-4M-8 0H8M0 0V3" stroke="white" stroke-width="1.6" fill="none" stroke-linejoin="round"/></g>
+  <g transform="translate(142 -42)"><use xlink:href="#sat"/><path d="M0 9 Q-13 -3 -4 -8 Q0 -10 4 -8 Q13 -3 0 9Z M-2.5 -2A2.5 2.5 0 1 1 2.5 -2A2.5 2.5 0 1 1 -2.5 -2" stroke="white" stroke-width="1.5" fill="none"/></g>
+ </g>
+</g>
+</svg>
