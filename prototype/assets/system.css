@@ -249,7 +249,7 @@ body[data-screen] #content article.job-tile .job-id{
  margin:-12px -12px 2px;padding:10px 12px;border-radius:10px 10px 0 0;position:relative;isolation:isolate;overflow:hidden;
  background:linear-gradient(98deg,color-mix(in srgb,var(--brand-color) 14%,var(--b-paper)),color-mix(in srgb,var(--brand-color) 24%,var(--b-paper)))
 }
-.job-id:after{content:"";position:absolute;right:-15px;bottom:-6px;width:52%;height:100%;background:var(--brand-color);mask:url(contours.svg) right center/cover no-repeat;opacity:.3;z-index:-1}
+body[data-screen] #content article.job-tile .job-id:after{content:"";position:absolute;right:-15px;bottom:-6px;width:52%;height:100%;background:var(--brand-color);mask:url(contours.svg) right center/cover no-repeat;opacity:.3;z-index:-1}
 body[data-screen] #content .job-tile .job-id small{color:var(--b-ink)}
 body[data-screen] #content .job-tile .job-tags span{background:var(--b-paper);border-color:color-mix(in srgb,var(--brand-color) 18%,var(--b-line));color:var(--b-ink)}
 body[data-screen] #content .job-tile .job-foot button{background:#202e4b;color:#fff}
