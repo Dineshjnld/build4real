@@ -1,0 +1,29 @@
+body #content .team-room{
+ grid-column:1/-1;min-width:0;margin:0 0 16px;background:var(--b-paper,#fff);color:var(--b-ink,#16243b);border:1px solid var(--b-line,#dbe2ef);border-radius:12px;container:room / inline-size;font:13px/1.5 Inter,system-ui,sans-serif;overflow-wrap:anywhere
+}
+.team-room .tr-head,.team-room .tr-actions,.team-room .tr-overview{display:flex;gap:12px;align-items:center;justify-content:space-between}
+.team-room .tr-head{padding:12px 18px;border-bottom:1px solid var(--b-line,#dbe2ef)}
+body #content .team-room h2{font:650 16px/1.3 Inter,system-ui,sans-serif;letter-spacing:-.025em;color:inherit;margin:0}
+.team-room .tr-pane{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.7fr)}
+.team-room .tr-pane>div{padding:16px 18px;min-width:0}
+.team-room .tr-context{border-right:1px solid var(--b-line,#dbe2ef)}
+.team-room .tr-team{display:grid;gap:3px;color:var(--b-muted,#546580);margin:10px 0}
+.team-room .tr-stage{padding:3px 7px;white-space:nowrap;font-size:12px;color:#175e52;background:#dbf5ed;border-radius:6px}
+.team-room .tr-thread ol{list-style:none;margin:10px 0 0;padding:0;max-height:190px;overflow:auto}
+.team-room .tr-thread li{display:grid;grid-template-columns:minmax(72px,24%) 1fr;gap:10px;padding:8px 0;border-top:1px solid var(--b-line,#dbe2ef)}
+.team-room .tr-thread li span{white-space:pre-wrap}
+body #content .team-room :is(small,p){font:400 12px/1.5 Inter,system-ui,sans-serif;color:var(--b-muted,#546580);margin:6px 0}
+.team-room summary{cursor:pointer;font-weight:600}
+body #content .team-room form{display:grid;gap:8px;margin:10px 0 0;padding:0}
+body #content .team-room :is(textarea,select){box-sizing:border-box;min-width:0;border:1px solid var(--b-line,#dbe2ef);background:var(--b-paper,#fff);color:inherit;padding:8px 10px;font:inherit;border-radius:7px}
+body #content .team-room select{width:min(55%,320px)}
+body #content .team-room textarea{width:100%;resize:vertical;min-height:60px}
+body #content .team-room button{background:#3155c6;color:white;padding:8px 12px;font-weight:600;border-radius:7px;min-height:36px;white-space:nowrap}
+body #content .team-room button:disabled{opacity:.55}
+@container room (max-width:640px){
+ .team-room .tr-pane{grid-template-columns:1fr}
+ .team-room .tr-context{border-right:0;border-bottom:1px solid var(--b-line,#dbe2ef)}
+ .team-room .tr-head{flex-direction:column;align-items:stretch}
+ body #content .team-room select{width:100%}
+ .team-room .tr-actions{flex-wrap:wrap;gap:4px}
+}

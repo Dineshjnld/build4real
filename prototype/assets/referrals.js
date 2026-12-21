@@ -125,9 +125,28 @@ export function referralBoard(root,data,publicDemo,scope,clear,openDesk,map){
    const node=el('div')
    node.append(el('strong',who),el('span',status));path.append(node)
   }
-  scene.append(head,canvas,path)
+  scene.dataset.state=stage
+  const circuit=el('div',null,'ref-circuit')
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
+  svg.setAttribute('viewBox','0 0 900 112')
+  svg.setAttribute('preserveAspectRatio','none')
+  svg.setAttribute('aria-hidden','true')
+  for(const offset of [-29,0,29]){
+   const wire=document.createElementNS(svg.namespaceURI,'path')
+   wire.setAttribute('d','M150 56 C270 56 280 '+(56+offset)+' 337 '+(56+offset)+' S390 56 450 56 S510 '+(56-offset)+' 563 '+(56-offset)+' S630 56 750 56')
+   wire.setAttribute('fill','none')
+   wire.setAttribute('stroke',connected?'#39ecaa':offset?'#889ffd':'#bfedff')
+   wire.setAttribute('opacity',offset?'.43':'.8')
+   if(!eligible)wire.setAttribute('stroke-dasharray','4 6')
+   svg.append(wire)
+  }
+  circuit.append(svg,canvas)
+  const next=connected?(sample?'Practice complete. Both people approved the introduction.':'Open Inbox to start the conversation.'):declined?'The introduction is closed.':!log.length?'Run screening to check the match before sharing project evidence.':!eligible?(sample?history.at(-1)[1]:'Check the listing and eligibility in Inbox.'):!answered?(sample?(note?'Review the private draft before sharing it with the referrer.':'Add a saved testing note to continue.'):'The candidate needs to respond to the screening question.'):left?'Waiting for the referrer to approve.':right?'Waiting for the candidate to approve.':'Both people must approve before they can chat.'
+  const hint=el('div',next,'ref-next')
+  hint.setAttribute('role','status')
+  scene.append(head,circuit,path,hint)
   body.append(scene)
-  import('./ref-scene.js').then(m=>m.paint(canvas,eligible&&!declined&&!connected,connected)).catch(()=>canvas.hidden=true)
+  import('./ref-scene.js').then(m=>m.paint(canvas,sample&&eligible&&!declined&&!connected&&note,connected)).catch(()=>canvas.hidden=true)
   const columns=el('div',null,'ref-columns'),trace=el('section'),policy=el('section')
   columns.append(trace,policy);body.append(columns)
   trace.append(el('h3',sample?'Exchange log':'Request history'),el('small',sample?'Browser rules · 0 model calls · Fictional records':'Current records · Only recorded timestamps are shown'))
@@ -161,7 +180,12 @@ export function referralBoard(root,data,publicDemo,scope,clear,openDesk,map){
    control('Years of experience',[0,1,2,3,4,5,6,7],years,x=>years=+x)
    control('Referrer availability',['Accepting','Paused'],willing?'Accepting':'Paused',x=>willing=x==='Accepting')
    control('Testing evidence',['Saved note','Missing'],note?'Saved note':'Missing',x=>note=x==='Saved note')
-   const step=(label,fn)=>policy.append(action(label,fn,'primary'))
+   const step=(label,fn)=>policy.append(action(label,async()=>{
+    const start=performance.now()
+    await fn()
+    const stopped=label==='Run screening'&&(history.length<4||!note)
+    window.dispatchEvent(new CustomEvent('b4r:telemetry',{detail:{name:'Practice · '+label,status:stopped?'Stopped':'Completed',duration:performance.now()-start,detail:stopped?'Screening blocked':'Local referral simulation'}}))
+   },'primary'))
    if(!history.length)step('Run screening',run)
    else{
     if(eligible&&note&&!declined&&!connected){

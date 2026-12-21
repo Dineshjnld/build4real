@@ -103,6 +103,10 @@ function recordTransfer(event){
  if(!['start','end'].includes(event.phase)||!channelLabels.has(event.kind))return
  const name=publicNames.get(event.tool)||publicNames.get(event.agent)||channelLabels.get(event.kind)
  const state=event.phase==='start'?'Started':event.interrupted?'Stopped':event.status==='ok'?'Completed':'Failed'
+ window.dispatchEvent(new CustomEvent('b4r:telemetry',{detail:{
+  name,status:state,duration:event.durationMs,detail:(event.mock?'Scripted ':'')+channelLabels.get(event.kind),
+  input:event.usage?.prompt_tokens,output:event.usage?.completion_tokens
+ }}))
  const elapsed=event.phase==='end'&&Number.isFinite(event.durationMs)?timing(event.durationMs):''
  transfers=[{time:Date.now(),name,kind:channelLabels.get(event.kind),state,elapsed,mock:!!event.mock},...transfers.slice(0,39)]
  const live=document.querySelector('#bot .call-state')

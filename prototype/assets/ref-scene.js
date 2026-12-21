@@ -13,19 +13,21 @@ export function paint(canvas,active,unlocked){
  const dot=mesh(new T.SphereGeometry(4),0xffffff)
  dot.visible=active
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
- let w=0,t0=performance.now()
+ let w=0,t0=performance.now(),start=t0
  function frame(t){
   if(!canvas.isConnected){
    s.traverse(o=>{o.geometry?.dispose();o.material?.dispose()});r.dispose();return
   }
-  if(!document.hidden&&(!w||w!==canvas.clientWidth||!reduced&&t-t0>35)){
+  if(!document.hidden&&(!w||w!==canvas.clientWidth||!reduced&&t0-start<1100&&t-t0>35)){
    t0=t;w=canvas.clientWidth
+   const phase=Math.min(1,(t-start)/1100)
+   dot.visible=active&&!reduced&&phase<1
    if(w&&r.domElement.width!==Math.floor(w*r.getPixelRatio())){
     r.setSize(w,112,false);Object.assign(c,{left:-w/2,right:w/2,top:56,bottom:-56});c.updateProjectionMatrix()
    }
-   agents.forEach((a,i)=>{a.position.x=(i?1:-1)*w/3;a.rotation.set(.4,t*.00028*(i?-1:1),.3);a.scale.setScalar(Math.min(1,w/360))})
-   gate.rotation.y=t*.0006
-   dot.position.x=Math.sin(t*.002)*Math.max(0,w/3-32)
+   agents.forEach((a,i)=>{a.position.x=(i?1:-1)*w/3;a.rotation.set(.4,(reduced?0:phase)*.6*(i?-1:1),.3);a.scale.setScalar(Math.min(1,w/360))})
+   gate.rotation.y=(reduced?0:phase)*.9
+   dot.position.x=(phase*2-1)*Math.max(0,w/3-32)
    r.render(s,c)
   }
   requestAnimationFrame(frame)

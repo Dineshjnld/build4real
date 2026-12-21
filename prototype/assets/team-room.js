@@ -1,0 +1,106 @@
+// Project membership comes from the session-scoped API. It includes only the
+// owner's applications or the caller's own request. Never infer access by alias.
+const selected=new WeakMap()
+function element(tag,text,cls){
+ const n=document.createElement(tag)
+ if(cls)n.className=cls
+ if(text!==undefined)n.textContent=text
+ return n
+}
+export function teamRoom(root,data,act){
+ if(!data?.profile||typeof act!=='function')return
+ const expiry=Date.parse(data.profile.expires)
+ if(!Number.isFinite(expiry)||expiry<=Date.now())return
+ const rooms=[]
+ for(const project of data.projects||[]){
+  if(!['active','review','shipped'].includes(project.stage))continue
+  const accepted=project.requests?.find(request=>request.state==='accepted')
+  if(!accepted||(!project.mine&&project.requests.length!==1))continue
+  rooms.push({project,accepted})
+ }
+ if(!rooms.length)return
+ const section=element('section',undefined,'team-room')
+ section.setAttribute('aria-label','Team discussion')
+ const top=element('div',undefined,'tr-head')
+ const title=element('h2','Team discussion')
+ const picker=element('select')
+ picker.setAttribute('aria-label','Discussion project')
+ for(const {project} of rooms)picker.add(new Option(project.name,project.id))
+ const last=selected.get(root)
+ if(last?.expiry===expiry&&rooms.some(r=>r.project.id===last.id))picker.value=last.id
+ const pane=element('div',undefined,'tr-pane')
+ top.append(title,picker)
+ section.append(top,pane)
+ root.append(section)
+ function render(){
+  const {project:p,accepted}=rooms[picker.selectedIndex]
+  selected.set(root,{id:p.id,expiry})
+  const summary=element('div',undefined,'tr-overview')
+  summary.append(element('strong',p.task),element('span',p.stage==='shipped'?'Shipped':p.stage==='review'?'In review':'Active','tr-stage'))
+  const team=element('div',undefined,'tr-team')
+  team.append(element('span',p.owner+' · Reviewer'+(p.mine?' (you)':'')),element('span',accepted.alias+' · Contributor'+(!p.mine?' (you)':'')))
+  const info=element('details'),brief=element('summary','Review criteria')
+  info.append(brief,element('p',p.done))
+  if(accepted.evidence)info.append(element('strong','Submitted evidence'),element('p',accepted.evidence))
+  const notes=p.updates||[]
+  const thread=element('div',undefined,'tr-thread')
+  const feed=element('ol')
+  feed.setAttribute('aria-label','Project updates')
+  for(const {alias,note} of notes){
+   const message=element('li')
+   message.append(element('strong',alias),element('span',note))
+   feed.append(message)
+  }
+  const caption=element('strong',notes.length+(notes.length===1?' update':' updates'))
+  thread.append(caption)
+  if(notes.length)thread.append(feed)
+  else thread.append(element('p',p.stage==='shipped'?'This team shipped without posting updates.':'No updates yet. Share a decision, a blocker or the next step.'))
+  const aside=element('div',undefined,'tr-context')
+  aside.append(summary,team,info)
+  pane.replaceChildren(aside,thread)
+  if(notes.length)feed.scrollTop=feed.scrollHeight
+  if(p.stage==='shipped'){
+   thread.append(element('small','Read only · This project has shipped.'))
+   return
+  }
+  const form=element('form'),entry=element('textarea')
+  entry.setAttribute('aria-label','New team update')
+  entry.placeholder='Write a team update…'
+  entry.maxLength=500;entry.rows=2;entry.required=true;entry.autocomplete='off'
+  const footer=element('div',undefined,'tr-actions'),submit=element('button','Post update')
+  const recipient=p.mine?accepted.alias:p.owner
+  const hint=element('small','Shared with '+recipient+' only. Avoid personal details.')
+  hint.setAttribute('role','status')
+  submit.type='submit';submit.disabled=true
+  footer.append(hint,submit)
+  form.append(entry,footer);thread.append(form)
+  entry.oninput=()=>{
+   submit.disabled=!entry.value.trim()||entry.value.includes('\0')
+   picker.disabled=!!entry.value.trim()
+  }
+  form.onsubmit=async event=>{
+   event.preventDefault()
+   const note=entry.value.trim()
+   if(submit.disabled||!note||note.length>500||note.includes('\0'))return
+   if(Date.now()>=expiry){
+    section.replaceChildren(element('p','Session expired. Refresh to sign in again.'))
+    return
+   }
+   entry.disabled=submit.disabled=picker.disabled=true
+   hint.textContent='Posting update…'
+   try{
+    await act({op:'update',id:p.id,revision:p.revision,note},'Update posted.')
+   }catch{
+    hint.textContent='Unable to confirm delivery. Refresh before retrying.'
+   }finally{
+    // The normal action reloads the authorized board, including this room.
+    if(form.isConnected){
+     entry.disabled=submit.disabled=false
+     if(hint.textContent==='Posting update…')hint.textContent='Refresh to check delivery.'
+    }
+   }
+  }
+ }
+ picker.onchange=render
+ render()
+}
