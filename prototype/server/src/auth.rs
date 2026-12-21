@@ -27,9 +27,9 @@ impl Auth {
     }
 }
 pub(super) fn setup() -> Result<Arc<Auth>, Box<dyn std::error::Error>> {
-    let rp = Url::parse(&format!("http://localhost:{}", port()))?;
-    let web = WebauthnBuilder::new("localhost", &rp)?
-        .rp_name("Build4Real • Local demo")
+    let rp = if hosted(){Url::parse(&origin())?}else{Url::parse(&format!("http://localhost:{}", port()))?};
+    let web = WebauthnBuilder::new(rp.host_str().ok_or("Missing passkey host")?, &rp)?
+        .rp_name("Build4Real demo")
         .timeout(TTL)
         .build()?;
     Ok(Arc::new(Auth {

@@ -204,7 +204,7 @@ try{
  const {boot}=await import('./runtime/index.js')
  const base=new URL('./',location.href).href
  engine=(await boot('#agent-app',{originUrl:base,sandboxWorkerUrl:new URL('runtime/sandbox-worker.js',base).href})).engine
- if(document.documentElement.hasAttribute('data-public-demo')){
+ if(location.protocol==='https:'||document.documentElement.hasAttribute('data-public-demo')){
   const {setupProviderPicker}=await import('./assets/provider-picker.js')
   setupProviderPicker(el('agent-app'))
  }

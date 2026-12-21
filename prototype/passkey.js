@@ -1,5 +1,5 @@
 'use strict'
-const parentOrigin='http://127.0.0.1:'+location.port
+const parentOrigin=location.protocol==='https:'?location.origin:'http://127.0.0.1:'+location.port
 const primary=document.getElementById('continue')
 const statusLine=document.querySelector('p')
 const parentWindow=window.opener
@@ -14,7 +14,7 @@ if(!parentWindow){
   request=event.data
   const register=request.op==='register'
   document.querySelector('h1').textContent=register?'Create a passkey':request.op==='login'?'Sign in with a passkey':'Verify your passkey'
-  statusLine.textContent=register?'Your device will save a passkey for this local demo on localhost. You can remove it later in your password manager.':'Choose your Build4Real passkey for localhost. Your device will ask you to verify it.'
+  statusLine.textContent=register?'Your device will save a passkey for this demo. You can remove it later in your password manager.':'Choose your Build4Real passkey for this site. Your device will ask you to verify it.'
   if(typeof window.PublicKeyCredential?.parseCreationOptionsFromJSON!=='function'||typeof window.PublicKeyCredential?.parseRequestOptionsFromJSON!=='function'){
    statusLine.textContent='This browser needs an update to use passkeys with Build4Real.'
    return

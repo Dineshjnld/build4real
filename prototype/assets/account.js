@@ -1,6 +1,6 @@
 // Local WebAuthn runs on localhost. Only the short-lived public options and
 // signed response cross origins. Workspace cookies stay on the IP host.
-const passkeyHost='http://localhost:'+location.port
+const passkeyHost=location.protocol==='https:'?location.origin:'http://localhost:'+location.port
 const channel=typeof BroadcastChannel==='function'?new BroadcastChannel('b4r.account'):null
 const text=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const date=value=>new Date(value).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})
@@ -98,7 +98,7 @@ function summary(s){
   (keys.length?'<section><h3>Passkeys <span>'+keys.length+' / 4</span></h3><ul>'+keys.join('')+'</ul></section>':'')+
   (keys.length<4&&!stale?(keys.length?'<details><summary>Add another passkey</summary>':'')+'<form><label for="ac-name">Passkey name</label><div><input id="ac-name" autocomplete="off" value="My device" required maxlength="48">'+
    '<button class="ac-primary" type="submit">'+(keys.length?'Add passkey':'Create passkey')+'</button></div>'+
-   '<p>Your password manager saves a passkey for localhost with your demo alias. Remove it there when the demo ends.</p></form>'+(keys.length?'</details>':''):'')+
+   '<p>Your password manager saves a passkey for this site with your demo alias. Remove it there when the demo ends.</p></form>'+(keys.length?'</details>':''):'')+
   '<section><h3>Active sessions <span>'+sessions.length+'</span></h3><ul>'+sessions.join('')+'</ul></section>'+
   '<div class="ac-actions"><button data-op="logout">Sign out</button>'+(sessions.length>1?'<button data-op="end_others">End other sessions</button>':'')+'</div>'+
   (s.protected?'':'<p>Without a passkey, signing out permanently ends your access. Use Delete demo profile to remove your data first.</p>')

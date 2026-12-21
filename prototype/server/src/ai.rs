@@ -6,6 +6,7 @@ use std::{
 static QUOTA: Mutex<Vec<Instant>> = Mutex::new(vec![]);
 static SLOTS: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(2);
 pub fn key() -> Option<String> {
+    if hosted(){return None;}
     let path = std::env::var_os("LOCALAPPDATA")
         .map(std::path::PathBuf::from)?
         .join("Build4Real/openai.env");

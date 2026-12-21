@@ -47,11 +47,16 @@ impl From<sqlx::Error> for Fail {
         Fail(StatusCode::SERVICE_UNAVAILABLE, "Workspace unavailable.")
     }
 }
+fn hosted() -> bool { std::env::var("B4R_RENDER").as_deref()==Ok("1") }
+fn public_host() -> String {
+    std::env::var("RENDER_EXTERNAL_HOSTNAME").unwrap_or_default()
+}
 fn origin() -> String {
+    if hosted() { return format!("https://{}",public_host()); }
     format!("http://127.0.0.1:{}", port())
 }
 fn port() -> u16 {
-    std::env::var("B4R_PORT")
+    std::env::var(if hosted() {"PORT"} else {"B4R_PORT"})
         .ok()
         .and_then(|s| s.parse().ok())
         .unwrap_or(8746)
@@ -64,6 +69,13 @@ fn guard(h: &HeaderMap) -> Result<(), Fail> {
 }
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    if hosted() {
+        let host=public_host();
+        let label=host.strip_suffix(".onrender.com").unwrap_or("");
+        if label.is_empty() || !label.bytes().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c==b'-') {
+            return Err("Missing or invalid Render hostname".into());
+        }
+    }
     let pool = PgPoolOptions::new()
         .max_connections(12)
         .connect(&std::env::var("B4R_DB")?)
@@ -111,6 +123,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
     });
     let mut app=Router::new()
+ .route("/healthz",get(||async{"ok"}))
  .route("/api/studio",get(studio::read).post(studio::save))
  .route("/api/workspace",get(api::board).post(api::action))
  .route("/api/auth/status",get(auth::status))
@@ -134,11 +147,13 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
  .route("/api/ai/chat/completions",post(ai::chat))
  .route("/agent-manifest.json",get(||async{
  let mut m:Value=serde_json::from_str(include_str!("../../agent-manifest.json")).unwrap();
+ if hosted(){ m["allowed_peers"]=json!([]);return Json(m); }
  m["llm_router"]=json!({"base_url":format!("{}/api/ai",origin()),"publisher_funded":true,"mock":false});
  Json(m)
  }))
  .route("/build4real.network.json",get(||async{
  let mut m:Value=serde_json::from_str(include_str!("../../build4real.network.json")).unwrap();
+ if hosted(){return Json(m);}
  m["llm_config"]["model_name"]=json!("gpt-4.1-mini");Json(m)
  }))
  .route_service("/",ServeFile::new("index.html"))
@@ -173,8 +188,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             |req: axum::extract::Request, next: axum::middleware::Next| async move {
                 let ceremony=matches!(req.uri().path(),"/passkey"|"/passkey.js"|"/passkey.css");
                 let host=if ceremony{"localhost"}else{"127.0.0.1"};
-                if req.headers().get("host").and_then(|h| h.to_str().ok())
-                    != Some(format!("{host}:{}", port()).as_str())
+                let expected=if hosted(){public_host()}else{format!("{host}:{}",port())};
+                if !(hosted() && req.uri().path()=="/healthz") && req.headers().get("host").and_then(|h| h.to_str().ok())
+                    != Some(expected.as_str())
                 {
                     return StatusCode::FORBIDDEN.into_response();
                 }
@@ -186,6 +202,12 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                 );
                 let mut r = next.run(req).await;
                 let h = r.headers_mut();
+                if hosted() {
+                    let cookies:Vec<_>=h.get_all("set-cookie").iter().filter_map(|v|v.to_str().ok()).map(|v|format!("{v}; Secure")).collect();
+                    h.remove("set-cookie");
+                    for cookie in cookies { h.append("set-cookie",cookie.parse().unwrap()); }
+                    h.insert("content-security-policy","base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; connect-src 'self' https://tiles.openfreemap.org https://api.otari.ai https://eu.api.otari.ai https://otari.ai https://openrouter.ai https://api.openai.com https://generativelanguage.googleapis.com https://api.groq.com https://api.anthropic.com blob: data:".parse().unwrap());
+                }
                 if bridge {
                     h.insert("content-security-policy","default-src 'none'; script-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'".parse().unwrap());
                 }
@@ -212,7 +234,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             },
         ))
         .with_state(pool);
-    let socket = tokio::net::TcpListener::bind(("127.0.0.1", port())).await?;
+    let socket = tokio::net::TcpListener::bind((if hosted() {"0.0.0.0"}else{"127.0.0.1"}, port())).await?;
     println!("Build4Real at {}", origin());
     axum::serve(socket, app).await?;
     Ok(())

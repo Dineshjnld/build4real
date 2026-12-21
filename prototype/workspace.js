@@ -1,6 +1,7 @@
 import {confirmReferral} from './assets/referral-stream.js'
 import {startupCatalog,combineCompanies,linkLabel,leadTerms,showEvidence,sourceLibrary,paged} from './assets/startup-catalog.js'
 import {companyIcon,indexedIcon} from './assets/company-icon.js'
+const browserSearch=location.protocol==='https:'
 import {publicDemo,samples,directoryPlaces,browserBrief} from './assets/public-demo.js'
 import {installShortcuts} from './assets/workbench.js'
 import {approvedBoardJob,directoryMatcher,loadTerms,original,curated,observeDirectory,clearDirectoryPreview} from './site-actions.js'
@@ -310,7 +311,7 @@ function join(after){
   panel.showModal()
   return
  }
- form('Create a demo profile','Choose a fictional alias. Your alias appears on projects you publish and applications you send. After seven days your profile expires. The local server automatically deletes it, your projects, submissions, applications and team messages during cleanup. You can delete sooner in Workspace. Add a passkey under Account to sign back in. There is no password reset.',[
+ form('Create a demo profile',(browserSearch?'Temporary server. Everything may disappear on restart. ':'')+'Choose a fictional alias. Your alias appears on projects you publish and applications you send. After seven days your profile expires. The local server automatically deletes it, your projects, submissions, applications and team messages during cleanup. You can delete sooner in Workspace. Add a passkey under Account to sign back in. There is no password reset.',[
  ['alias','Display alias','text',40],['adult','I am 18 or older.','checkbox'],['consent','I agree to store this demo profile locally for collaboration.','checkbox']
  ],{op:'start'},'Create profile',after)
 }
@@ -1986,7 +1987,7 @@ function drawEvents(root){
  status.append(count,reset,toggle)
  list.append(cards)
  const refresh=node('div',null,'agenda-refresh');refresh.append(stamp)
- if(!publicDemo)refresh.append(sync)
+ if(!publicDemo&&!browserSearch)refresh.append(sync)
  aside.append(dates)
  root.append(controls,status,aside,list,refresh);filterEvents()
 }
@@ -2177,7 +2178,7 @@ function draw(){
    finally{sync.disabled=false}
   })
   const filters=node('div',null,'event-filters');filters.append(search,select,evidence)
-  if(!publicDemo)filters.append(sync)
+  if(!publicDemo&&!browserSearch)filters.append(sync)
   root.append(filters,stats,sourceLibrary(),cards)
   if(data.startup)root.append(startupPanel())
   return
@@ -2841,7 +2842,7 @@ $('city-form').onsubmit=async event=>{
  let plan
  try{
   if(mode==='plan'&&Object.hasOwn(list,q))plan={city:q}
-  else if(publicDemo)plan=browserCityPlan(q,list)
+  else if(publicDemo||browserSearch)plan=browserCityPlan(q,list)
   else{
    const r=await fetch('http://127.0.0.1:8748/'+mode,{method:'POST',credentials:'omit',body:q,signal:AbortSignal.timeout(mode==='plan'?1700:28000)})
    if(mode==='plan'&&(r.status>=500||r.status===429))throw Error()
@@ -3015,7 +3016,7 @@ function scoutRadius(point,radius){
  scoutMode('matches',true)
 }
 $('scope-clear').onclick=()=>{
- if(!publicDemo&&country==='IN')toggleIndia(true)
+ if(!browserSearch&&!publicDemo&&country==='IN')toggleIndia(true)
  else clearCity()
  $('scout-matches').focus({preventScroll:true})
 }
@@ -3340,6 +3341,7 @@ function navigate(){
   const labels={projects:'Fictional projects for exploring the task matcher.',builders:'Sample reviewers from the project board.',workspace:'Read-only demo. Run locally for profiles, referrals and scheduled checks.',discover:'Public demo · Search the directory by city, company or skill.'}
   if(labels[screen])$('page-description').textContent=labels[screen]
  }
+ if(browserSearch&&!publicDemo){$('feed-monitor').hidden=true;$('page-description').textContent+=' Temporary demo · Use fictional data only. Changes may disappear on restart.'}
  if(opening){
   $('page-name').textContent='Project opening'
   $('page-description').textContent='Review the task and time estimate before applying.'
@@ -3383,11 +3385,11 @@ async function changeCountry(){
  $('city-query').placeholder=entry?'Search in '+entry.name:'Search any city or ask the map'
  $('country-info').textContent=entry?(country==='IN'?'Detailed locality search':entry.count?entry.count.toLocaleString()+' indexed cities and towns':'No indexed cities or towns'):Object.keys(list).length+' countries and territories'
  if(publicDemo)$('country-info').textContent='Directory cities only'
- $('india-toggle').hidden=publicDemo||!!country&&country!=='IN'
+ $('india-toggle').hidden=browserSearch||publicDemo||!!country&&country!=='IN'
  $('layer-demo').disabled=!!country
  for(const el of document.querySelectorAll('.partner,#count,#count+span,#status,.split'))el.hidden=!!country
- if(publicDemo)document.querySelector('.partner').hidden=true
- toggleIndia(!publicDemo&&country==='IN')
+ if(publicDemo||browserSearch)document.querySelector('.partner').hidden=true
+ toggleIndia(!browserSearch&&!publicDemo&&country==='IN')
  if(country==='IN')focusCountry(null)
  else focusCountry(entry||null)
  if(country==='IN')indiaView(true)
@@ -3412,7 +3414,7 @@ async function showSuggestions(term,submitted=false){
  const id=worldVersion
  suggestionRequest=new AbortController()
  try{
-  const res=publicDemo?Response.json({places:directoryPlaces(await cities,nation,{term,country})}):await fetch('http://127.0.0.1:8748/world',{method:'POST',credentials:'omit',body:JSON.stringify({term,country}),signal:AbortSignal.any([suggestionRequest.signal,AbortSignal.timeout(4500)])})
+  const res=(browserSearch||publicDemo)?Response.json({places:directoryPlaces(await cities,nation,{term,country})}):await fetch('http://127.0.0.1:8748/world',{method:'POST',credentials:'omit',body:JSON.stringify({term,country}),signal:AbortSignal.any([suggestionRequest.signal,AbortSignal.timeout(4500)])})
   if(!res.ok)throw Error()
   const {places}=await res.json(),catalog=await cities,nations=await countries
   if(id!==worldVersion||term!==placeInput.value.trim())return
@@ -3615,7 +3617,7 @@ async function locatePoint(point,keyboard=false){
  status.textContent='Finding places in the local index…'
  if(keyboard)$('point-close').focus({preventScroll:true})
  try{
-  const res=publicDemo?Response.json({places:directoryPlaces(await cities,nation,{...point,country})}):await fetch('http://127.0.0.1:8748/world',{method:'POST',credentials:'omit',body:JSON.stringify({...point,country}),signal:AbortSignal.timeout(5000)})
+  const res=(browserSearch||publicDemo)?Response.json({places:directoryPlaces(await cities,nation,{...point,country})}):await fetch('http://127.0.0.1:8748/world',{method:'POST',credentials:'omit',body:JSON.stringify({...point,country}),signal:AbortSignal.timeout(5000)})
   if(!res.ok)throw Error()
   const {places}=await res.json(),catalog=await cities
   if(id!==pointVersion)return
@@ -4517,8 +4519,8 @@ $('follow-form').onsubmit=$('brief-form').onsubmit=async e=>{
  $('brief-status').textContent=local?'Checking skills, availability and events locally…':'Astra is reading your criteria…'
  try{
   const started=performance.now()
-  const offline=publicDemo&&local?browserBrief(query,mapSkills(query,await skillTerms),categories,await cities):null
-  const r=publicDemo?Response.json(offline,{status:offline?200:400}):await fetch('http://127.0.0.1:8748/'+(local?'local-shortlist':'shortlist'),{method:'POST',credentials:'omit',body:query,signal:AbortSignal.timeout(local?5500:28000)})
+  const offline=(publicDemo||browserSearch)&&local?browserBrief(query,mapSkills(query,await skillTerms),categories,await cities):null
+  const r=(publicDemo||browserSearch)?Response.json(offline,{status:offline?200:400}):await fetch('http://127.0.0.1:8748/'+(local?'local-shortlist':'shortlist'),{method:'POST',credentials:'omit',body:query,signal:AbortSignal.timeout(local?5500:28000)})
   if(r.status===429){if(id===briefVersion)$('brief-status').textContent=capacityNote+' Previous results kept.';return}
   if(r.status===400&&local){
    if(id===briefVersion)$('brief-status').textContent='Some criteria were unclear. Previous results kept. Try “Python in Hyderabad, projects under 2 hours, hackathons in 14 days”.'
@@ -4801,7 +4803,7 @@ function applyRuntime(status){
  }
 }
 async function probeRuntime(){
- if(publicDemo){
+ if(publicDemo||browserSearch){
   applyRuntime({agents:'ready',configured:{openai:false,gemini:false}})
   return
  }
