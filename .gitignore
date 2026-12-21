@@ -49,6 +49,8 @@ agents-env/
 # Keep curated conformance evidence, omit external checkouts and working files
 /agent-review/
 /output/
+/dist/
+.vercel/
 /research/*
 !/research/conformance/
 /research/conformance/*

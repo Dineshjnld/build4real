@@ -2,6 +2,12 @@ import {longitudeWindows,nearestCopy} from './geo.js'
 // Passive place names use local GeoNames data and never represent listings.
 export function placeLabels(map,box,streetDetail){
  const toggle=document.getElementById('layer-places')
+ if(document.documentElement.hasAttribute('data-public-demo')){
+  toggle.disabled=true
+  toggle.checked=false
+  toggle.closest('label')?.setAttribute('hidden','')
+  return ()=>{}
+ }
  const layer=document.createElement('div')
  layer.className='city-labels'
  layer.setAttribute('aria-hidden','true')

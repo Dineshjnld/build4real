@@ -264,7 +264,7 @@ export function studio({candidateView,evaluations,skillCount,threadCount,sharedC
  toggle.prepend(symbol('flow'))
  toggle.append(symbol('chevron'))
  heading.append(toggle)
- identity.append(heading,part('span','scout-flag','Local demo'))
+ identity.append(heading,part('span','scout-flag',document.documentElement.hasAttribute('data-public-demo')?'Read-only demo':'Local demo'))
  const mode=part('div','scout-switch')
  mode.setAttribute('role','group')
  mode.setAttribute('aria-label','Scout view')

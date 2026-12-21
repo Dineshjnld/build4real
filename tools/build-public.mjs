@@ -1,0 +1,36 @@
+// Export only browser assets. Never copy a developer's database, tools, or environment.
+import {copyFile, mkdir, readFile, readdir, writeFile} from 'node:fs/promises'
+import {extname, join} from 'node:path'
+import {fileURLToPath} from 'node:url'
+const root=fileURLToPath(new URL('../',import.meta.url))
+const src=join(root,'prototype'), out=join(root,'dist')
+await mkdir(out,{recursive:true})
+const files=[
+ 'links.json','build4real.network.json','COGNIZANT-LICENSE.txt','app.js','atlas.js','board.js',
+ 'fit.js','fit.wasm','site-actions.js','station.js','style.css','workspace.js','workspace.css'
+]
+const types=new Set(['.css','.js','.mjs','.geojson','.json','.svg','.txt','.woff2','.wasm'])
+async function collect(folder){
+ for(const entry of await readdir(join(src,folder),{withFileTypes:true})){
+  if(entry.name.startsWith('.')||entry.isSymbolicLink())continue
+  const path=join(folder,entry.name)
+  if(entry.isDirectory())await collect(path)
+  else if(entry.isFile()&&(types.has(extname(entry.name))||entry.name==='LICENSE'||entry.name==='start.html'))files.push(path)
+ }
+}
+await collect('assets')
+await collect('runtime')
+for(const name of files){
+ await mkdir(join(out,name,'..'),{recursive:true})
+ await copyFile(join(src,name),join(out,name))
+}
+const manifest=JSON.parse(await readFile(join(src,'agent-manifest.json'),'utf8'))
+manifest.allowed_peers=[]
+await writeFile(join(out,'agent-manifest.json'),JSON.stringify(manifest,null,2))
+const html=await readFile(join(src,'index.html'),'utf8')
+if(!html.includes('<html lang="en"><head>'))throw Error('Expected the Build4Real HTML root')
+const policy="base-uri 'none'; object-src 'none'; form-action 'self'; connect-src 'self' https://tiles.openfreemap.org https://api.otari.ai blob: data:"
+const head='<html lang="en" data-public-demo><head><meta name="referrer" content="no-referrer">'+
+ '<meta http-equiv="Content-Security-Policy" content="'+policy+'">'
+await writeFile(join(out,'index.html'),html.replace('<html lang="en"><head>',head))
+console.log('Built the public browser demo in dist')

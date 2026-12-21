@@ -4,6 +4,19 @@ Build4Real helps people explore companies, jobs, events and projects on a map. A
 
 This repository contains a local prototype. Use fictional profile data. Directory pins show approximate areas, and career links do not establish that a company is hiring.
 
+## Try the public demo
+
+The static build serves the map, company directory, opportunities, browser-based search and a read-only workspace. Projects and builders use fictional examples. City suggestions cover directory cities. Listings come from snapshots, so roles and events can disappear when freshness checks expire. Confirm availability with the original source.
+
+On Render, create a Static Site with the build command `node tools/build-public.mjs` and publish directory `dist`. On Vercel, import the repository root using the Other framework preset. The included `vercel.json` builds the same directory. No environment variables or developer keys are needed. Live chat requires a visitor-configured provider and may incur provider charges. Profiles, passkeys, applications, private referrals, scheduled updates and local service integrations require the full app.
+
+To verify a public build locally with Node.js and Python Playwright with Chromium installed, run these commands from the repository root.
+
+```powershell
+node tools/build-public.mjs
+python tools/check-public.py
+```
+
 ## Run the full app on Windows
 
 Use PowerShell with Python, Rust and Cargo, PostgreSQL 18 command-line tools and [uv](https://docs.astral.sh/uv/) on your path. Run these commands from the repository root. The geographic index builders download public GeoNames datasets on first use.

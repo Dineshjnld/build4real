@@ -1,5 +1,6 @@
 import {startupCatalog,combineCompanies,linkLabel,leadTerms,showEvidence,sourceLibrary,paged} from './assets/startup-catalog.js'
 import {companyIcon} from './assets/company-icon.js'
+import {publicDemo,samples,directoryPlaces,browserBrief} from './assets/public-demo.js'
 import {installShortcuts} from './assets/workbench.js'
 import {approvedBoardJob,directoryMatcher,loadTerms,original,curated,observeDirectory,clearDirectoryPreview} from './site-actions.js'
 import {km,withinViewport} from './assets/geo.js'
@@ -152,6 +153,10 @@ function button(label,click,primary=false){
  b.type='button';b.onclick=click;return b
 }
 async function request(payload){
+ if(publicDemo){
+  if(payload)throw Error('The public demo is read-only.')
+  return samples()
+ }
  const url=!payload&&screen!=='workspace'?endpoint+'?community_only=true':endpoint
  const r=await fetch(url,payload?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)}:{cache:'no-store',signal:AbortSignal.timeout(15000)})
  if(!r.ok)throw Error((await r.json().catch(()=>({}))).error||'Start the Rust workspace server to use community features.')
@@ -274,6 +279,16 @@ function form(title,description,fields,payload,submit,after){
  $('editor').showModal()
 }
 function join(after){
+ if(publicDemo){
+  const panel=$('editor')
+  const details=node('section'),link=node('a','Open setup guide ↗')
+  link.href='https://github.com/Dineshjnld/build4real#run-the-full-app-on-windows'
+  link.target='_blank';link.rel='noopener noreferrer'
+  details.append(node('h2','Profiles run locally'),para('This public demo is read-only. Run the full app to create a profile, save preferences and review referrals.'),link,button('Close',()=>panel.close(),true))
+  panel.replaceChildren(details)
+  panel.showModal()
+  return
+ }
  form('Create a demo profile','Choose a fictional alias. Your alias appears on projects you publish and applications you send. After seven days your profile expires. The local server automatically deletes it, your projects, submissions, applications and team messages during cleanup. You can delete sooner in Workspace. Add a passkey under Account to sign back in. There is no password reset.',[
  ['alias','Display alias','text',40],['adult','I am 18 or older.','checkbox'],['consent','I agree to store this demo profile locally for collaboration.','checkbox']
  ],{op:'start'},'Create profile',after)
@@ -308,7 +323,8 @@ function openingPage(root,id){
  panel.append(line([p.hub||'No hub listed',p.skill,p.minutes+' min'].join(' · ')),
   node('h2',p.name),para(p.brief),node('h3','First task'),para(p.task),
   node('h3','Review criteria'),para(p.done),line('Reviewer · '+p.owner))
- if(!p.mine&&!p.requests.length){
+ if(publicDemo)panel.append(para('Fictional project for trying the task matcher.'))
+ else if(!p.mine&&!p.requests.length){
   if(data.profile?.skills&&matchProjects(data.profile,[p]).length)
    panel.append(para('Matches your listed skill · '+p.skill))
   panel.append(button('Apply to join',()=>apply(p),true))
@@ -318,12 +334,12 @@ function openingPage(root,id){
  field.readOnly=true
  field.value=openingLink(p).href
  field.setAttribute('aria-label','Opening link')
- const status=line('Local demo links work only on this computer. Each browser uses its own session.')
+ const status=line(publicDemo?'Sample project link':'Local demo links work only on this computer. Each browser uses its own session.')
  status.setAttribute('role','status')
  const copy=button('Copy link',async()=>{
   try{
    await navigator.clipboard.writeText(field.value)
-   status.textContent='Local link copied. It works only on this computer.'
+   status.textContent=publicDemo?'Link copied.':'Local link copied. It works only on this computer.'
   }catch{
    field.select()
    status.textContent='Select Copy in your browser to copy the local link.'
@@ -355,7 +371,7 @@ function card(p){
   location.hash='builders'
  }),button('Pause applications',()=>doIt('pause')))
  if(p.mine&&p.stage==='paused')controls.append(button('Reopen',()=>doIt('resume')))
- if(!p.mine&&!p.requests.length&&p.stage==='open')controls.append(button('Apply to join',()=>apply(p),true))
+ if(!publicDemo&&!p.mine&&!p.requests.length&&p.stage==='open')controls.append(button('Apply to join',()=>apply(p),true))
  for(const r of p.requests){
   const item=node('div',null,'entry')
   item.append(node('b',r.alias+' · '+r.state),para(r.note))
@@ -1005,7 +1021,7 @@ function referralDesk(manual=null){
   actions.append(compact)
   if(!restricted)actions.append(button('Offer a referral',offer))
  }
- else actions.append(button('Create profile',()=>join(),true))
+ else actions.append(button(publicDemo?'Run locally':'Create profile',()=>join(),true))
  if(pending&&current!=='Inbox')actions.append(button('Review inbox',()=>show('Inbox'),true))
  const tabs=node('div',null,'reftabs')
  for(const [label,count] of [['Matches',matches.length],['Inbox',threads.length],['My offers',mine.length]]){
@@ -1749,7 +1765,7 @@ async function loadEvents(){
  const schedule=getSchedule()
  let rows=[],failed=false
  try{
-  const r=await fetch('/api/opportunities',{credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(5000)})
+  const r=publicDemo?Response.json([]):await fetch('/api/opportunities',{credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(5000)})
   if(!r.ok)throw Error()
   rows=(await r.json()).filter(e=>e.url.startsWith('https://')&&!curated.some(c=>c.url===e.url))
  }catch{failed=true}
@@ -1893,7 +1909,8 @@ function drawEvents(root){
  toggle.id='open-month';toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-controls','event-dates')
  status.append(count,reset,toggle)
  list.append(cards)
- const refresh=node('div',null,'agenda-refresh');refresh.append(stamp,sync)
+ const refresh=node('div',null,'agenda-refresh');refresh.append(stamp)
+ if(!publicDemo)refresh.append(sync)
  aside.append(dates)
  root.append(controls,status,aside,list,refresh);filterEvents()
 }
@@ -2061,7 +2078,8 @@ function draw(){
    }catch{if(screen==='startups')$('feedback').textContent='Could not refresh. Check the listing dates before applying.'}
    finally{sync.disabled=false}
   })
-  const filters=node('div',null,'event-filters');filters.append(search,select,evidence,sync)
+  const filters=node('div',null,'event-filters');filters.append(search,select,evidence)
+  if(!publicDemo)filters.append(sync)
   root.append(filters,stats,sourceLibrary(),cards)
   if(data.startup)root.append(startupPanel())
   return
@@ -2592,7 +2610,7 @@ async function loadDirectory(background=false){
  if(Date.now()-lastFetched>=60000)await updateRoles()
  let rows=[]
  try{
-  const r=await fetch('/api/startups',{credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(5000)})
+  const r=publicDemo?Response.json([]):await fetch('/api/startups',{credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(5000)})
   if(r.ok)rows=(await r.json()).filter(s=>s.careers.startsWith('https://')&&!original.some(o=>o.careers===s.careers&&o.city===s.city))
  }catch{}
  if(n!==directoryVersion)return
@@ -2682,6 +2700,7 @@ $('city-form').onsubmit=async event=>{
  let plan
  try{
   if(mode==='plan'&&Object.hasOwn(list,q))plan={city:q}
+  else if(publicDemo)plan=browserCityPlan(q,list)
   else{
    const r=await fetch('http://127.0.0.1:8748/'+mode,{method:'POST',credentials:'omit',body:q,signal:AbortSignal.timeout(mode==='plan'?1700:28000)})
    if(mode==='plan'&&(r.status>=500||r.status===429))throw Error()
@@ -2754,6 +2773,7 @@ function updateReferralSearch(){
  const box=$('city-referrals')
  box.replaceChildren()
  const city=searchedCity
+ if(publicDemo)return
  if(!city||city==='Online'||!inCountry(city)||!inArea(city)||!roles.some(r=>r.city===city&&r.skills.length&&!r.cached))return
  const skill=agentScope().skill
  const check=button('Check referrals in '+city,async()=>{
@@ -2854,7 +2874,7 @@ function scoutRadius(point,radius){
  scoutMode('matches',true)
 }
 $('scope-clear').onclick=()=>{
- if(country==='IN')toggleIndia(true)
+ if(!publicDemo&&country==='IN')toggleIndia(true)
  else clearCity()
  $('scout-matches').focus({preventScroll:true})
 }
@@ -3046,7 +3066,8 @@ function showOpenings(){
   box.dataset.id=p.id
   const review=button('Review opening',()=>reviewOpening(p,review),true)
   box.append(line(p.skill+' · '+p.minutes+' min'+(p.hub?' · '+p.hub:'')),node('h2',p.name),para(p.brief),node('h3',p.task),para(p.done),line('Reviewer · '+p.owner),node('div',null,'buttons'))
-  box.lastChild.append(review,openingLink(p))
+  if(!publicDemo)box.lastChild.append(review)
+  box.lastChild.append(openingLink(p))
   return box
  }))
 }
@@ -3071,7 +3092,7 @@ async function reviewOpening(p,review){
 async function loadOpenings(background=false){
  const version=++feedVersion
  try{
-  const result=await fetch('/api/openings',{credentials:'omit',cache:'no-store'})
+  const result=publicDemo?Response.json(samples().projects):await fetch('/api/openings',{credentials:'omit',cache:'no-store'})
   if(!result.ok)throw Error()
   const rows=await result.json()
   if(version!==feedVersion||screen!=='discover')return
@@ -3136,7 +3157,7 @@ function navigate(){
  if(screen!=='workspace')deskView=null
  const toolbar=$('heading').parentElement
  themeButton.hidden=screen!=='workspace'
- accountButton.hidden=screen!=='workspace'
+ accountButton.hidden=publicDemo||screen!=='workspace'
  $('reload').title='Refresh'
  $('reload').setAttribute('aria-label','Refresh')
  if(screen!=='discover')document.querySelector('.topline').append(toolbar)
@@ -3160,6 +3181,12 @@ function navigate(){
   startups:'Browse careers by city. Confirm vacancies and eligibility on the employer site.'
  }[screen]
  $('heading').hidden=true
+ if(publicDemo){
+  $('new').hidden=true
+  $('feed-monitor').hidden=true
+  const labels={projects:'Fictional projects for exploring the task matcher.',builders:'Sample reviewers from the project board.',workspace:'Read-only demo. Run locally for profiles, referrals and scheduled checks.',discover:'Public demo · Search the directory by city, company or skill.'}
+  if(labels[screen])$('page-description').textContent=labels[screen]
+ }
  if(opening){
   $('page-name').textContent='Project opening'
   $('page-description').textContent='Review the task and time estimate before applying.'
@@ -3199,10 +3226,12 @@ async function changeCountry(){
  closeSuggestions()
  $('city-query').placeholder=entry?'Search in '+entry.name:'Search any city or ask the map'
  $('country-info').textContent=entry?(country==='IN'?'Detailed locality search':entry.count?entry.count.toLocaleString()+' indexed cities and towns':'No indexed cities or towns'):Object.keys(list).length+' countries and territories'
- $('india-toggle').hidden=!!country&&country!=='IN'
+ if(publicDemo)$('country-info').textContent='Directory cities only'
+ $('india-toggle').hidden=publicDemo||!!country&&country!=='IN'
  $('layer-demo').disabled=!!country
  for(const el of document.querySelectorAll('.partner,#count,#count+span,#status,.split'))el.hidden=!!country
- toggleIndia(country==='IN')
+ if(publicDemo)document.querySelector('.partner').hidden=true
+ toggleIndia(!publicDemo&&country==='IN')
  if(country==='IN')focusCountry(null)
  else focusCountry(entry||null)
  if(country==='IN')indiaView(true)
@@ -3227,7 +3256,7 @@ async function showSuggestions(term,submitted=false){
  const id=worldVersion
  suggestionRequest=new AbortController()
  try{
-  const res=await fetch('http://127.0.0.1:8748/world',{method:'POST',credentials:'omit',body:JSON.stringify({term,country}),signal:AbortSignal.any([suggestionRequest.signal,AbortSignal.timeout(4500)])})
+  const res=publicDemo?Response.json({places:directoryPlaces(await cities,nation,{term,country})}):await fetch('http://127.0.0.1:8748/world',{method:'POST',credentials:'omit',body:JSON.stringify({term,country}),signal:AbortSignal.any([suggestionRequest.signal,AbortSignal.timeout(4500)])})
   if(!res.ok)throw Error()
   const {places}=await res.json(),catalog=await cities,nations=await countries
   if(id!==worldVersion||term!==placeInput.value.trim())return
@@ -3430,7 +3459,7 @@ async function locatePoint(point,keyboard=false){
  status.textContent='Finding places in the local index…'
  if(keyboard)$('point-close').focus({preventScroll:true})
  try{
-  const res=await fetch('http://127.0.0.1:8748/world',{method:'POST',credentials:'omit',body:JSON.stringify({...point,country}),signal:AbortSignal.timeout(5000)})
+  const res=publicDemo?Response.json({places:directoryPlaces(await cities,nation,{...point,country})}):await fetch('http://127.0.0.1:8748/world',{method:'POST',credentials:'omit',body:JSON.stringify({...point,country}),signal:AbortSignal.timeout(5000)})
   if(!res.ok)throw Error()
   const {places}=await res.json(),catalog=await cities
   if(id!==pointVersion)return
@@ -4317,7 +4346,8 @@ $('follow-form').onsubmit=$('brief-form').onsubmit=async e=>{
  briefBusy(true)
  $('brief-status').textContent=local?'Checking skills, availability and events locally…':'Astra is reading your criteria…'
  try{
-  const r=await fetch('http://127.0.0.1:8748/'+(local?'local-shortlist':'shortlist'),{method:'POST',credentials:'omit',body:query,signal:AbortSignal.timeout(local?5500:28000)})
+  const offline=publicDemo&&local?browserBrief(query,mapSkills(query,await skillTerms),categories,await cities):null
+  const r=publicDemo?Response.json(offline,{status:offline?200:400}):await fetch('http://127.0.0.1:8748/'+(local?'local-shortlist':'shortlist'),{method:'POST',credentials:'omit',body:query,signal:AbortSignal.timeout(local?5500:28000)})
   if(r.status===429){if(id===briefVersion)$('brief-status').textContent=capacityNote+' Previous results kept.';return}
   if(r.status===400&&local){
    if(id===briefVersion)$('brief-status').textContent='Some criteria were unclear. Previous results kept. Try “Python in Hyderabad, projects under 2 hours, hackathons in 14 days”.'
@@ -4566,7 +4596,7 @@ function applyRuntime(status){
  $('scout-health').textContent=ready?'Local search':status?.agents==='starting'?'Starting agents':'Map filters only'
  $('scout-health').classList.toggle('paused',!ready)
  const astra=ready&&status.configured.openai
- const message=!status?'Local search service unavailable. You can still explore listed cities and use map filters.':
+ const message=publicDemo?'Directory search runs in this browser. Live AI tools require the full app.':!status?'Local search service unavailable. You can still explore listed cities and use map filters.':
   status.agents==='starting'?'Map search is ready. Agent tools are loading.':
   !ready?'Agent tools unavailable. City search and map filters are available.':
   !astra?'Local search is available. Astra requires an OpenAI key.':''
@@ -4598,6 +4628,10 @@ function applyRuntime(status){
  }
 }
 async function probeRuntime(){
+ if(publicDemo){
+  applyRuntime({agents:'ready',configured:{openai:false,gemini:false}})
+  return
+ }
  if(probing)return
  clearTimeout(probeTimer)
  if(document.hidden)return
