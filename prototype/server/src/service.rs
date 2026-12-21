@@ -71,9 +71,10 @@ fn guard(h: &HeaderMap) -> Result<(), Fail> {
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     if hosted() {
         let host=public_host();
-        let label=host.strip_suffix(".onrender.com").unwrap_or("");
-        if label.is_empty() || !label.bytes().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c==b'-') {
-            return Err("Missing or invalid Render hostname".into());
+        let suffix=if std::env::var_os("K_SERVICE").is_some(){".run.app"}else{".onrender.com"};
+        let label=host.strip_suffix(suffix).unwrap_or("");
+        if label.is_empty() || !label.split('.').all(|part| !part.is_empty() && part.bytes().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c==b'-')) {
+            return Err("Missing or invalid service hostname".into());
         }
     }
     let pool = PgPoolOptions::new()

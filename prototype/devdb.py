@@ -12,7 +12,7 @@ def ensure():
   if not pw.exists():pw.write_text(secrets.token_urlsafe(32))
   subprocess.run(['initdb','-D',str(data),'-U','b4r_local','-A','scram-sha-256','--pwfile='+str(pw),'-E','UTF8','--locale=C'],check=True)
  if subprocess.run(['pg_ctl','-D',str(data),'status'],stdout=subprocess.DEVNULL).returncode:
-  subprocess.run(['pg_ctl','-D',str(data),'-o','-h 127.0.0.1 -p '+port,'-l',str(base/'dev.log'),'-w','start'],check=True)
+  subprocess.run(['pg_ctl','-D',str(data),'-o','-h 127.0.0.1 -p '+port+(' -c shared_buffers=24MB -c max_connections=32 -c work_mem=2MB -c unix_socket_directories='+str(base) if os.getenv('B4R_RENDER')=='1' else ''),'-l',str(base/'dev.log'),'-w','start'],check=True)
  return configure(pw)
 
 def configure(pw):
