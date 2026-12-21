@@ -501,3 +501,19 @@ CREATE OR REPLACE TRIGGER scout_updated AFTER INSERT OR UPDATE OR DELETE ON scou
  FOR EACH ROW EXECUTE FUNCTION scout_changed();
 CREATE OR REPLACE TRIGGER scout_read AFTER UPDATE OF seen ON scout_hits
  FOR EACH ROW EXECUTE FUNCTION scout_changed();
+
+-- Activity and graph contents are private to the profile and expire with it.
+CREATE TABLE IF NOT EXISTS studio_settings(
+ owner_id uuid PRIMARY KEY REFERENCES people(id) ON DELETE CASCADE,
+ graph jsonb NOT NULL CHECK (jsonb_typeof(graph)='object' AND octet_length(graph::text)<=65536),
+ updated_at timestamptz NOT NULL DEFAULT now()
+);
+ALTER TABLE studio_settings ENABLE ROW LEVEL SECURITY;
+DO $studio$
+BEGIN
+ IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='public' AND tablename='studio_settings' AND policyname='studio_owner') THEN
+  CREATE POLICY studio_owner ON studio_settings TO b4r_app
+    USING (owner_id=nullif(current_setting('b4r.studio_owner',true),'')::uuid)
+    WITH CHECK (owner_id=nullif(current_setting('b4r.studio_owner',true),'')::uuid);
+ END IF;
+END $studio$;

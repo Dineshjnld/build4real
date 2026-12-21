@@ -16,6 +16,7 @@ mod scouts;
 mod safety;
 mod activity;
 mod auth;
+mod studio;
 #[derive(Debug)]
 struct Fail(StatusCode, &'static str);
 impl IntoResponse for Fail {
@@ -110,6 +111,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
     });
     let mut app=Router::new()
+ .route("/api/studio",get(studio::read).post(studio::save))
  .route("/api/workspace",get(api::board).post(api::action))
  .route("/api/auth/status",get(auth::status))
  .route("/api/auth/begin",post(auth::begin))

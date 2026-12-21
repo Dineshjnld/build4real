@@ -57,3 +57,5 @@ REVOKE ALL ON FUNCTION append_screening_note(uuid,text,text,text,text) FROM PUBL
 GRANT EXECUTE ON FUNCTION append_screening_note(uuid,text,text,text,text) TO b4r_app;
 GRANT INSERT(skill_record,primary_version) ON referral_threads TO b4r_app;
 GRANT UPDATE(skill,project,years,interest) ON agent_preferences TO b4r_app;
+
+GRANT SELECT, INSERT(owner_id,graph), UPDATE(graph,updated_at) ON studio_settings TO b4r_app;
