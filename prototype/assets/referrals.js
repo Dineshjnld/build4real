@@ -45,7 +45,18 @@ export function referralBoard(root,data,publicDemo,scope,clear,openDesk,map){
  const matched=restricted?[]:shortlistReferrals(offers,threads,memory).filter(inScope)
  const board=el('section',null,'ref-board')
  const bar=el('div',null,'ref-bar'),body=el('div'),menu=el('select')
- root.append(board);board.append(bar,body)
+ const demo=el('div'),modes=el('nav',null,'ref-modes')
+ const normal=action('My referrals',()=>switchDemo(false))
+ const network=action('Demo network · 20 agents',()=>switchDemo(true))
+ modes.append(normal,network)
+ root.append(modes,board,demo);board.append(bar,body)
+ function switchDemo(enabled){
+  board.hidden=enabled;demo.hidden=!enabled
+  normal.setAttribute('aria-pressed',String(!enabled))
+  network.setAttribute('aria-pressed',String(enabled))
+  if(enabled)import('./referral-demo.js').then(m=>m.mountDemo(demo,el,action)).catch(()=>demo.textContent='Could not load the demo. Select Demo network to retry.')
+ }
+ switchDemo(!scope&&new URLSearchParams(location.search).get('demo')==='agents')
  const sample=publicDemo||!cases.length
  let index=0
  if(scope){
