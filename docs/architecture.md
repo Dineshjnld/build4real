@@ -29,3 +29,13 @@ node research/cognizant-check/conformance/check_site.mjs http://127.0.0.1:8760/ 
 ~~~
 
 The bridge registers no actions. A partner can load the definitions but cannot use the local directory, task reader or member data. The development manifest retains a loopback peer for local experiments. The static exporter clears that allowlist. Generative CRUSE rendering is off.
+
+## Referral dashboards and assistant
+
+On Referrals choose Find a referral or Give referrals. Requests contains pre-approval screening. To approve shows unresolved decisions for the current person after screening. Inbox contains only threads with a server-issued peer after mutual consent. A referral is an introduction, not an application or a promise of employment.
+
+Run my agent reloads directory data and the member snapshot. The normal local origin on port 8746 can also request a board sync from the existing 8748 service. Other origins use saved feeds. The summary identifies the source. Matching tests offers against enabled skills, reported years, keyword, offer availability and prior contact. A role without an accepting member offer is not a referral. Preview and consent are required before disclosing the project and each answer. A missing note cannot be generated. Real employee affiliation remains unverified in this local prototype.
+
+Ask AI has a local Actions & approvals mode. Use the role switch or type my requests, referrer approvals, my inbox, run my agent or jobs Python. The local command parser opens controls. Only the user can submit the review forms. A public text excerpt can be added to an unsent provider draft after preview. Optional dictation can use the browser speech service. Other workspace tools open their own views. The assistant does not have blanket authority to operate the application.
+
+Run python tools/check-referral-home.py with the isolated server on 8758 for a two-session test. Run python tools/check-assistant.py for keyboard, job lookup and attachment handoff on phone and desktop. These tests use no paid model.

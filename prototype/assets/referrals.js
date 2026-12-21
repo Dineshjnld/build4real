@@ -84,7 +84,7 @@ export function referralBoard(root,data,publicDemo,scope,clear,openDesk,map){
  const board=el('section',null,'ref-board')
  const bar=el('div',null,'ref-bar'),body=el('div'),menu=el('select')
  const demo=el('div'),modes=el('nav',null,'ref-modes')
- const normal=action('My referrals',()=>switchDemo(false))
+ const normal=action('Practice rules',()=>switchDemo(false))
  const network=action('Demo network · 20 agents',()=>switchDemo(true))
  modes.append(normal,network)
  root.append(modes,board,demo);board.append(bar,body)

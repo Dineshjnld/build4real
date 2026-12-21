@@ -24,11 +24,18 @@ const $=id=>document.getElementById(id)
 import {referralBoard,opportunityModes} from './assets/referrals.js'
 import {installShell,mountLab,labRoutes,logRun,closeLab} from './assets/lab.js'
 import {teamRoom} from './assets/team-room.js'
+import {renderReferralHome,installActions} from './assets/referral-home.js'
+let practice=new URLSearchParams(location.search).get('demo')==='agents'
+function newHub(){
+ return {provider:false,tab:'matches',demo:()=>{practice=true;draw();document.querySelector('.ref-modes button:last-child')?.click()},clear(){this.scope=null;referralScope=null;this.paint()}}
+}
+const memberHub=newHub()
 let referralScope=null,jobsView=new URLSearchParams(location.search).get('view')==='jobs'
 function referralsFor(company,city){
- referralScope={company,city}
+ practice=false;Object.assign(memberHub,newHub());referralScope={company,city}
  for(const dialog of document.querySelectorAll('dialog[open]'))dialog.close()
- location.hash='referrals'
+ if(screen==='referrals')draw()
+ else location.hash='referrals'
 }
 const endpoint='/api/workspace'
 let directoryTerms={}
@@ -161,12 +168,12 @@ function button(label,click,primary=false){
  const b=node('button',label,primary?'primary':'')
  b.type='button';b.onclick=click;return b
 }
-async function request(payload){
+async function request(payload,full=false){
  if(publicDemo){
   if(payload)throw Error('The public demo is read-only.')
   return samples()
  }
- const url=!payload&&!['workspace','referrals','mission','studio'].includes(screen)?endpoint+'?community_only=true':endpoint
+ const url=!full&&!payload&&!['workspace','referrals','mission','studio'].includes(screen)?endpoint+'?community_only=true':endpoint
  const r=await fetch(url,payload?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)}:{cache:'no-store',signal:AbortSignal.timeout(15000)})
  if(!r.ok)throw Error((await r.json().catch(()=>({}))).error||'Start the Rust workspace server to use community features.')
  if(payload&&['start','delete'].includes(payload.op)){
@@ -282,6 +289,7 @@ function form(title,description,fields,payload,submit,after){
    await request(v);$('editor').close();f.replaceChildren()
    await refresh('Saved.')
    if(after)after()
+   window.dispatchEvent(new CustomEvent('b4r:action-saved',{detail:{op:v.op,id:v.id}}))
   }catch(e){$('form-error').textContent=e.message}
   finally{b.disabled=false}
  }
@@ -486,9 +494,9 @@ async function referralCatalog(){
  if(!r.ok)throw Error('Cannot load current referral listings. Please refresh.')
  return r.json()
 }
-function referralDesk(manual=null){
+function referralDesk(manual=null,hub=null,snapshot=data){
  const desk=node('div',null,'refdesk'),rail=node('div'),panel=node('div',null,'refpanel')
- const {memory:m,offers,threads,blocks=[],reports=[],restricted=false,schedules={},alerts:receipts=[]}=data.referrals||{offers:[],threads:[]}
+ const {memory:m,offers,threads,blocks=[],reports=[],restricted=false,schedules={},alerts:receipts=[]}=snapshot.referrals||{offers:[],threads:[]}
  const alerts=receipts.filter(hit=>schedules[hit.tool]?.active&&Date.parse(hit.valid_until)>Date.now())
  const rankingOn=toolEnabled(m,'jobs'),referralsOn=toolEnabled(m,'referrals')&&!restricted
  const catalog=roles.filter(r=>r.id.startsWith('curated-'))
@@ -503,6 +511,13 @@ function referralDesk(manual=null){
  const years=(value=0)=>['years','Years of experience','number',80,value]
  const select=(key,label,items)=>[key,label,'select',0,items]
  function show(name,query=''){
+  if(hub){
+   hub.tab=name==='My offers'?'offers':name==='Inbox'?'requests':'matches'
+   if(hub.tab==='offers')hub.provider=true
+   if(hub.tab==='matches')hub.provider=false
+   if(!hub.inline)hub.paint()
+   return
+  }
   deskQuery=query
   deskView=name
   draw()
@@ -712,7 +727,34 @@ function referralDesk(manual=null){
  const disclosures=threads.filter(t=>!t.provider&&['share','withdrawn'].includes(t.decision))
  const sharedCount=disclosures.filter(t=>t.decision==='share').length
  const current=deskView||(threads.length?'Inbox':'Matches')
- const plan=deskPlan()
+ const plan=hub?null:deskPlan()
+ if(hub){
+  const scope=hub.scope
+  const within=o=>!scope||o?.job.split(' · ')[0]===scope.company&&o.job.endsWith(' · '+scope.city)
+  const filtered=threads.filter(t=>!!t.provider===hub.provider&&within(byOffer.get(t.offer)))
+  if(hub.pendingOpen&&filtered.some(t=>t.id===hub.pendingOpen&&t.peer)){hub.tab='inbox';hub.pendingOpen=null}
+  const eligible=matches.filter(within)
+  const jobs=picks.filter(({r})=>!r.cached&&!sampleRole(r)&&(!scope||r.company===scope.company&&r.city===scope.city))
+  return renderReferralHome({hub,node,button,panel,profile:snapshot.profile,m,skills:skillSet(m),restricted,referralsOn,rankingOn,
+   filtered,eligible,jobs,mine,index,byOffer,waiting,active,settings,offer,join,publicDemo,renderThreads,renderOffers,referralRow,
+   refresh:async()=>{
+    await roleData
+    let source=' · Using saved job feeds'
+    if(location.origin==='http://127.0.0.1:8746'&&!publicDemo){
+     try{
+      const result=await checkBoards()
+      source=result.cached?' · Recent board snapshot':' · Job boards refreshed'
+     }catch{source=' · Board refresh unavailable, using saved feeds'}
+    }
+    await updateRoles()
+    const fresh=await request(null,true)
+    if(snapshot?.profile?.expires!==fresh?.profile?.expires)throw Error('Profile changed. Please reload.')
+    if(hub.inline)hub.snapshot=fresh
+    else if(screen==='referrals'&&data===snapshot)data=fresh
+    else throw Error('Please run again.')
+    return source+feedWarning
+   },ask:()=>openActions(hub.provider?'give':'find')})
+ }
  const agent=agentView({metrics:[catalogMetric,rankingMetric,referralMetric],online:!!m,paused:m?.paused,restricted,rankingOn,referralsOn,pending,replies,cityCount:new Set(index.map(r=>r.city)).size,show,openMap})
  const search=node('form',null,'desk-search'),query=node('input'),run=node('button')
  search.setAttribute('role','search')
@@ -760,6 +802,7 @@ function referralDesk(manual=null){
  const remaining=offers.filter(o=>isOpen(o)&&!o.mine&&!threads.some(t=>t.offer===o.id))
  const searchResult=plan?.filter==='roles'?lookup(plan.terms):null
  function manageAccess(){
+  if(hub){$('bot').close();location.hash='workspace';return}
   const tab=desk.querySelector('.access-tab')
   tab.click();tab.focus({preventScroll:true})
   tab.scrollIntoView({block:'center'})
@@ -1305,13 +1348,7 @@ function referralDesk(manual=null){
   }
   for(const o of matches)referralRow(o)
  }else if(current==='My offers'){
-  if(!mine.length&&!restricted)row('No offers listed','Offer a referral to review requests from members who meet your criteria.')
-  for(const o of mine){
-   const item=row(o.job,o.skill+' · Minimum '+refYears(o.minimum))
-   item.append(roleSource(o))
-   if(o.topic)item.append(line('Automatic question · '+questions[o.topic]))
-   item.append(remove('Stop offering','stop_offer',o.id))
-  }
+  renderOffers()
  }else{
   const shown=threads.filter(t=>{
    if(plan?.filter==='outcomes')return t.progress&&(!plan.stage||t.progress.stage===plan.stage)
@@ -1319,6 +1356,18 @@ function referralDesk(manual=null){
    if(plan?.filter==='pending')return active(t)&&!t.mine&&(!waiting(t)||!t.provider)
    return plan?.filter==='connected'?t.peer:true
   })
+  renderThreads(shown)
+ }
+ function renderOffers(){
+  if(!mine.length&&!restricted)row('No offers listed','Offer a referral to review requests from members who meet your criteria.')
+  for(const o of mine){
+   const item=row(o.job,o.skill+' · Minimum '+refYears(o.minimum))
+   item.append(roleSource(o))
+   if(o.topic)item.append(line('Automatic question · '+questions[o.topic]))
+   item.append(remove('Stop offering','stop_offer',o.id))
+  }
+ }
+ function renderThreads(shown){
   if(!shown.length)row(plan?.filter?'No requests in this view':'No introductions yet',plan?.filter?'Clear the search to see every introduction.':'Incoming and outgoing requests will appear here.')
   for(const t of shown){
    const o=byOffer.get(t.offer)
@@ -1330,6 +1379,15 @@ function referralDesk(manual=null){
     item.append(remove('Close request','close_referral',t.id),safety('thread',t.id,o.job))
     continue
    }
+   if(hub&&!t.peer){
+    const checklist=node('div',null,'rh-checks')
+    const seeker=t.provider?t.theirs:t.mine,employee=t.provider?t.mine:t.theirs
+    for(const [label,approved] of [['Job seeker',seeker],['Referrer',employee]]){
+     const check=node('span',label+(approved?' approved':' pending'))
+     check.dataset.done=String(!!approved);checklist.append(check)
+    }
+    item.append(checklist)
+   }
    const steps=node('ol',null,'intro-progress')
    steps.setAttribute('aria-label','Introduction progress')
    for(const [label,done] of [['Matched',true],...(o?.topic?[[t.decision==='decline'?'Skipped':'Question',!!t.decision]]:[]),['Approval',!!t.peer],['Chat',!!t.peer]]){
@@ -1339,14 +1397,18 @@ function referralDesk(manual=null){
     steps.append(step)
    }
    item.append(steps)
-   if(!t.removed)item.append(line((o?.skill||'Project')+' · '+refYears(t.years)+' experience · Self-reported'),para(t.answer))
+   if(hub&&!t.removed){
+    const audit=node('div',null,'rh-exchange')
+    audit.append(node('strong','Seeker agent · Project shared'),line((o?.skill||'Project')+' · '+refYears(t.years)+' reported · Minimum '+refYears(o.minimum)),para(t.answer))
+    item.append(audit)
+   }else if(!t.removed)item.append(line((o?.skill||'Project')+' · '+refYears(t.years)+' experience · Self-reported'),para(t.answer))
    if(!t.removed&&o?.topic)item.append(questionCard(t,o))
    const controls=node('div',null,'buttons')
    if(t.peer){
     item.append(outcome(t,o.job))
     for(const n of t.notes)item.append(node('p',(n.mine?'You':t.peer)+' — '+n.body,n.mine?'chat-message sent':'chat-message'))
     controls.append(button('Write message',()=>form('Message '+t.peer,'Keep personal contact details out of this local demo.',[['body','Message','text',500],consent('Share with '+t.peer)],{op:'referral_note',id:t.id},'Send message'),true))
-   }else if(!t.mine&&!waiting(t))controls.append(button('Approve introduction',()=>form('Approve introduction','Both members must agree before aliases and chat become available. This does not submit a job application.',[consent('Reveal my alias after mutual approval.')],{op:'approve_referral',id:t.id},'Approve'),true))
+   }else if(!t.mine&&!waiting(t))controls.append(button('Approve introduction',()=>form('Approve introduction','Both members must agree before aliases and chat become available. This does not submit a job application.',[consent('Reveal my alias after mutual approval.')],{op:'approve_referral',id:t.id},'Approve',hub?()=>{hub.pendingOpen=t.id;hub.tab='requests';if(!hub.inline)hub.paint()}:undefined),true))
    controls.append(remove('Close request','close_referral',t.id));item.append(controls,safety('thread',t.id,o.job))
   }
  }
@@ -1982,6 +2044,13 @@ function draw(){
  if(screen==='projects'&&location.hash.startsWith('#projects/'))return openingPage(root,location.hash.slice(10))
  if(screen==='projects'&&!publicDemo&&data.profile)teamRoom(root,data,act)
  if(screen==='referrals'){
+  if(!practice){
+   memberHub.scope=referralScope
+   memberHub.paint=()=>{if(screen==='referrals')draw()}
+   root.append(referralDesk(null,memberHub))
+   return
+  }
+  root.append(button('Back to my dashboards',()=>{practice=false;draw()}))
   referralBoard(root,data,publicDemo,referralScope,()=>{referralScope=null;draw()},view=>{deskView=view;location.hash='workspace'},city=>{
    location.hash='discover'
    window.addEventListener('hashchange',()=>exploreHub(city),{once:true})
@@ -2082,9 +2151,7 @@ function draw(){
    sync.disabled=true
    $('feedback').textContent='Checking public employer boards…'
    try{
-    const response=await fetch('http://127.0.0.1:8748/jobs',{method:'POST',body:'refresh',credentials:'omit',signal:AbortSignal.timeout(35000)})
-    if(!response.ok)throw Error()
-    const result=await response.json()
+    const result=await checkBoards()
     await updateRoles()
     if(screen!=='startups')return
     await loadDirectory(true)
@@ -2268,6 +2335,11 @@ function roleTotal(indexed,samples=0){
 function freshCheck(stamp){
  const age=Date.now()-Date.parse(stamp)
  return age>=0&&age<86400000
+}
+async function checkBoards(){
+    const response=await fetch('http://127.0.0.1:8748/jobs',{method:'POST',body:'refresh',credentials:'omit',signal:AbortSignal.timeout(35000)})
+    if(!response.ok)throw Error()
+    return response.json()
 }
 async function updateRoles(){
  let jobs=[]
@@ -3239,7 +3311,7 @@ function navigate(){
  $('page-description').textContent={
   discover:'Explore teams, open roles and events around the world.',
   opportunities:'Find a role by skill or city, or choose an event by deadline.',
-  referrals:'Review a request, share project evidence and decide whether to connect.',
+  referrals:'Your agent checks the fit. You decide what to share and who to meet.',
   projects:'Find a team to join or open your project to contributors.',
   builders:'Meet people who have shared their skills and availability.',
   workspace:'Set your skills and preferences so your agent can find relevant roles.',
@@ -4300,9 +4372,23 @@ async function setupExamples(){
 $('agent-app').addEventListener('assistant-ready',setupExamples,{once:true})
 if($('ask-delivery'))setupExamples()
 $('agent-app').addEventListener('input',e=>{if(e.target.id==='ns-input')updatePreview()})
+const openActions=installActions({node,button,
+ browse:(target,term)=>{
+  const rows=publicJobs().index.filter(r=>!r.cached&&[r.company,r.role,r.city,...r.skills].join(' ').toLowerCase().includes(term.toLowerCase()))
+  target.append(node('p',rows.length+' indexed roles · Showing up to 8'))
+  for(const r of rows.slice(0,8)){
+   const item=roleCard(r)
+   item.querySelector('.job-foot').append(button('Find referrals',()=>referralsFor(r.company,r.city)))
+   target.append(item)
+  }
+ },host:$('bot'),newHub,render:h=>referralDesk(null,h,h.snapshot),jobs:enabled=>{jobsView=enabled;if(screen==="opportunities")draw();else location.hash="opportunities"},
+ read:async()=>{await roleData;return request(null,true)},publicDemo})
 function routeOpportunity(e){
  if(e.isComposing||e.keyCode===229)return
  if(e.type==='click'?!e.target.closest('#ns-send'):e.target.id!=='ns-input'||e.key!=='Enter')return
+ if(openActions.command($('ns-input')?.value)){
+  e.preventDefault();e.stopImmediatePropagation();$('ns-input').value='';return
+ }
  const privateMap=privateMapDraft()
  if(!privateMap&&!opportunityDraft())return
  e.preventDefault()

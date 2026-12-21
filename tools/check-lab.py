@@ -14,6 +14,8 @@ with sync_playwright() as pw:
     def click(name):
         page.get_by_role('button',name=name,exact=True).first.click()
     go('referrals')
+    click('Try 20 demo agents')
+    page.locator('.ref-modes button').first.click()
     page.get_by_label('Referrer availability').select_option('Paused')
     click('Run screening')
     expect(page.locator('.ref-next')).to_contain_text('paused')

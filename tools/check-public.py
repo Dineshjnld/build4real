@@ -128,6 +128,8 @@ def run(base):
         page.goto(base + "/#referrals")
         def click(label):
             page.get_by_role("button", name=label, exact=True).click()
+        click('Try 20 demo agents')
+        page.locator('.ref-modes button').first.click()
         click("Run screening")
         click("Share sample answer")
         click("Referrer approves")
