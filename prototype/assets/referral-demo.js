@@ -1,3 +1,4 @@
+import {runExchange} from './referral-stream.js'
 // Fictional fixtures only. Never read a member session, privateFields or provider credentials.
 import {shortlistReferrals,challenge,draftReply} from './referral-agents.js'
 const seekers=[
@@ -51,7 +52,18 @@ function metric(name,status='Completed'){
 }
 async function run(){
  const start=performance.now()
- const next=await Promise.all(seekers.map(s=>exchange(s,employees)))
+ let next
+ await runExchange(async step=>{
+  const choices=new Map()
+  await step('Match profiles',()=>{
+   for(const seeker of seekers)choices.set(seeker,shortlistReferrals(employees,[],seeker))
+   return {matches:[...choices.values()].filter(a=>a.length).length}
+  })
+  await step('Screen candidates',async()=>{
+   next=await Promise.all(seekers.map(s=>exchange(s,choices.get(s))))
+   return {drafts:next.filter(row=>row.answer).length,conversations:next.length}
+  })
+ })
  records=next
  window.dispatchEvent(new CustomEvent('b4r:telemetry',{detail:{name:'Demo · Referral matching',status:'Completed',detail:'100 offer checks · 10 conversations',duration:performance.now()-start}}))
 }

@@ -1,3 +1,4 @@
+import {runExchange} from './referral-stream.js'
 function record(name,start,detail,status='Completed'){
  window.dispatchEvent(new CustomEvent('b4r:telemetry',{detail:{name,status,duration:performance.now()-start,detail}}))
 }
@@ -40,8 +41,9 @@ export function renderReferralHome(ctx){
   const start=performance.now()
   hub.busy=true;run.disabled=true;status.textContent='Refreshing job feeds and member offers…'
   try{
-   const warning=await refresh()
-   hub.last={at:new Date().toLocaleTimeString(),warning,owner:profile.expires,revision:m.revision}
+   let warning
+   const trace=await runExchange(async step=>{warning=await refresh(step)},text=>{status.textContent=text})
+   hub.last={trace,at:new Date().toLocaleTimeString(),warning,owner:profile.expires,revision:m.revision}
    record('Referral scan',start,'Refreshed openings and referral criteria')
    if(home.isConnected){hub.tab='matches';hub.paint()}
   }catch(e){status.textContent='Could not refresh. Try again before requesting a referral.';record('Referral scan',start,'Refresh unavailable','Failed')}
@@ -62,6 +64,15 @@ export function renderReferralHome(ctx){
  else if(!giving&&validRun)status.textContent='Checked at '+hub.last.at+' · '+index.filter(r=>!r.cached&&!r.id?.startsWith('curated-')).length+' indexed openings · '+jobs.length+' job matches · '+eligible.length+' eligible offers'+hub.last.warning
  else status.textContent=publicDemo?'Read-only demo · Use sample profiles to practice.':'Only a confirmed request shares your project. Chat stays locked until both people approve.'
  hero.append(identity,tools,status);home.append(hero)
+ if(validRun&&!giving){
+  const {state,timings}=hub.last.trace
+  const log=node('details',null,'rh-trace')
+  const label=node('summary','Last run · '+state.openings+' openings → '+state.offers+' active offers → '+state.matches+' eligible')
+  log.append(label)
+  for(const {name,duration} of timings)log.append(node('div',name+' · '+duration.toFixed(1)+' ms'))
+  log.append(node('small','AG-UI · Checks only. No requests sent.'))
+  home.append(log)
+ }
  const stages=node('ol',null,'rh-stages')
  const phases=giving?[[mine.length,'My offers','offers'],[pending.length,'Requests','requests'],[ready.length,'To approve','approvals'],[inbox.length,'Inbox','inbox']]:
  [[eligible.length,'Matches','matches'],[pending.length,'Requests','requests'],[ready.length,'To approve','approvals'],[inbox.length,'Inbox','inbox']]
@@ -179,7 +190,18 @@ export function installActions({node,button,host,newHub,render,read,jobs,browse}
   }})
   status.textContent='Loading your actions…';content.replaceChildren()
   try{
-   state.snapshot=await read()
+   await runExchange(async step=>{
+    await step('Load requests',async()=>{
+     state.snapshot=await read()
+     return {requests:state.snapshot.referrals?.threads.filter(t=>!t.peer).length||0}
+    })
+    await step('Check permissions',()=>{
+     const threads=state.snapshot.referrals?.threads||[]
+     const unlocked=threads.filter(t=>t.peer&&t.mine&&t.theirs)
+     if(threads.some(t=>t.peer&&(!t.mine||!t.theirs)))throw Error('Invalid chat state')
+     return {conversations:unlocked.length}
+    })
+   },text=>{if(token===revision)status.textContent=text})
    if(token!==revision||!host.open)return
    status.textContent='Local controls · Your profile and approvals stay out of model chat.'
    state.paint()

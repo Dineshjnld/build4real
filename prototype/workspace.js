@@ -1,3 +1,4 @@
+import {confirmReferral} from './assets/referral-stream.js'
 import {startupCatalog,combineCompanies,linkLabel,leadTerms,showEvidence,sourceLibrary,paged} from './assets/startup-catalog.js'
 import {companyIcon,indexedIcon} from './assets/company-icon.js'
 import {publicDemo,samples,directoryPlaces,browserBrief} from './assets/public-demo.js'
@@ -286,7 +287,10 @@ function form(title,description,fields,payload,submit,after){
   if(payload.op==='save_schedule'&&v.cities)delete v.city
   b.disabled=true
   try{
-   await request(v);$('editor').close();f.replaceChildren()
+   if(['approve_referral','request_referral','respond_screening','referral_note','offer_referral'].includes(v.op)){
+    await confirmReferral(()=>request(v))
+   }else await request(v)
+   $('editor').close();f.replaceChildren()
    await refresh('Saved.')
    if(after)after()
    window.dispatchEvent(new CustomEvent('b4r:action-saved',{detail:{op:v.op,id:v.id}}))
@@ -737,18 +741,29 @@ function referralDesk(manual=null,hub=null,snapshot=data){
   const jobs=picks.filter(({r})=>!r.cached&&!sampleRole(r)&&(!scope||r.company===scope.company&&r.city===scope.city))
   return renderReferralHome({hub,node,button,panel,profile:snapshot.profile,m,skills:skillSet(m),restricted,referralsOn,rankingOn,
    filtered,eligible,jobs,mine,index,byOffer,waiting,active,settings,offer,join,publicDemo,renderThreads,renderOffers,referralRow,
-   refresh:async()=>{
-    await roleData
+   refresh:async step=>{
+    let fresh
     let source=' · Using saved job feeds'
-    if(location.origin==='http://127.0.0.1:8746'&&!publicDemo){
-     try{
-      const result=await checkBoards()
-      source=result.cached?' · Recent board snapshot':' · Job boards refreshed'
-     }catch{source=' · Board refresh unavailable, using saved feeds'}
-    }
-    await updateRoles()
-    const fresh=await request(null,true)
-    if(snapshot?.profile?.expires!==fresh?.profile?.expires)throw Error('Profile changed. Please reload.')
+    await step('Refresh openings',async()=>{
+     await roleData
+     if(location.origin==='http://127.0.0.1:8746'&&!publicDemo){
+      try{
+       const result=await checkBoards()
+       source=result.cached?' · Recent board snapshot':' · Job boards refreshed'
+      }catch{source=' · Board refresh unavailable, using saved feeds'}
+     }
+     await updateRoles()
+     return {openings:publicJobs().index.filter(r=>!r.cached&&!sampleRole(r)).length}
+    })
+    await step('Read offers',async()=>{
+     fresh=await request(null,true)
+     if(snapshot?.profile?.expires!==fresh?.profile?.expires||m.revision!==fresh.referrals?.memory?.revision)throw Error('Profile changed. Please reload.')
+     return {offers:fresh.referrals.offers.filter(o=>!o.mine&&within(o)&&isOpen(o)).length}
+    })
+    await step('Check eligibility',()=>{
+     const refs=fresh.referrals
+     return {matches:refs.restricted?0:shortlistReferrals(refs.offers,refs.threads,refs.memory).filter(within).length}
+    })
     if(hub.inline)hub.snapshot=fresh
     else if(screen==='referrals'&&data===snapshot)data=fresh
     else throw Error('Please run again.')

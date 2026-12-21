@@ -39,3 +39,11 @@ Run my agent reloads directory data and the member snapshot. The normal local or
 Ask AI has a local Actions & approvals mode. Use the role switch or type my requests, referrer approvals, my inbox, run my agent or jobs Python. The local command parser opens controls. Only the user can submit the review forms. A public text excerpt can be added to an unsent provider draft after preview. Optional dictation can use the browser speech service. Other workspace tools open their own views. The assistant does not have blanket authority to operate the application.
 
 Run python tools/check-referral-home.py with the isolated server on 8758 for a two-session test. Run python tools/check-assistant.py for keyboard, job lookup and attachment handoff on phone and desktop. These tests use no paid model.
+
+## AG-UI referral runtime
+
+The browser loads prototype/assets/ag-ui.js on demand. Its source is tools/ag-ui/adapter.mjs. This uses the official @ag-ui/client AbstractAgent and @ag-ui/core event types with an in-process RxJS observable. The transport is local. The existing Rust endpoints remain responsible for identity, grants, access and the two-person chat gate. The existing EventSource connection invalidates member data independently.
+
+Each scan emits a run, named steps, aggregate state snapshots and a terminal event. The dashboard shows the last scan and Mission Control records step durations. The assistant requests and permissions view, demo exchanges and explicit referral form submissions use the same adapter. Only whitelisted names and counts are emitted. The adapter does not receive project text, prompts or private message bodies as protocol input. A failed submission is never retried automatically. Model chat remains on the Cognizant runtime.
+
+Rebuild from the repository root with npm ci --prefix tools/ag-ui --ignore-scripts, then node tools/ag-ui/build.mjs. Run node --test tools/ag-ui/adapter.test.mjs and node tools/build-public.mjs. The committed browser bundle lets static builds run without a package install. Rebuild it whenever the adapter changes. Dependency notices ship alongside the bundle. The two supplemental Protobuf licenses come from [Buf Protobuf-ES](https://github.com/bufbuild/protobuf-es/blob/v2.17.0/LICENSE) and [Protocol Buffers](https://github.com/protocolbuffers/protobuf/blob/main/LICENSE).

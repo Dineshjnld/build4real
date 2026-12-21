@@ -338,3 +338,6 @@ body[data-screen] :is(#bot,#content) .rh-hero{background-image:linear-gradient(9
 .rh .refrow .intro-progress li{font-size:12px;color:var(--b-muted)}
 .rh .refrow .intro-progress .complete{color:var(--b-positive)}
 .rh .refrow .intro-progress [aria-current]{color:var(--b-accent);font-weight:650}
+.rh-trace{padding:10px 14px;border:1px solid var(--b-line);border-radius:10px;background:var(--b-paper);font-size:13px}
+.rh-trace summary{cursor:pointer;color:var(--b-accent);font-weight:600}
+.rh-trace div{font:12px var(--b-mono);padding:5px 0}

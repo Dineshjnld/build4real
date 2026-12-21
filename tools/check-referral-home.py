@@ -29,6 +29,10 @@ with sync_playwright() as pw:
         for p in people:p.goto(base+'/#referrals')
         click(a,'Run my agent')
         expect(a.locator('.rh-status')).to_contain_text('Checked at')
+        a.locator('.rh-trace summary').click()
+        for step in ['Refresh openings','Read offers','Check eligibility']:
+            expect(a.locator('.rh-trace')).to_contain_text(step)
+        expect(a.locator('.rh-trace')).not_to_contain_text('Do not disclose')
         click(a,'Review match')
         expect(a.locator('#fields')).not_to_contain_text('I replayed')
         submit(a)
