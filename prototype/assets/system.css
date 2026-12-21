@@ -166,3 +166,110 @@ body[data-screen=referrals] #content .pair-demo .pair-picker{display:none}
  body[data-screen=referrals] #content .pair-demo .pair-picker{display:block;width:calc(100% - 24px);margin:12px 12px 0;font-size:14px}
  .pair-list{display:none}
 }
+body[data-screen] > header #primary-links a[href="#mission"]{--icon:url(nav-mission.svg)}
+body[data-screen] > header #primary-links a[href="#studio"]{--icon:url(nav-studio.svg)}
+body[data-screen] > header #primary-links a[href="#referrals"]{--icon:url(nav-referrals.svg)}
+body[data-screen] > header #primary-links a[href="#playground"]{--icon:url(nav-playground.svg)}
+body[data-screen] > header #primary-links a[href="#knowledge"]{--icon:url(nav-knowledge.svg)}
+body[data-screen][data-theme] > header .brand svg path:nth-child(1){fill:#8c92ff}
+body[data-screen][data-theme] > header .brand svg path:nth-child(2){fill:#60dfcb}
+body[data-screen][data-theme] > header .brand svg path:nth-child(3){fill:#bfcaff}
+body[data-screen] > header{background:linear-gradient(165deg,#15203b,#10172c 68%,#151d38)}
+body[data-screen] > header nav#primary-links a[aria-current]{background:#ffffff12;box-shadow:inset 3px 0 #69decb;border-color:transparent}
+body[data-screen] > header nav#primary-links a[aria-current]:before{color:#75e6d6}
+body[data-screen] main .topline #page-name{letter-spacing:-.038em;font-weight:710}
+body[data-screen] main .topline #page-description{font:400 14px/1.5 var(--b-font);color:var(--b-muted)}
+body[data-screen] #content .ref-modes{display:inline-flex;justify-content:flex-start;padding:3px;background:var(--b-paper);border:1px solid var(--b-line);border-radius:11px;gap:3px;width:fit-content;max-width:100%}
+body[data-screen] #content .ref-modes button{border:none;background:transparent;box-shadow:none;color:var(--b-muted);font-size:13px;min-height:34px}
+body[data-screen] #content .ref-modes button[aria-pressed=true]{background:var(--b-soft);color:var(--b-accent)}
+body[data-screen] #content .ref-jobs>div:not(.job-scout){grid-template-columns:repeat(auto-fill,minmax(min(290px,100%),1fr));gap:10px;align-items:stretch}
+body[data-screen] #content .ref-jobs input{height:44px;border-radius:10px;margin:0 0 8px;font-size:14px;background:var(--b-paper);color:var(--b-ink)}
+.job-summary{display:block;color:var(--b-muted);margin:0 0 16px;font-size:13px}
+body[data-screen] :is(#content,#roles,dialog) article.job-tile{display:flex;flex-direction:column;align-items:stretch;text-align:left;gap:7px;min-width:0;padding:12px;border-radius:11px;border:1px solid var(--b-line);box-shadow:0 2px 4px #22314f05;background:var(--b-paper);color:var(--b-ink);transition:box-shadow .16s,border-color .16s}
+body[data-screen] #content article.job-tile:is(:hover,:focus-within){border-color:#889fda;box-shadow:0 5px 16px #1c2f5910}
+.job-tile .job-id{display:flex;gap:10px;align-items:center}
+body[data-screen] .job-tile .job-id .role-logo{display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:8px;font:700 14px var(--b-font)}
+body[data-screen] .job-tile .job-id strong{display:block;font:650 14px/1.4 var(--b-font);color:var(--b-ink)}
+body[data-screen] .job-tile :is(small,details){display:block;font:450 12px/1.45 var(--b-font);color:var(--b-muted)}
+body[data-screen] :is(#content,#roles,dialog) article.job-tile h2{font:650 16px/1.32 var(--b-font);letter-spacing:-.025em;color:var(--b-ink);margin:0}
+.job-tags,.job-foot{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+body[data-screen] .job-tile .job-tags span{font:500 12px/1.5 var(--b-font);color:var(--b-muted);background:var(--b-surface);border:1px solid var(--b-line);padding:2px 7px;border-radius:6px}
+
+body[data-screen] .job-tile footer.job-foot{display:flex;justify-content:space-between;margin:0;background:none;padding:7px 0 0;border-top:1px solid var(--b-line)}
+body[data-screen] :is(#content,#roles,dialog) article.job-tile .job-foot :is(button,a){display:inline-flex;align-items:center;font:600 13px var(--b-font);min-height:30px;margin:0;padding:0;color:var(--b-accent)}
+body[data-screen] #content article.job-tile .job-foot button{background:var(--b-soft);padding:6px 10px;border:none;border-radius:7px}
+@media(max-width:520px){
+ body[data-screen] #content .ref-modes button{padding:7px 8px;font-size:12px}
+ body[data-screen] #content article.job-tile{padding:12px}
+}
+body[data-screen] #content .ref-jobs>div:has(details[open]){align-items:start}
+body[data-screen] .job-tile .job-details{margin-top:auto;border:none;padding:0;background:none}
+body[data-screen] .job-tile .job-details summary{display:flex;align-items:center;padding:4px 0;gap:5px;color:var(--b-accent);cursor:pointer;font:600 12px var(--b-font);list-style:none}
+.job-details summary:before{content:"";width:5px;height:5px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(-45deg);margin:0 3px}
+.job-details[open] summary:before{transform:rotate(45deg)}
+.job-details .job-source{margin-left:auto;text-align:right}
+.job-details dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 12px;font-size:13px;margin:8px 0}
+.job-details dd{margin:0;color:var(--b-ink);overflow-wrap:anywhere}
+body[data-screen] #content .job-details a{font-size:13px}
+body[data-screen] #content .ref-modes{margin-bottom:10px}
+body[data-screen] #content .ref-jobs .job-tile .job-id{display:flex;align-items:center}
+body[data-screen] #content .job-tile .job-id>div{display:flex;gap:2px 8px;align-items:baseline;flex-wrap:wrap}
+body[data-screen] #content article.job-tile summary .job-source{padding:0;background:none;font:450 12px var(--b-font);color:var(--b-muted)}
+body[data-screen] #content article.job-tile summary .job-source:before{display:none}
+@media(max-width:600px){
+ body[data-screen=opportunities] main .topline{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px}
+ body[data-screen=opportunities] main .topline>.actions{grid-column:1/-1;grid-row:2;width:100%}
+ body[data-screen=opportunities] main .topline>.section-heading{grid-column:2;grid-row:1;margin:0}
+ body[data-screen=opportunities] main .topline #reload{min-height:34px;padding:6px 10px}
+}
+body[data-screen] #content .ref-jobs>div.job-scout{
+ display:grid;grid-template-columns:minmax(210px,1fr) minmax(280px,1fr);align-items:center;gap:12px 22px;
+ padding:16px 20px;border-radius:15px;color:#fff;background:url(contours.svg) right center/auto 125% no-repeat,radial-gradient(ellipse at 80% 120%,#1b837e,transparent 56%),linear-gradient(115deg,#101d37,#263971 72%,#22546c)
+}
+.job-scout strong{display:block;color:#fff;font:650 19px/1.35 var(--b-font);letter-spacing:-.025em}
+.job-scout span{font-size:13px;color:#cbdff7}
+body[data-screen] #content .ref-jobs .job-scout input{margin:0;height:40px;border:1px solid #ffffff55;background:#101d3bf0;color:white;padding:10px 14px}
+body[data-screen] #content .ref-jobs .job-scout input::placeholder{color:#d2dfff}
+.scout-options{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px}
+body[data-screen] #content .scout-options button{border-radius:20px;padding:5px 12px;min-height:30px;background:#203450;color:#e6f4ff;border:1px solid #ffffff42;box-shadow:none;font-size:12px}
+body[data-screen] #content .scout-options button:hover{background:#354d73}
+body[data-screen] #content .scout-options button[aria-pressed=true]{background:#8af2d8;color:#073635}
+body[data-screen] #content .scout-options button[aria-pressed=true]:before{content:"✓ ";font-weight:700}
+.job-summary{margin:12px 0}
+.job-tile[data-hue="0"]{--brand-color:#fa6844}
+.job-tile[data-hue="1"]{--brand-color:#0eb484}
+.job-tile[data-hue="2"]{--brand-color:#8863fa}
+.job-tile[data-hue="3"]{--brand-color:#268cff}
+.job-tile[data-hue="4"]{--brand-color:#d45498}
+body[data-screen] :is(#content,#roles,dialog) article.job-tile[data-hue]{
+ background:linear-gradient(120deg,color-mix(in srgb,var(--brand-color) 7%,var(--b-paper)),color-mix(in srgb,var(--brand-color) 3%,var(--b-paper)));
+ border-color:color-mix(in srgb,var(--brand-color) 24%,var(--b-line))
+}
+body[data-screen] #content article.job-tile .job-id{
+ margin:-12px -12px 2px;padding:10px 12px;border-radius:10px 10px 0 0;position:relative;isolation:isolate;overflow:hidden;
+ background:linear-gradient(98deg,color-mix(in srgb,var(--brand-color) 14%,var(--b-paper)),color-mix(in srgb,var(--brand-color) 24%,var(--b-paper)))
+}
+.job-id:after{content:"";position:absolute;right:-15px;bottom:-6px;width:52%;height:100%;background:var(--brand-color);mask:url(contours.svg) right center/cover no-repeat;opacity:.3;z-index:-1}
+body[data-screen] #content .job-tile .job-id small{color:var(--b-ink)}
+body[data-screen] #content .job-tile .job-tags span{background:var(--b-paper);border-color:color-mix(in srgb,var(--brand-color) 18%,var(--b-line));color:var(--b-ink)}
+body[data-screen] #content .job-tile .job-foot button{background:#202e4b;color:#fff}
+body[data-screen] #content .job-tile .job-foot button:hover{background:#344cbe}
+.job-fit{font:600 12px var(--b-font);color:var(--b-positive)}
+body[data-screen] #content article.job-tile:hover{border-color:var(--brand-color)}
+body[data-screen=referrals] #content .pair-head{background:url(contours.svg) right center/auto 160% no-repeat,linear-gradient(105deg,#12213d,#253e6a);color:#fff}
+body[data-screen=referrals] #content .pair-head small{color:#cbe3fb}
+body[data-screen=referrals] #content .pair-head>span{background:#102142e8;padding:5px 10px;border-radius:7px;color:#9ff5e8}
+.pair-pane{background:linear-gradient(145deg,var(--b-surface),var(--b-paper))}
+.pair-thread .from-seeker{background:color-mix(in srgb,#26cca1 12%,var(--b-paper))}
+@media(max-width:800px){
+ body[data-screen] #content .ref-jobs>div.job-scout{grid-template-columns:minmax(0,1fr);gap:8px;padding:12px;background-size:auto 80%,auto,auto}
+ .job-scout .scout-options{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin}
+ .scout-options button{flex:none}
+ body[data-screen] #content .ref-jobs .job-scout input{font-size:13px}
+}
+
+@media(max-width:800px){
+ body[data-screen=opportunities]:has(.job-scout) #guide:not(:focus-within){display:none}
+}
+body[data-screen] #content article.job-tile .job-foot button{background:#203153;color:white}
+body[data-screen] #content article.job-tile .job-foot button:hover{background:#314cb3}

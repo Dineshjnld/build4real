@@ -1,5 +1,5 @@
 import {startupCatalog,combineCompanies,linkLabel,leadTerms,showEvidence,sourceLibrary,paged} from './assets/startup-catalog.js'
-import {companyIcon} from './assets/company-icon.js'
+import {companyIcon,indexedIcon} from './assets/company-icon.js'
 import {publicDemo,samples,directoryPlaces,browserBrief} from './assets/public-demo.js'
 import {installShortcuts} from './assets/workbench.js'
 import {approvedBoardJob,directoryMatcher,loadTerms,original,curated,observeDirectory,clearDirectoryPreview} from './site-actions.js'
@@ -24,7 +24,7 @@ const $=id=>document.getElementById(id)
 import {referralBoard,opportunityModes} from './assets/referrals.js'
 import {installShell,mountLab,labRoutes,logRun,closeLab} from './assets/lab.js'
 import {teamRoom} from './assets/team-room.js'
-let referralScope=null,jobsView=false
+let referralScope=null,jobsView=new URLSearchParams(location.search).get('view')==='jobs'
 function referralsFor(company,city){
  referralScope={company,city}
  for(const dialog of document.querySelectorAll('dialog[open]'))dialog.close()
@@ -1063,7 +1063,7 @@ function referralDesk(manual=null){
   pick.className='queue-pick'
   const title=node('span',null,'queue-name')
   title.append(node('strong',r.role),node('span',r.company))
-  pick.append(monogram(r.company),title,node('span',r.city,'queue-city'))
+  pick.append(employerMark(r),title,node('span',r.city,'queue-city'))
   pick.setAttribute('aria-expanded','false')
   pick.setAttribute('aria-controls',preview.id)
   item.append(pick)
@@ -1109,7 +1109,7 @@ function referralDesk(manual=null){
  function roleRow(r,reasons,scheduled=false){
   const item=row(r.role,r.company+' · '+r.city)
   item.classList.add('role-row')
-  item.prepend(monogram(r.company))
+  item.prepend(employerMark(r))
   const links=node('div',null,'role-links')
   const a=node('a',r.board?'View job ↗':'Careers ↗');a.href=r.url;a.target='_blank';a.rel='noopener noreferrer'
   const map=mapCityButton(r.city)
@@ -1999,7 +1999,7 @@ function draw(){
   return
  }
  if(screen==='opportunities'){
-  opportunityModes(root,jobsView,value=>{jobsView=value;draw()},publicJobs().display.filter(r=>inCountry(r.city)),roleCard,referralsFor)
+  opportunityModes(root,jobsView,value=>{jobsView=value;draw()},publicJobs().display.filter(r=>inCountry(r.city)).sort((a,b)=>Number(sampleRole(a))-Number(sampleRole(b))||Number(!!a.cached)-Number(!!b.cached)||(Date.parse(b.checked)||0)-(Date.parse(a.checked)||0)),roleCard,referralsFor)
   if(!jobsView)drawEvents(root)
   return
  }
@@ -2314,15 +2314,49 @@ const roleData=fetch('/assets/roles.json').then(r=>r.json()).catch(()=>[]).then(
 function experienceLabel([min,max]){
  return (max===null?min+'+':min+'–'+max)+' years'
 }
+function employerMark(r){
+ if(!sampleRole(r))return indexedIcon(r.company,monogram(r.company))
+ const org=directory.find(s=>s.name===r.company&&s.city===r.city)
+ const mark=monogram(r.company)
+ return org?companyIcon(org,mark):mark
+}
 function roleCard(r){
- const card=node('article',null,'opportunity')
- const years=r.years?experienceLabel(r.years)+' of experience':'Confirm experience with employer'
- const link=node('a','Check opening on employer site ↗')
+ const card=node('article',null,'opportunity job-tile')
+ const brands={'DoorDash India':0,'Accordion India':1,'GitLab':0,'Redwood Software':2,'Envoy Global':3,'Zenoti':4,'Stripe':2,'MongoDB':1,'Groww':1,'Cohere Health':4,'Twilio':0,'Elastic':3,'Druva':3}
+ card.dataset.hue=String(brands[r.company]??Array.from(r.company).reduce((v,c)=>(v*31+c.codePointAt(0))%5,0))
+ const identity=node('div',null,'job-id'),label=node('div')
+ label.append(node('strong',r.company),node('small',[r.city,r.mode].filter(Boolean).join(' · ')))
+ identity.append(employerMark(r),label)
+ const link=node('a','View opening ↗')
  link.href=r.url;link.target='_blank';link.rel='noopener noreferrer'
- card.append(line([r.city,r.company,r.mode].filter(Boolean).join(' · ')),node('h2',r.role),para(years))
- if(r.skills.length)card.append(node('b','Mentions '+r.skills.join(' · ')))
- if(r.mode==='Remote')card.append(line('Remote role listed for '+r.city+'. Check location and office visit requirements.'))
- card.append(line(roleStatus(r)),link)
+ link.setAttribute('aria-label','View opening for '+r.role+' at '+r.company+' on the employer site')
+ const tags=node('div',null,'job-tags')
+ if(r.years)tags.append(node('span',experienceLabel(r.years)))
+ for(const skill of r.skills.slice(0,3))tags.append(node('span',skill))
+ card.append(identity,node('h2',r.role))
+ if(tags.childElementCount)card.append(tags)
+ const extra=node('details',null,'job-details')
+ const summary=node('summary',r.skills.length>3?'Details (+'+(r.skills.length-3)+' skills)':'Details')
+ summary.setAttribute('aria-label','Details for '+r.role+' at '+r.company)
+ const facts=node('dl')
+ const date=r.deadline?new Date(r.deadline):null
+ for(const [key,value] of [
+  ['Company',r.company],['Role',r.role],['Sector',r.sector],['City',r.city],['Work mode',r.mode||'Not listed'],
+  ['Experience',r.years?experienceLabel(r.years):'Not listed'],['Skills',r.skills.join(', ')||'Not listed'],
+  ['Deadline',date&&Number.isFinite(+date)?date.toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}):'Not listed'],
+  ['Source',r.source||new URL(r.url).hostname],['Listing',roleStatus(r)],['Job ID',sampleRole(r)?null:r.id]
+ ])if(value)facts.append(node('dt',key),node('dd',value))
+ extra.append(summary,facts)
+ if(r.mode==='Remote')extra.append(node('small','Check location requirements for remote work.'))
+ if(typeof r.board==='string'&&r.board.startsWith('https://')){
+  const boardLink=node('a','All jobs at '+r.company+' ↗')
+  boardLink.href=r.board;boardLink.target='_blank';boardLink.rel='noopener noreferrer'
+  extra.append(boardLink)
+ }
+ const footer=node('footer',null,'job-foot')
+ footer.append(link)
+ card.append(extra,footer)
+ summary.append(node('span',sampleRole(r)?'Sample · Unverified':roleStatus(r),'job-source'))
  return card
 }
 function displayRoles(rows,summary){
@@ -3214,12 +3248,12 @@ function navigate(){
  $('brief-open').hidden=screen!=='discover'
  $('page-description').textContent={
   discover:'Explore teams, open roles and events around the world.',
-  opportunities:'Explore jobs, competitions and upcoming events.',
-  referrals:'See what the candidate shared and what the referrer still needs.',
+  opportunities:'Find a role by skill or city, or choose an event by deadline.',
+  referrals:'Review a request, share project evidence and decide whether to connect.',
   projects:'Find a team to join or open your project to contributors.',
   builders:'Meet people who have shared their skills and availability.',
-  workspace:'Inspect matches, review introductions and manage your work.',
-  startups:'Browse careers by city. Confirm vacancies and eligibility on the employer site.'
+  workspace:'Set your skills and preferences so your agent can find relevant roles.',
+  startups:'Choose a city to find employers and check their careers pages.'
  }[screen]
  $('heading').hidden=true
  if(Object.hasOwn(labRoutes,screen))$('page-description').textContent=labRoutes[screen][1]

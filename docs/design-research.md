@@ -98,3 +98,17 @@ These scores describe the **first review pass**, before corrective edits. They a
 3. **Knowledge.** Connection names outweighed the section headings. The floating guide competed with right-aligned state text. Keep both label and status visible together, including at increased text size.
 4. **Mission control.** Zero and unknown values are visibly distinct. On wide screens, placing search and status on one line would put more events above the fold. Verify a real run, empty results and a failed attempt.
 5. **Playground.** The draft and review path are clear. The empty execution stream does not explain what to do after opening chat. Verify the return path, attachment removal and that no prompt text appears in analytics.
+
+## Enterprise interface review
+
+A curated cross-section of 30 public product sites, chosen for relevance to recruiting, team workflows and agent operations. This is qualitative research. No authenticated customer workspace was accessed. Browser screenshots were usable for 23 public pages. Public text informed the remaining seven after timeouts or access screens for Notion, Jira, Asana, Intercom, Salesforce, Workday and Tableau.
+
+| Area | Public references | Design decision |
+|---|---|---|
+| Navigation and hierarchy | [Linear](https://linear.app/), [Vercel](https://vercel.com/), [Figma](https://www.figma.com/), [Notion](https://www.notion.com/), [Jira](https://www.atlassian.com/software/jira/) | Keep the four frequent destinations on mobile and use distinct shapes for agent tools. |
+| Team workflows | [Asana](https://asana.com/), [monday.com](https://monday.com/), [ClickUp](https://clickup.com/), [Slack](https://slack.com/), [Intercom](https://www.intercom.com/) | Keep the next action next to its evidence and name the sender on each message. |
+| Recruiting and customer records | [Salesforce](https://www.salesforce.com/), [HubSpot](https://www.hubspot.com/), [Greenhouse](https://www.greenhouse.com/), [Ashby](https://www.ashbyhq.com/), [Lever](https://www.lever.co/), [Workday](https://www.workday.com/), [SmartRecruiters](https://www.smartrecruiters.com/), [Gem](https://www.gem.com/) | Prioritize identity, role, location and availability. Retain details inline, distinguish drafts from messages and require both approvals. |
+| Agent operations | [LangSmith](https://www.langchain.com/langsmith/), [Langfuse](https://langfuse.com/), [Langflow](https://www.langflow.org/), [n8n](https://n8n.io/), [Dify](https://dify.ai/), [Retool](https://retool.com/) | Show what a skill match means and which requested skills are absent. Record local timing separately from model activity. |
+| Analytics and visual hierarchy | [Datadog](https://www.datadoghq.com/), [Grafana](https://grafana.com/), [Sentry](https://sentry.io/), [Tableau](https://www.tableau.com/), [Metabase](https://www.metabase.com/), [Stripe](https://stripe.com/) | Keep summary counts near filters. Use tint for identity and explicit text for state. |
+
+The job scout ranks indexed roles before samples. Within those groups it ranks exact selected skill overlaps, then alternates employers within a match tier. A missing keyword is not evidence that a person is unqualified. The static employer icons come from public domain favicons using prototype/cache_employer_icons.py. Missing marks use initials. Palette colors are interface accents, not official brand specifications.

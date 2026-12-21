@@ -19,23 +19,61 @@ export function opportunityModes(root,jobs,toggle,rows,card,refer){
  }
  root.append(nav)
  if(!jobs)return
- const box=el('section',null,'ref-jobs'),query=el('input'),list=el('div')
- query.type='search';query.placeholder='Filter by company, city, title or skill'
+ const box=el('section',null,'ref-jobs'),query=el('input'),list=el('div'),count=el('small',null,'job-summary')
+ count.setAttribute('role','status')
+ query.type='search';query.placeholder='Search jobs by title, company, city or skill'
  query.setAttribute('aria-label',query.placeholder)
+ const scout=el('div',null,'job-scout'),heading=el('div'),options=el('div',null,'scout-options')
+ heading.append(el('strong','Job scout'),el('span','Pick skills to see where they appear together.'))
+ const freq=new Map(),selected=new Set()
+ for(const r of rows)for(const skill of new Set(r.skills))freq.set(skill,(freq.get(skill)||0)+1)
+ const skills=[...freq.keys()].sort((a,b)=>freq.get(b)-freq.get(a)).slice(0,7)
+ for(const skill of skills){
+  const b=action(skill,()=>{
+   if(selected.has(skill))selected.delete(skill)
+   else selected.add(skill)
+   b.setAttribute('aria-pressed',String(selected.has(skill)))
+   limit=12;render()
+  })
+  b.setAttribute('aria-pressed','false')
+  options.append(b)
+ }
+ scout.append(heading,query,options)
  let limit=12
  function render(){
-  const hits=rows.filter(r=>[r.company,r.city,r.role,...r.skills].join(' ').toLowerCase().includes(query.value.trim().toLowerCase()))
+  const start=performance.now(),seen=new Map()
+  const hits=[]
+  for(const role of rows){
+   if(![role.company,role.city,role.role,...role.skills].join(' ').toLowerCase().includes(query.value.trim().toLowerCase()))continue
+   const matched=[...selected].filter(skill=>role.skills.includes(skill))
+   if(selected.size&&!matched.length)continue
+   const key=JSON.stringify([role.company,matched.length,role.id?.startsWith('curated-')])
+   const order=seen.get(key)||0
+   seen.set(key,order+1)
+   hits.push({role,matched,order,sample:Number(!!role.id?.startsWith('curated-'))})
+  }
+  hits.sort((a,b)=>a.sample-b.sample||b.matched.length-a.matched.length||a.order-b.order)
+  const companies=new Set(hits.map(h=>h.role.company)).size
+  count.textContent=hits.length+' '+(hits.length===1?'role':'roles')+' · '+companies+' '+(companies===1?'employer':'employers')+(selected.size?' · Ranked by listed skills':'')+' · Samples last'
+  if(selected.size)window.dispatchEvent(new CustomEvent('b4r:telemetry',{detail:{name:'Job scout',status:'Completed',duration:performance.now()-start,detail:rows.length+' roles checked · '+hits.length+' results'}}))
   list.replaceChildren()
-  for(const role of hits.slice(0,limit)){
+  for(const {role,matched} of hits.slice(0,limit)){
    const row=card(role)
-   row.append(action('Explore referrals',()=>refer(role.company,role.city)))
+   if(selected.size){
+    const fit=el('div',matched.length+'/'+selected.size+' listed · '+matched.join(', '),'job-fit')
+    const missing=[...selected].filter(skill=>!matched.includes(skill))
+    row.querySelector('.job-id').after(fit)
+    const facts=row.querySelector('dl')
+    facts.prepend(el('dt','Not mentioned'),el('dd',missing.join(', ')||'All selected skills appear'))
+   }
+   row.querySelector('.job-foot').append(action('Explore referrals',()=>refer(role.company,role.city)))
    list.append(row)
   }
-  if(!hits.length)list.append(el('p','No roles match these filters.'))
+  if(!hits.length)list.append(el('p','No matches. Try a different skill or city.'))
   if(hits.length>limit)list.append(action('Show more jobs',()=>{limit+=12;render()}))
  }
  query.oninput=()=>{limit=12;render()}
- box.append(query,list);root.append(box);render()
+ box.append(scout,count,list);root.append(box);render()
 }
 const stamp=value=>value?new Date(value).toLocaleString():null
 export function referralBoard(root,data,publicDemo,scope,clear,openDesk,map){
@@ -73,7 +111,7 @@ export function referralBoard(root,data,publicDemo,scope,clear,openDesk,map){
  }
  if(!publicDemo)bar.append(action('Matches · '+matched.length,()=>openDesk('Matches')),action('Open inbox · '+threads.length,()=>openDesk('Inbox'),'primary'))
  else bar.append(el('span','Simulation only · No messages sent'))
- if(!publicDemo&&!cases.length)board.insertBefore(el('p',matched.length?'Eligible offers are ready in Matches. Review one to start a request.':'No requests here. Set up your skills and referral preferences in Workspace.'),body)
+ if(!publicDemo&&!cases.length)board.insertBefore(el('p',matched.length?'Eligible offers are ready in Matches. Review one to start a request.':'Your inbox is empty. Add your skills in Workspace or try the 20-agent demo.'),body)
  if(!publicDemo&&matched.length){
   const details=el('details',null,'ref-eligible')
   details.append(el('summary',matched.length+' eligible offers · Review skill and experience checks'))

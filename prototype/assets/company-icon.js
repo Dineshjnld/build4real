@@ -25,3 +25,16 @@ export function companyIcon(s,mark,group){
  })
  return mark
 }
+let employerIcons
+export function indexedIcon(company,mark){
+ employerIcons??=fetch('/assets/icons-employers.json',{credentials:'omit'}).then(r=>r.ok?r.json():{}).catch(()=>({}))
+ employerIcons.then(({icons={},dark=[]})=>{
+  if(!Object.hasOwn(icons,company))return
+  const img=new Image()
+  img.alt='';img.decoding='async'
+  if(dark.includes(company))img.className='light-symbol'
+  img.onload=()=>{mark.replaceChildren(img);mark.classList.add('has-company-icon')}
+  img.src='data:image/png;base64,'+icons[company]
+ })
+ return mark
+}
