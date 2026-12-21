@@ -5,6 +5,7 @@ from pathlib import Path
 from threading import Thread
 from urllib.parse import urlparse
 import sys
+import json
 
 from playwright.sync_api import sync_playwright
 
@@ -15,6 +16,66 @@ class Handler(SimpleHTTPRequestHandler):
 
     def log_message(self, *args):
         pass
+
+
+def check_providers(page):
+    # Intercept requests before entering fictional credentials. Nothing goes to a provider.
+    providers = [
+        ("OpenAI", "sk-proj-", "api.openai.com"),
+        ("Google AI Studio", "AQ.", "generativelanguage.googleapis.com"),
+        ("Otari", "otk_", "api.otari.ai"),
+        ("Otari EU", "otk_v1_eu_", "eu.api.otari.ai"),
+        ("OpenRouter", "sk-or-", "openrouter.ai"),
+        ("Groq", "gsk_", "api.groq.com"),
+        ("Anthropic", "sk-ant-", "api.anthropic.com"),
+    ]
+    origin = urlparse(page.url).netloc
+    for provider, prefix, host in providers:
+        trial = page.context.browser.new_page(viewport={"width": 390, "height": 844},
+                                              service_workers="block")
+        calls, wrong = [], []
+        fake = prefix + "fictional-test-only"
+
+        def intercept(route):
+            request = route.request
+            url = urlparse(request.url)
+            if url.netloc == origin and "authorization" not in request.headers:
+                return route.continue_()
+            if url.hostname == host and url.path.endswith("/models"):
+                calls.append(request.headers.get("authorization") == "Bearer " + fake)
+                return route.fulfill(status=200, body=json.dumps({"data": [{"id": "test-model"}]}),
+                                     content_type="application/json",
+                                     headers={"Access-Control-Allow-Origin": "*"})
+            if "authorization" in request.headers:
+                wrong.append(url.hostname)
+            route.abort()
+
+        trial.route("**/*", intercept)
+        trial.goto(page.url, wait_until="domcontentloaded")
+        trial.locator("#ask").click()
+        choice = trial.locator("#provider-choice")
+        choice.wait_for(timeout=15000)
+        field = trial.locator("#ns-key")
+        if provider == "OpenAI":
+            field.fill("unrecognized-credential")
+            trial.locator("#ns-apply").click()
+            assert not calls and choice.input_value() == ""
+            field.fill("gsk_fictional-test-only")
+            assert choice.input_value() == "Groq"
+        choice.select_option(provider)
+        assert not field.input_value() and host in trial.locator("#provider-destination").inner_text()
+        if provider == "OpenAI":
+            field.fill("AQ.fictional-test-only")
+            assert not field.input_value() and not calls
+        trial.locator("#ns-model").fill("test-model")
+        field.fill(fake)
+        assert trial.locator("#ns-model").input_value() == "test-model"
+        with trial.expect_response(lambda res: urlparse(res.url).path.endswith("/models"), timeout=10000):
+            trial.locator("#ns-apply").click()
+        trial.wait_for_load_state("domcontentloaded")
+        assert calls == [True] and not wrong, (provider, len(calls), wrong)
+        print(provider, "mocked catalog request passed", flush=True)
+        trial.close()
 
 
 def run(base):
@@ -62,6 +123,8 @@ def run(base):
         page.wait_for_selector("#bot[open] #ns-input", state="attached")
         page.keyboard.press("Escape")
         print("Browser scout and chat interface opened", flush=True)
+        if "--providers" in sys.argv:
+            check_providers(page)
         for width, height in [(1366, 768), (390, 844)]:
             page.set_viewport_size({"width": width, "height": height})
             for route in ("discover", "opportunities", "projects", "builders", "startups", "workspace"):
@@ -83,7 +146,7 @@ def run(base):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) > 1:
+    if len(sys.argv) > 1 and not sys.argv[1].startswith("--"):
         run(sys.argv[1].rstrip("/"))
     else:
         directory = Path(__file__).resolve().parents[1] / "dist"

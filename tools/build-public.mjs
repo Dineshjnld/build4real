@@ -29,7 +29,10 @@ manifest.allowed_peers=[]
 await writeFile(join(out,'agent-manifest.json'),JSON.stringify(manifest,null,2))
 const html=await readFile(join(src,'index.html'),'utf8')
 if(!html.includes('<html lang="en"><head>'))throw Error('Expected the Build4Real HTML root')
-const policy="base-uri 'none'; object-src 'none'; form-action 'self'; connect-src 'self' https://tiles.openfreemap.org https://api.otari.ai blob: data:"
+// Use one list of approved origins for both hosts. Frame ancestors are HTTP-only.
+const config=JSON.parse(await readFile(join(root,'vercel.json'),'utf8'))
+const policy=config.headers.find(rule=>rule.source==='/(.*)').headers
+ .find(header=>header.key==='Content-Security-Policy').value.replace("frame-ancestors 'none'; ",'')
 const head='<html lang="en" data-public-demo><head><meta name="referrer" content="no-referrer">'+
  '<meta http-equiv="Content-Security-Policy" content="'+policy+'">'
 await writeFile(join(out,'index.html'),html.replace('<html lang="en"><head>',head))

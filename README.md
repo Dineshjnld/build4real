@@ -12,6 +12,8 @@ The static build serves the map, company directory, opportunities, browser-based
 
 On Render, create a Static Site with the build command `node tools/build-public.mjs` and publish directory `dist`. On Vercel, import the repository root using the Other framework preset. The included `vercel.json` builds the same directory. No environment variables or developer keys are needed. Live chat requires a visitor-configured provider and may incur provider charges. Profiles, passkeys, applications, private referrals, scheduled updates and local service integrations require the full app.
 
+In the hosted demo, open **Ask AI → AI model settings**. Select a provider, review its model and destination, then enter your key in the password field and select **Save and start**. The browser saves this key in site storage. Use a trusted device and a restricted key. Otari and OpenRouter also offer sign-in. Never paste keys in the chat.
+
 To verify a public build locally with Node.js and Python Playwright with Chromium installed, run these commands from the repository root.
 
 ```powershell
