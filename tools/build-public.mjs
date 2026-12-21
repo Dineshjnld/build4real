@@ -6,6 +6,8 @@ const root=fileURLToPath(new URL('../',import.meta.url))
 const src=join(root,'prototype'), out=join(root,'dist')
 await mkdir(out,{recursive:true})
 const files=[
+ 'bridge/action-bridge.html','bridge/agent-manifest.json','agent-mcp.json',
+ '.well-known/nsdeploy-agent.json','.well-known/nsdeploy.json',
  'links.json','build4real.network.json','COGNIZANT-LICENSE.txt','app.js','atlas.js','board.js',
  'fit.js','fit.wasm','site-actions.js','station.js','style.css','workspace.js','workspace.css'
 ]
@@ -31,7 +33,7 @@ const html=await readFile(join(src,'index.html'),'utf8')
 if(!html.includes('<html lang="en"><head>'))throw Error('Expected the Build4Real HTML root')
 // Use one list of approved origins for both hosts. Frame ancestors are HTTP-only.
 const config=JSON.parse(await readFile(join(root,'vercel.json'),'utf8'))
-const policy=config.headers.find(rule=>rule.source==='/(.*)').headers
+const policy=config.headers.find(rule=>rule.headers.some(h=>h.key==='Content-Security-Policy')).headers
  .find(header=>header.key==='Content-Security-Policy').value.replace("frame-ancestors 'none'; ",'')
 const head='<html lang="en" data-public-demo><head><meta name="referrer" content="no-referrer">'+
  '<meta http-equiv="Content-Security-Policy" content="'+policy+'">'

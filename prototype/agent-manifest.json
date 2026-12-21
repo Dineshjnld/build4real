@@ -30,7 +30,8 @@
     "agentTools": [
       "read_open_tasks",
       "read_directory"
-    ]
+    ],
+    "bridge": "./bridge/action-bridge.html"
   },
   "deployment": {
     "mode": "static",
@@ -55,5 +56,12 @@
     "link_updates": {
       "mode": "browser-local"
     }
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "build4real",
+    "front_man": "navigator",
+    "available": false,
+    "reason": "No public MCP endpoint."
   }
 }

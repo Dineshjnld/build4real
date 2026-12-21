@@ -143,6 +143,11 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
  }))
  .route_service("/",ServeFile::new("index.html"))
  .nest_service("/assets",ServeDir::new("assets"))
+ .route_service("/bridge/action-bridge.html",ServeFile::new("bridge/action-bridge.html"))
+ .route_service("/bridge/agent-manifest.json",ServeFile::new("bridge/agent-manifest.json"))
+ .route_service("/.well-known/nsdeploy.json",ServeFile::new(".well-known/nsdeploy.json"))
+ .route_service("/.well-known/nsdeploy-agent.json",ServeFile::new(".well-known/nsdeploy-agent.json"))
+ .route_service("/agent-mcp.json",ServeFile::new("agent-mcp.json"))
  .nest_service("/runtime",ServeDir::new("runtime"));
     for f in [
         "index.html",
@@ -173,12 +178,17 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                 {
                     return StatusCode::FORBIDDEN.into_response();
                 }
+                let bridge = req.uri().path() == "/bridge/action-bridge.html";
                 let public = matches!(
                     req.uri().path(),
                     "/links.json" | "/agent-manifest.json" | "/build4real.network.json"
+                    | "/agent-mcp.json" | "/.well-known/nsdeploy.json" | "/.well-known/nsdeploy-agent.json"
                 );
                 let mut r = next.run(req).await;
                 let h = r.headers_mut();
+                if bridge {
+                    h.insert("content-security-policy","default-src 'none'; script-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'".parse().unwrap());
+                }
                 if ceremony {
                     h.insert("content-security-policy","default-src 'none'; script-src 'self'; style-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'".parse().unwrap());
                 }
@@ -195,6 +205,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                         "geolocation=(), camera=(), microphone=()",
                     ),
                 ] {
+                    if bridge && k == "x-frame-options" { continue; }
                     h.insert(k, v.parse().unwrap());
                 }
                 r

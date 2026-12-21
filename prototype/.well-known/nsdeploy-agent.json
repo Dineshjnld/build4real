@@ -1,0 +1,7 @@
+{
+  "protocol": "nsdeploy-agent-mcp/v1",
+  "network": "build4real",
+  "front_man": "navigator",
+  "available": false,
+  "reason": "No public MCP endpoint."
+}

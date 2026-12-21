@@ -1,0 +1,10 @@
+{
+  "networks": [
+    {
+      "name": "build4real"
+    }
+  ],
+  "actions": {
+    "version": 1
+  }
+}
