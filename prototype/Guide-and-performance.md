@@ -2,8 +2,8 @@
 
 ## Try it locally
 
-1. Open [Workspace](http://127.0.0.1:8746/#workspace). Collapse the sidebar with its top button or Ctrl + Backslash. On a Mac use Command + Backslash. Hover or focus an icon for its label. On a phone, hide the navigation row independently. Both choices persist in this browser.
-2. Click a city bar in **Market overview** to examine that city on the map. On Discover use **Layers** to read the street tile disclosure before opting in. Open **Opportunities** and select a date to filter by deadline or contest start. **Any time** clears the date.
+1. Open **More → [Workspace](http://127.0.0.1:8746/#workspace)**. Use the arrow keys to move between destinations, Enter to follow a link, and Escape to close More. On smaller screens, the button beside the logo or Ctrl/Command + Backslash toggles the bottom navigation bar. That preference persists in this browser.
+2. Click a city bar in **Market overview** to examine that city on the map. In **Map** use **Layers** to manage street detail. Open **Opportunities** and select a date to filter by deadline or contest start. Select it again to clear the date.
 3. Choose the floating guide, or **Ask AI → Guides**. Drag it, dock it left or right, or hide it in movement settings. The guide follows the page by default. You can choose a different specialty and keep the same draft.
 4. Choose a suggestion, edit the draft, then choose **Review in Ask AI**. An existing draft requires confirmation before a swap. Inspect the destination before submitting. A watch opens a local preview. A recurring check requires confirmation in [Scheduled checks](Scheduled-checks.md).
 5. In Workspace, try **JS roles** or **Python roles**. If there are openings for connected skills, the results include up to three related searches. Select one to start a separate query. Hover for the relationship. A query that also specifies a city keeps its conditions and skips these suggestions.

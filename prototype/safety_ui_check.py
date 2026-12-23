@@ -73,7 +73,7 @@ def run(browser):
         button(b,'Unblock').click()
         submit(b)
         expect(button(b,'Unblock')).to_have_count(0)
-        a.locator('.reftabs button').first.click()
+        a.locator('.reftabs button').filter(has_text='Referral offers').click()
         expect(button(a,'Review match')).to_be_visible()
         a.locator('.ref-safety summary').click()
         button(a,'Report member').click()

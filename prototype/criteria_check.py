@@ -1,3 +1,4 @@
+from map_ui import open_map
 from playwright.sync_api import sync_playwright,expect
 import sys
 with sync_playwright() as pw:
@@ -5,8 +6,7 @@ with sync_playwright() as pw:
  p=b.new_page(viewport=dict(width=375,height=950),reduced_motion='reduce')
  errors=[]
  p.on('pageerror',lambda e:errors.append(str(e)))
- p.goto('http://127.0.0.1:8746/')
- expect(p.locator('#map-state')).to_contain_text('Project hubs',timeout=25000)
+ open_map(p)
  p.locator('#brief-open').click()
  group=p.locator('#brief-results section').first
  def apply(q,live=False):

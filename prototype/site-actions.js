@@ -14,7 +14,8 @@ export function approvedBoardJob(row){
  if(Object.hasOwn(branded,provider))return row.board===branded[provider][0]&&row.url===branded[provider][1]
  return row.board==='https://job-boards.greenhouse.io/'+provider&&row.url===row.board+'/jobs/'+id
 }
-import {match} from './board.js'
+import {match,tasks} from './board.js'
+import {questions} from './assets/referral-agents.js'
 let dictionary
 export function loadTerms(){
  return dictionary??=fetch(new URL('./assets/skill-terms.json',import.meta.url),{credentials:'omit',redirect:'error',signal:AbortSignal.timeout(4500)})
@@ -85,7 +86,43 @@ async function directoryAction(args){
  if(version===lookupVersion)publishCities([...new Set(result.results.map(r=>r.city))])
  return result
 }
+// Public network capabilities have no access to account snapshots, drafts or messages.
+const evidence=Object.freeze({
+ testing:['A concrete case you tested','The expected outcome','The actual result'],
+ debugging:['The symptom you saw','How you isolated the cause','How you verified the fix'],
+ ownership:['Your specific contribution','What collaborators handled','A way to verify your work']
+})
+function singleField(args,field){
+ if(!args||typeof args!=='object'||Array.isArray(args)||Object.keys(args).length!==1||!Object.hasOwn(args,field))throw Error('Expected only '+field+'.')
+ return args[field]
+}
+export function readReferralExample(args){
+ const topic=singleField(args,'topic')
+ if(typeof topic!=='string'||!Object.hasOwn(evidence,topic))throw Error('Choose testing, debugging or ownership.')
+ return {sample:true,topic,question:questions[topic],include:[...evidence[topic]],review:'The applicant can skip or approve the exact reply. Both people must approve a referral before chat opens.'}
+}
+export function readProjectBrief(args){
+ const id=singleField(args,'id')
+ if(!Number.isSafeInteger(id)||id<1)throw Error('Provide a positive sample task ID.')
+ const task=tasks.find(t=>t.id===id&&t.open&&!t.partner)
+ if(!task)return {sample:true,available:false}
+ const {project,title,skill,minutes,reviewer,brief,done,revision}=task
+ return {sample:true,available:true,id,project,title,skill,minutes,reviewer,brief,done,revision}
+}
 export function registerActions(actions){
+ actions.register({
+  name:'read_referral_example',effect:'read',
+  description:'Read one sample referrer question and a checklist for the applicant. No personal data, replies, or message delivery.',
+  inputSchema:{type:'object',properties:{topic:{type:'string',enum:Object.keys(evidence)}},required:['topic'],additionalProperties:false},
+  execute:readReferralExample
+ })
+ actions.register({
+  name:'read_project_brief',effect:'read',
+  description:'Read a fictional project brief, reviewer and acceptance check by public task ID. Does not assign the task.',
+  inputSchema:{type:'object',properties:{id:{type:'integer',minimum:1}},required:['id'],additionalProperties:false},
+  execute:readProjectBrief
+ })
+
  actions.register({
   name:'read_directory',effect:'read',
   description:'Find public company career pages, indexed roles or events. City is an exact city name, Online or Any. Keyword is one literal title, company, skill or category, or Any. Returns up to five entries.',

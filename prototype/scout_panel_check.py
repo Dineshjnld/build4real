@@ -20,7 +20,9 @@ with sync_playwright() as pw:
   expect(q('#country')).to_have_value('IN',timeout=20000)
   expect(q('#suggested button[data-city="Hyderabad"]')).to_be_visible(timeout=20000)
   p.wait_for_function("document.querySelector('#street-info').textContent.match(/streets on|unavailable/)",timeout=40000)
-  print(width,q('#street-info').text_content(),q('#finder-count').text_content(),flush=True)
+  unfiltered=q('#finder-count').text_content()
+  assert int(unfiltered.split()[0])>5000,unfiltered
+  print(width,q('#street-info').text_content(),unfiltered,flush=True)
   capture('home')
   q('#scout-request').fill('Python jobs in Hyderabad')
   q('#scout-request').press('Enter')
@@ -69,7 +71,7 @@ with sync_playwright() as pw:
   capture('radius')
   q('#scope-clear').click()
   expect(q('#scout-scope')).to_be_hidden()
-  expect(q('#finder-count')).to_contain_text('5173')
+  expect(q('#finder-count')).to_have_text(unfiltered)
   assert not errors,errors
   print('PASS',width,flush=True)
   p.close()

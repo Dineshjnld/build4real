@@ -1,10 +1,49 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="assets/build4real.svg"><title>Build4Real — Jobs, referrals and projects</title><link rel="stylesheet" href="assets/maplibre-gl.css"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="workspace.css"><link rel="stylesheet" href="assets/interface.css"><link rel="stylesheet" href="assets/studio.css"><link rel="stylesheet" href="assets/scout.css"><link rel="stylesheet" href="assets/design.css"><link rel="stylesheet" href="assets/execution.css"><link rel="stylesheet" href="assets/atlas-workspace.css"><link rel="stylesheet" href="assets/mission.css"><link rel="stylesheet" href="assets/agenda.css"><link rel="preload" as="font" type="font/woff2" crossorigin href="assets/inter.woff2"><link rel="stylesheet" href="assets/referrals.css"><link rel="stylesheet" href="assets/system.css"></head>
-<body><a href="#page-name" id="skip-main">Skip to main content</a><header><a class="brand" href="#discover"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" width="34" height="34" aria-hidden="true"><path fill="#8c92ff" d="M3 11 20 1l17 10-8 5-9-5-9 5z"/><path fill="#60dfcb" d="M3 14l8 5v10l9 5v5L3 30z"/><path fill="#bfcaff" d="M14 20l6-4 6 4-6 4zm0 4 6 4 17-10v10L23 36v-6l-3 2-6-4z"/></svg>Build4Real</a><button id="menu" aria-label="Navigation" aria-expanded="false"></button>
-<button type="button" id="rail-toggle" aria-label="Collapse sidebar" aria-controls="primary-links" aria-expanded="true" aria-keyshortcuts="Control+Backslash Meta+Backslash">
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="assets/build4real.svg"><title>Build4Real — Jobs, referrals and projects</title><link rel="stylesheet" href="assets/maplibre-gl.css"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="workspace.css"><link rel="stylesheet" href="assets/interface.css"><link rel="stylesheet" href="assets/studio.css"><link rel="stylesheet" href="assets/scout.css"><link rel="stylesheet" href="assets/design.css"><link rel="stylesheet" href="assets/execution.css"><link rel="stylesheet" href="assets/atlas-workspace.css"><link rel="stylesheet" href="assets/mission.css"><link rel="stylesheet" href="assets/agenda.css"><link rel="preload" as="font" type="font/woff2" crossorigin href="assets/inter.woff2"><link rel="stylesheet" href="assets/referrals.css"><link rel="stylesheet" href="assets/system.css">
+<link rel="stylesheet" href="assets/explore.css">
+<link rel="stylesheet" href="assets/city-picker.css">
+<link rel="stylesheet" href="assets/team-cards.css">
+<link rel="stylesheet" href="assets/commons.css">
+<link rel="stylesheet" href="assets/listing-cards.css">
+<link rel="stylesheet" href="assets/personal-agent.css">
+<link rel="stylesheet" href="assets/agent-floor.css">
+<link rel="stylesheet" href="assets/agent-avatar.css">
+<link rel="stylesheet" href="assets/project-agent.css">
+<link rel="stylesheet" href="assets/referral-agents.css">
+<meta name="theme-color" content="#f6f6f3"></head>
+<body data-screen="home" data-theme="light" class="site-view"><a href="#home-title" id="skip-main">Skip to main content</a><header><a class="brand" href="#home"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" width="34" height="34" aria-hidden="true"><path fill="#095b47" fill-rule="evenodd" d="M5 3h15a10 10 0 010 20H5zm7 7v6h8a3 3 0 000-6z"/><path fill="#b5db36" fill-rule="evenodd" d="M10 17h15a10 10 0 110 20H10zm7 7v6h8a3 3 0 000-6z"/><path fill="#598714" d="M10 17h15l4 1a10 10 0 01-9 5H10z"/></svg><span>Build4Real</span></a>
+<button type="button" id="rail-toggle" aria-label="Hide navigation" aria-controls="primary-links" aria-expanded="true" aria-keyshortcuts="Control+Backslash Meta+Backslash">
  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.75" y="4" width="18.5" height="16" rx="3"/><path d="M9 4v16"/><path class="rail-arrow" d="m16.5 9-3 3 3 3"/></svg>
 </button>
-<nav id="primary-links" aria-label="Main"><a href="#discover"><span>Discover</span></a><a href="#opportunities"><span>Opportunities</span></a><a href="#projects"><span>Projects</span></a><a href="#referrals"><span>Referrals</span></a><a href="#startups"><span>Startups</span></a><a href="#builders"><span>Builders</span></a><a href="#workspace"><span>Workspace</span></a><span class="rail-group">Agent tools</span><a href="#mission"><span>Mission control</span></a><a href="#studio"><span>Agent studio</span></a><a href="#playground"><span>Playground</span></a><a href="#knowledge"><span>Knowledge</span></a></nav>
-<div class="tools"><button id="work-menu" aria-label="Workspace shortcuts" aria-haspopup="dialog" aria-keyshortcuts="Control+. Meta+." title="Workspace shortcuts (Ctrl + .)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M9 9H6a3 3 0 1 1 3-3v12a3 3 0 1 1-3-3h12a3 3 0 1 1-3 3V6a3 3 0 1 1 3 3Z"/></svg><span>Shortcuts</span></button><button id="show"><span>My plan (0)</span></button> <button id="ask" class="primary" aria-haspopup="dialog" aria-controls="bot"><span>Ask AI</span></button></div></header>
+<nav id="primary-links" aria-label="Main">
+ <a href="#home"><span>Discover</span></a>
+ <a href="#projects"><span>Projects</span></a>
+ <a href="#builders"><span>Builders</span></a>
+ <a href="#mission" title="Agent network and observability"><span>Network</span></a>
+ <a href="#messages"><span>Messages</span></a>
+ <button class="rail-all" id="more-trigger" type="button" aria-expanded="false" aria-controls="more-views" popovertarget="more-views">More</button>
+</nav>
+<div class="tools"><a id="my-agent" href="#agent" aria-label="My agent" title="My agent"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="6.8" width="18" height="14.2" rx="5"/><path d="M12 6.8V3M10 3h4M8.5 12.5v2.8M15.5 12.5v2.8M1 13v2M23 13v2"/></svg><span>My agent</span></a><a id="my-profile" href="#profile" aria-label="My profile" title="My profile"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4.5 20v-1a5 5 0 0 1 5-5h5a5 5 0 0 1 5 5v1"/></svg><span>My profile</span></a><button id="work-menu" aria-label="Workspace shortcuts" aria-haspopup="dialog" aria-keyshortcuts="Control+. Meta+." title="Workspace shortcuts (Ctrl + .)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M9 9H6a3 3 0 1 1 3-3v12a3 3 0 1 1-3-3h12a3 3 0 1 1-3 3V6a3 3 0 1 1 3 3Z"/></svg><span>Shortcuts</span></button><button id="show"><span>My plan (0)</span></button> <button id="ask" class="primary" aria-haspopup="dialog" aria-controls="bot"><span>Ask AI</span></button></div></header>
+<div id="more-views" role="navigation" aria-label="More destinations" popover="auto">
+ <div class="view-group">
+  <h2>Explore</h2>
+  <div id="more-places">
+   <a href="#discover">Map</a><a href="#opportunities">Jobs &amp; events</a>
+   <a href="#startups">Companies</a><a href="#referrals">Referrals</a>
+  </div>
+ </div>
+ <div class="view-group">
+  <h2>Tools</h2>
+  <div>
+   <a href="#workspace">Workspace</a><a href="#studio">Agent studio</a>
+   <a href="#playground">Playground</a><a href="#knowledge">Knowledge</a>
+   <a href="/assets/start.html" class="guide-link">Field guide</a>
+  </div>
+ </div>
+ <div class="view-actions">
+  <button data-launch="lab-search">Search</button><button data-launch="lab-feed">Recent activity</button>
+  <button data-launch="work-menu">Shortcuts</button><button data-launch="lab-theme">Dark theme</button>
+ </div>
+</div>
 <dialog id="work-actions" aria-labelledby="work-title">
 <form method="dialog"><h2 id="work-title">Workspace shortcuts</h2><button aria-label="Close shortcuts">Close</button></form>
 <a href="/assets/start.html">Read the field guide <span>Getting started ↗</span></a>
@@ -12,32 +51,166 @@
 <button type="button" id="route-assist">Ask about this page</button>
 <div id="route-jumps"></div>
 </dialog>
-<div id="rail-tip" aria-hidden="true" hidden></div>
 <main><div class="lab-ribbon">
-<button id="lab-switch" aria-haspopup="dialog">Build4Real <span aria-hidden="true">⌄</span></button><span aria-hidden="true">/</span><span id="lab-crumb"></span>
-<button id="lab-search" aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k"><span>Search or jump to…</span><kbd>Ctrl K</kbd></button>
+<span id="lab-crumb"></span>
+<button id="lab-search" aria-haspopup="dialog" aria-label="Search Build4Real" title="Search Build4Real" aria-keyshortcuts="Control+k Meta+k"></button>
 <button id="lab-feed" title="Recent activity" aria-label="Recent activity" aria-haspopup="dialog"></button>
-<button id="lab-theme" aria-label="Switch theme" title="Switch theme"></button></div>
-<dialog id="lab-palette" aria-label="Search Build4Real"><form method="dialog"><strong>Search Build4Real</strong><button>Close</button></form><input type="search" aria-label="Find a view, company or role" placeholder="Find a view, company or role"><div class="lab-results"></div></dialog>
-<div class="topline"><div><h1 id="page-name" tabindex="-1">Discover</h1><p id="page-description">Explore teams, open roles and events around the world.</p></div>
+<button id="lab-theme" aria-label="Switch theme" title="Switch theme">
+ <svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <path d="M20.9 13.1A9 9 0 0 1 10.9 3a9 9 0 1 0 10 10.1Z"/>
+  <g><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g>
+ </svg>
+</button></div>
+<dialog id="lab-palette" aria-labelledby="palette-title"><form method="dialog"><strong id="palette-title">Search Build4Real</strong><button>Close</button></form><input type="search" maxlength="240" aria-label="Find a view, company or role" placeholder="Find a view, company or role"><div class="lab-results"></div></dialog>
+<div id="home">
+ <section class="horizon" aria-labelledby="home-title">
+  <div class="horizon-inner">
+   <div class="horizon-copy">
+    <h1 id="home-title" tabindex="-1">Find work.<br>Meet your team.</h1>
+    <div id="city-focus" hidden></div>
+    <p id="home-caption">Your agent finds openings, connects you with referrers and helps you take on a first task with a team.</p>
+    <form id="explore-form" role="search" aria-label="Explore opportunities">
+     <svg width="23" height="23" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" aria-hidden="true"><circle cx="10.8" cy="10.8" r="7.4"/><path d="m16.2 16.2 5.1 5.1"/></svg>
+     <input id="explore-query" type="search" role="combobox" aria-autocomplete="list" aria-controls="explore-suggestions" aria-expanded="false" aria-keyshortcuts="/" autocomplete="off" maxlength="240" aria-label="Search jobs, companies, events and projects" placeholder="Search jobs, projects or teams" enterkeyhint="search">
+     <kbd aria-hidden="true">/</kbd>
+     <button type="submit">Search <svg width="19" height="19" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+    </form>
+   </div>
+   <a class="match-visual" href="#agent" aria-label="Open agent room">
+    <img src="assets/agent-floor.webp" width="1632" height="1183" fetchpriority="high" alt="Your agent, a job scout, a referrer and a project lead at four connected desks">
+    <span>Open agent room <b aria-hidden="true">↗</b></span>
+   </a>
+   <div class="map-actions">
+    <button id="run-match" type="button" aria-haspopup="dialog" aria-controls="match-dialog">Match my skills</button>
+    <button id="open-globe" type="button" disabled aria-haspopup="dialog" aria-controls="hub-picker">3D globe</button>
+    <a class="open-atlas" href="#discover">Explore map</a>
+   </div>
+  </div>
+ </section>
+ <div id="explore-suggestions" role="listbox" aria-label="Search suggestions" hidden></div>
+ <div class="explore-body">
+  <section id="explore-results" aria-labelledby="result-heading">
+   <div class="result-context"><h2 id="result-heading" tabindex="-1">Opportunities</h2><button id="explore-reset">Clear search</button></div>
+   <div class="result-toolbar">
+    <div id="explore-tabs" role="group" aria-label="Result categories">
+     <button data-kind="jobs" aria-pressed="true">Jobs <span></span></button>
+     <button data-kind="companies" aria-pressed="false">Companies <span></span></button>
+     <button data-kind="events" aria-pressed="false">Events <span></span></button>
+     <button data-kind="projects" aria-pressed="false">Projects <span></span></button>
+    </div>
+    <div class="result-controls">
+     <button id="explore-filter" aria-haspopup="dialog">Filters</button>
+     <select id="explore-sort" aria-label="Sort results"><option value="relevance">Best match</option><option value="recent">Recently checked</option><option value="name">Name A–Z</option></select>
+     <div class="listing-layout" role="group" aria-label="Results layout">
+      <button type="button" data-layout="grid" aria-controls="explore-grid" aria-label="Grid view" title="Grid view" aria-pressed="true"></button>
+      <button type="button" data-layout="list" aria-controls="explore-grid" aria-label="List view" title="List view" aria-pressed="false"></button>
+     </div>
+    </div>
+   </div>
+   <div id="explore-criteria"></div>
+   <div id="explore-status" role="status"></div>
+   <div id="explore-grid" aria-busy="true"></div>
+   <button id="explore-more" hidden>Show more</button>
+  </section>
+  <section id="city-gallery" aria-labelledby="gallery-title">
+   <div class="gallery-heading">
+    <h2 id="gallery-title">Explore by city</h2>
+    <button id="all-hubs" aria-haspopup="dialog" disabled>All cities</button>
+    <div class="gallery-scroll"><button id="hub-prev" aria-label="Previous cities" disabled></button><button id="hub-next" aria-label="Next cities"></button></div>
+   </div>
+   <div class="city-sky">   <div class="earth-view">
+    <svg class="earth-links" viewBox="0 0 1080 580" aria-hidden="true" fill="none">
+     <defs>
+      <linearGradient id="orbit-light" x2="0" y2="1">
+       <stop stop-color="#e0fff9"/><stop offset=".4" stop-color="#6effea"/><stop offset="1" stop-color="#76bfff"/>
+      </linearGradient>
+      <radialGradient id="beacon"><stop stop-color="white"/><stop offset=".16" stop-color="#9bffea"/><stop offset="1" stop-color="#10efcb" stop-opacity="0"/></radialGradient>
+     </defs>
+     <g id="earth-paths"></g>
+     <g id="earth-lights"></g>
+    </svg>
+    <div id="earth-places"></div>
+   </div>
+   </div>
+   <div id="hub-strip" aria-label="Featured cities"></div>
+  </section>
+  <footer class="explore-footer"><span id="explore-source"></span><a href="assets/cities/credits.txt" target="_blank" rel="noreferrer">Photo credits</a></footer>
+ </div>
+ <dialog id="match-dialog" aria-labelledby="match-title">
+  <form method="dialog" class="match-heading"><h2 id="match-title">Find a team by skill</h2><button class="explore-close" aria-label="Close matching"></button></form>
+  <p>Choose a skill to see which projects and builders match. This check runs in your browser and sends no messages.</p>
+  <form id="match-check"><label for="match-skill">Skill</label><input type="text" id="match-skill" required maxlength="80" value="Python" autocomplete="off"><button type="submit">Run match</button></form>
+  <div id="match-trace" aria-live="polite"></div>
+  <footer><a href="#mission">Agent activity</a><a href="#builders">Browse builders</a><a href="#projects">All projects</a></footer>
+ </dialog>
+ <dialog id="hub-picker" aria-labelledby="hub-picker-title">
+  <form method="dialog"><h2 id="hub-picker-title">Explore cities</h2>
+   <button id="show-globe" type="button" aria-pressed="false" aria-controls="city-globe">3D globe</button>
+   <button class="explore-close" aria-label="Close cities"></button>
+  </form>
+  <div class="hub-layout">
+   <div class="hub-directory">
+    <input id="hub-query" type="search" autocomplete="off" placeholder="Find a city" aria-label="Find a city" aria-controls="hub-choices" autofocus>
+    <div id="hub-choices"></div>
+   </div>
+   <section id="city-globe" aria-label="City globe" hidden>
+    <div id="globe-stage">
+     <div class="globe-zoom">
+      <button id="globe-in" aria-label="Zoom in" title="Zoom in">+</button>
+      <button id="globe-out" aria-label="Zoom out" title="Zoom out" disabled>−</button>
+     </div>
+    </div>
+    <p id="globe-help">Drag to rotate · Choose a dot to preview a city</p>
+    <div class="globe-controls">
+     <button id="globe-prev" aria-label="Previous city" title="Previous city"></button>
+     <button id="globe-go"><span></span><small></small></button>
+     <button id="globe-next" aria-label="Next city" title="Next city"></button>
+    </div>
+   </section>
+  </div>
+  <p id="globe-note" role="status"></p>
+ </dialog>
+ <dialog id="explore-filters" aria-labelledby="explore-filter-title">
+  <form method="dialog"><h2 id="explore-filter-title">Filter results</h2><button class="explore-close" aria-label="Close filters"></button></form>
+  <form id="explore-options">
+   <label>Location<select name="city"><option value="">All cities</option></select></label>
+   <label>Work or event format<select name="mode"><option value="">Any format</option><option>Remote</option><option>Hybrid</option><option>On-site</option><option>Online</option><option>In person</option></select></label>
+   <div><button type="reset">Reset filters</button><button class="primary">Apply filters</button></div>
+  </form>
+ </dialog>
+ <dialog id="listing-drawer" aria-labelledby="listing-title"></dialog>
+ <aside id="role-tray" aria-label="Jobs selected for comparison" hidden>
+  <div id="role-tray-items"></div>
+  <span id="role-tray-status" role="status"></span>
+  <button id="compare-jobs" aria-haspopup="dialog">Compare jobs</button>
+  <button id="clear-tray" class="explore-close" aria-label="Clear comparison" title="Clear comparison"></button>
+ </aside>
+ <dialog id="role-compare" aria-labelledby="compare-jobs-title">
+  <form method="dialog"><h2 id="compare-jobs-title">Compare jobs</h2><button class="explore-close" aria-label="Close comparison"></button></form>
+  <p id="shared-skills"></p><div id="role-comparison"></div>
+ </dialog>
+</div>
+<div class="topline"><div><h1 id="page-name" tabindex="-1">Discover</h1><p id="page-description">Explore teams, open roles and events around the world.</p>
+<div id="browse-meta"><span id="finder-count" role="status">Loading listings…</span><button id="browse-roles" aria-haspopup="dialog">View jobs</button><button id="finder-reset" hidden>Clear search</button></div></div>
 <div class="actions"><div id="location-control"><label><span class="sr">Country or territory</span><select id="country"><option value="">Worldwide</option></select></label></div><button id="filter-button" aria-expanded="false" aria-controls="filter-panel">Filters</button><button id="brief-open" class="primary">Build shortlist</button></div></div>
 <section id="filter-panel" hidden><div class="filter-flex"><div class="filters"><label>Skill<select id="skill"><option>Any skill</option><option>Python</option><option>React</option><option>Rust</option></select></label>
 <label>Time available<select id="time"><option value="60">1 hour</option><option value="90">90 minutes</option><option selected value="120">2 hours</option><option value="180">3 hours</option><option value="10080">Any duration</option></select></label></div><fieldset id="layers"><legend>Show on map</legend><label><input id="layer-company" type="checkbox" checked>Companies</label><label><input id="layer-roles" type="checkbox">Matching roles</label><label><input id="layer-event" type="checkbox" checked>Events</label><label><input id="layer-project" type="checkbox" checked>Projects</label><label><input id="layer-places" type="checkbox" checked>Place names</label><label><input id="layer-demo" type="checkbox">Samples</label></fieldset>
 </div><div id="geography"><label id="online-label"><input type="checkbox" id="include-online" checked> Include online opportunities</label><span id="country-info" role="status"></span><a href="https://www.geonames.org/" target="_blank" rel="noreferrer">GeoNames</a><a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a></div>
-</section><div id="discover">
+<div class="filter-actions"><button id="filter-reset" type="button">Reset filters</button><button id="filter-done" type="button" class="primary">Done</button></div>
+</section><div id="discover" hidden>
 <div id="map-work">
 <div id="browse-tools">
+<input type="search" id="finder" placeholder="Company, role, skill or area" aria-label="Search companies, roles, skills and areas" aria-controls="company-grid scout-picks" maxlength="100" autocomplete="off" enterkeyhint="search">
 <select id="browse-kind" aria-label="Explore by listing type"><option value="">All listings</option><option value="events">All events</option><option value="Hackathon">Hackathons</option><option value="Competition">Competitions</option><option value="projects">Projects</option></select>
-<input type="search" id="finder" placeholder="Company, role, skill or area" aria-label="Search companies, roles, skills and areas" maxlength="100">
 <button id="hiring-now" aria-pressed="false">Hiring only</button>
-<div class="view-switch"><button id="pins-view" aria-label="Map" title="Map" aria-pressed="true"><span>Map</span></button><button id="cards-view" aria-label="Grid" title="Grid" aria-pressed="false"><span>Grid</span></button></div>
+<button id="career-pages" aria-pressed="false" aria-label="Career links" title="Show employers with a career page or job board"><span>Career links</span></button>
+<div class="view-switch" role="group" aria-label="Results view"><button id="pins-view" aria-label="Map" title="Map" aria-pressed="true"><span>Map</span></button><button id="cards-view" aria-label="Grid" title="Grid" aria-pressed="false"><span>Grid</span></button></div>
 <button id="wide-view" aria-label="Expand" title="Expand" aria-pressed="false"><span>⛶ Expand</span></button>
 </div>
-<div id="browse-meta"><span id="finder-count" role="status"></span><button id="career-pages" aria-pressed="false" title="Show employers with a listed career page or job board">Career links</button><button id="browse-roles">View jobs</button><button id="finder-reset" hidden>Clear search</button></div>
 <div id="company-grid" hidden></div><div class="explorer">
 <aside id="scout-panel" aria-label="Map scout">
 <div class="scout-intro">
- <div class="scout-brand"><img src="assets/scout-iris.svg" width="44" height="44" alt="">
+ <div class="scout-brand"><img src="assets/scout-compass.svg" width="44" height="44" alt="">
  <div><h2>Map scout</h2><span id="scout-health" role="status">Local search</span></div>
  <button type="button" id="scout-refresh" title="Refresh matches" aria-label="Refresh matches"></button></div>
  <form id="scout-prompt"><input id="scout-request" type="text" placeholder="Try “Python jobs in Hyderabad”" aria-label="Ask Scout to build a local shortlist" required maxlength="200" autocomplete="off">
@@ -55,6 +228,7 @@
   <p id="scope-note" role="status"></p>
   <div id="pin-breakdown" hidden></div>
  </section>
+<div id="scout-picks" hidden></div>
 <section id="agent-shelf" aria-labelledby="discovery-heading">
  <div class="scout-band">
   <div class="scout-identity">
@@ -72,9 +246,8 @@
  </div>
  <p class="runtime-note" role="status" hidden></p>
 </section>
-<div id="scout-picks" hidden></div>
 <button id="city-insight" hidden></button>
-<div id="city-sort"><strong id="city-total">Cities</strong><select id="city-order" aria-label="Sort cities"><option value="roles">Top roles</option><option value="listings">Most listings</option><option value="name">City name</option></select></div>
+<div id="city-sort"><h3>Explore cities <span id="city-total"></span></h3><select id="city-order" aria-label="Sort cities"><option value="roles">Top roles</option><option value="listings">Most listings</option><option value="name">City name</option></select></div>
 <div id="suggested" aria-label="Cities with listings"></div>
 <button id="try-scout">Find roles with Astra</button>
 </div>
@@ -121,7 +294,9 @@
 </div>
 </div></section>
 </aside>
-<section class="geo" aria-label="Opportunity map"><div id="atlas"></div><div id="map-state">Loading map…</div><button id="area-scan" aria-pressed="false">Search this area</button><div id="map-controls"><button id="fit" title="Fit map" aria-label="Fit map"></button>
+<section class="geo" aria-label="Opportunity map"><div id="atlas"></div><div id="map-state">Loading map…</div>
+<div id="map-message" hidden></div>
+<button id="area-scan" aria-pressed="false">Search this area</button><div id="map-controls"><button id="fit" title="Fit map" aria-label="Fit map"></button>
 <button id="nearest" title="Places near map centre" aria-label="Places near map centre" aria-controls="point-panel" aria-expanded="false"></button>
 <button id="tilt" hidden aria-pressed="false" title="Tilt street map">3D</button></div>
 <dialog id="landmark-dialog" aria-labelledby="landmark-title"><form method="dialog"><button>Close</button></form>
@@ -132,6 +307,7 @@
 <small id="point-status" role="status"></small><div id="point-places"></div>
 </section><button id="landmark-scan" hidden>Find landmarks</button>
 <details class="street-option"><summary>Layers</summary><div class="street-panel">
+ <p>Numbers group nearby cities. Select a number to zoom in or a pin to explore one city.</p>
  <label><input type="checkbox" id="streets" aria-describedby="street-info"> Street detail</label>
  <small id="street-info" role="status">OpenFreeMap receives your IP and the map areas you view.</small>
 </div></details></section>
@@ -228,7 +404,7 @@
 <dialog id="permission"><h2>Connect Field Station?</h2><p>This tab will read the public task list and agent network at <b>http://127.0.0.1:8747</b>. Refreshing or saving a partner task checks that list again.</p><p>The project receives normal connection metadata. We don’t send it your filters, keys or chat. Connected sample tasks can appear in the optional AI assistant.</p><button id="deny">Keep local only</button> <button class="primary" id="allow">Connect for this tab</button></dialog>
 <div class="bar"><h2 id="count"></h2><span>Fictional projects · Remote</span></div>
 <p id="status" role="status"></p><div class="split"><div id="list"></div><article id="panel"></article></div>
-<footer><button id="reset">Reset demo</button><a href="#projects">Explore team projects ↗</a></footer></div>
+<footer><button id="reset">Reset demo</button><a href="assets/cities/credits.txt" target="_blank" rel="noreferrer">Map and photo credits</a><a href="#projects">Explore team projects ↗</a></footer></div>
 <dialog id="company-group" aria-labelledby="company-group-name">
  <div class="group-head"><h2 id="company-group-name"></h2><form method="dialog"><button>Close</button></form></div>
  <p id="company-group-note"></p>
@@ -254,7 +430,7 @@
 </dialog>
 <dialog id="referral-results" aria-labelledby="referral-heading"><form method="dialog"><button>Close</button></form><h2 id="referral-heading"></h2><div id="referral-body" aria-live="polite"></div></dialog>
 <dialog id="editor" ><form method="dialog"><button>Close</button></form><h2 id="form-title"></h2><form id="fields"></form><p role="alert" id="form-error"></p></dialog>
-<dialog id="plan"><form method="dialog"><button>Close</button></form><h2>My plan</h2><p>Saved in this tab only. No application has been sent.</p><div id="saved"></div></dialog>
+<dialog id="plan" aria-labelledby="plan-title"><form method="dialog"><button>Close</button></form><h2 id="plan-title">My plan</h2><p>Saved until you reload this tab. No application has been sent.</p><div id="saved"></div></dialog>
 <dialog id="bot" aria-labelledby="bot-title">
 <div class="bot-head"><span class="agent-face" aria-hidden="true"></span><h2 id="bot-title">Ask AI</h2><span id="ready" role="status">Loading assistant…</span><button id="ask-map">Map search</button><form method="dialog"><button>Close</button></form></div>
 <p>Chat messages and public results go to your selected model provider. Leave out personal details.</p>
@@ -325,5 +501,5 @@
  </section>
  <div class="guide-return"><div class="ask-delivery" role="status" id="ask-delivery"></div><button type="button" id="guide-resume">Guides</button></div>
 </template>
-</main><script src="assets/supercluster.js"></script><script src="assets/maplibre-gl.js"></script><script type="module" src="./workspace.js"></script><script type="module" src="./app.js"></script></body></html>
+</main><script src="assets/supercluster.js"></script><script type="module" src="./workspace.js"></script><script type="module" src="./app.js"></script></body></html>
 

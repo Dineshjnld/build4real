@@ -1,3 +1,4 @@
+// Modified by Build4Real to require consent for writes and show exact peer origins and service arguments.
 // runner.js — the AgentRunner intrinsic.
 // Changed by agentic-web. See README.md in this folder for what changed.
 //
@@ -67,7 +68,7 @@ export function remoteIsInChain(ref, baseOrigin, chain = []) {
 // a check that did not count would let two calls to one partner both ask.
 export function consumeRemoteBudget(composition, targetKey, now = Date.now()) {
   if (!composition) return null;
-  if (now >= composition.deadline) return "the composition deadline was reached";
+  if (timeIsUp(composition, now)) return "the composition deadline was reached";
   if (composition.remoteCalls >= composition.maxRemoteCalls) {
     return `the per-query limit of ${composition.maxRemoteCalls} third-party calls was reached`;
   }
@@ -89,12 +90,19 @@ export function releaseRemoteBudget(composition, targetKey) {
 
 export function consumeAgentBudget(composition, now = Date.now()) {
   if (!composition) return null;
-  if (now >= composition.deadline) return "the 90-second query deadline was reached";
+  if (timeIsUp(composition, now)) return "the 90-second query deadline was reached";
   if (composition.agentCalls >= composition.maxAgentCalls) {
     return `the per-query limit of ${composition.maxAgentCalls} agent invocations was reached`;
   }
   composition.agentCalls += 1;
   return null;
+}
+
+// Whether a message's 90 seconds are up for a call that would start now. The message's
+// clock answers when it has one, so a call that starts while the visitor has a dialog
+// open is not skipped as late, as a model call running then is not stopped.
+function timeIsUp(composition, now) {
+  return composition.clock ? composition.clock.isUp(now) : now >= composition.deadline;
 }
 
 // What the visitor reads when a message's 90 seconds run out before its agents finish.
@@ -111,29 +119,43 @@ export class DeadlineClock {
     this.controller = new AbortController();
     this.signal = this.controller.signal;
     this.timer = null;
+    this.pausedAt = null;
     this.ended = false;
     this.resume();
   }
 
   // Run the clock to the deadline, or abort the signal if the deadline has passed.
   resume() {
-    this.pause();
+    this.stopTimer();
+    this.pausedAt = null;
     if (this.ended || this.signal.aborted) return;
     const left = this.composition.deadline - Date.now();
     if (left > 0) this.timer = setTimeout(() => this.resume(), left);
     else this.controller.abort(new DOMException(OUT_OF_TIME, "TimeoutError"));
   }
 
-  // Stop the clock, as while the visitor has a dialog open.
+  // Stop the clock, as while the visitor has a dialog open. Its time stands where it
+  // stopped until it resumes.
   pause() {
-    clearTimeout(this.timer);
-    this.timer = null;
+    this.stopTimer();
+    if (this.pausedAt === null) this.pausedAt = Date.now();
+  }
+
+  // Whether the message's 90 seconds are up at `now` by this clock: at once when it has
+  // stopped the message's calls, and by the time it stopped at while it is paused.
+  isUp(now = Date.now()) {
+    return this.signal.aborted || (this.pausedAt ?? now) >= this.composition.deadline;
   }
 
   // The message is done. Stop for good, so no timer outlives it.
   end() {
     this.ended = true;
-    this.pause();
+    this.stopTimer();
+  }
+
+  stopTimer() {
+    clearTimeout(this.timer);
+    this.timer = null;
   }
 }
 
@@ -244,8 +266,8 @@ export function websiteToolRefusal(ctx, action) {
     return "";
   }
   if (action.availability !== "local-only") return "not a local-only action";
-  if (action.effect === "irreversible" && typeof ctx.confirmWebsiteActions !== "function") {
-    return "irreversible, and the page has no confirmation dialog";
+  if (action.effect !== "read" && typeof ctx.confirmWebsiteActions !== "function") {
+    return "requires a decision, and the page has no confirmation dialog";
   }
   return "";
 }
@@ -268,11 +290,11 @@ export async function buildToolTable(ctx, spec, chain, parentSpan) {
       const requiresApproval = requiresThirdPartyApproval(ref, ctx.baseOrigin);
       if (requiresApproval) {
         const decision = await ctx.requestConsent?.({
-          kind: "mcp", phase: "discover", peerLabel: "Destination service", peerOrigin: host,
+          kind: "mcp", phase: "discover", peerLabel: "Destination service", peerOrigin: new URL(typeof ref==="string"?ref:ref.url,ctx.baseOrigin).origin,
           requestText: "(discover available tools)",
           est: { totalTokens: 0, costText: ctx.mock ? "$0.00 (mock)" : "metadata only" },
         });
-        if (decision === "decline") {
+        if (decision !== "allow") {
           ctx.trace.note("consent", { parent: parentSpan, origin: ctx.displayOrigin, peerOrigin: host, phase: "discover", decision: "declined" });
           continue;
         }
@@ -548,7 +570,7 @@ export async function dispatchToolCall(ctx, entry, args, parentSpan, chain) {
     // The private keys the action reads go with the call, outside the model's arguments.
     plan[0].slyData = pickSlyData(ctx.slyData, registered.slyData.reads);
     // A partner's write is confirmed in the partner's own window, not on this page.
-    const confirm = registered.effect === "irreversible" && ctx.isTop
+    const confirm = registered.effect !== "read" && ctx.isTop
       ? ctx.confirmWebsiteActions : async () => true;
     const receipts = await ctx.actions.execute(plan, confirm, crypto.randomUUID());
     const receipt = receipts?.[0];
@@ -601,11 +623,11 @@ export async function dispatchToolCall(ctx, entry, args, parentSpan, chain) {
       const host = hostOfUrl(entry.client.url);
       const requestText = argsToText(args);
       const decision = await ctx.requestConsent?.({
-        kind: "mcp", phase: "call", peerLabel: "Destination service", peerOrigin: host,
-        requestText,
+        kind: "mcp", phase: "call", peerLabel: "Destination service", peerOrigin: new URL(entry.client.url,ctx.baseOrigin).origin,
+        requestText: entry.mcpName+" "+JSON.stringify(args),
         est: { totalTokens: Math.round((requestText.length + 80) / 4), costText: ctx.mock ? "$0.00 (mock)" : null },
       });
-      if (decision === "decline") {
+      if (decision !== "allow") {
         ctx.trace.note("consent", { parent: parentSpan, origin: ctx.displayOrigin, peerOrigin: host, phase: "call", decision: "declined" });
         return `The user declined to send this request to ${host}. Continue without it.`;
       }
@@ -644,13 +666,13 @@ export async function dispatchToolCall(ctx, entry, args, parentSpan, chain) {
       let decision;
       try {
         decision = await ctx.requestConsent?.({
-          kind: "network", peerLabel: entry.label || host, peerOrigin: host, requestText, est,
+          kind: "network", peerLabel: entry.label || host, peerOrigin: new URL(entry.url,ctx.baseOrigin).origin, requestText, est,
         });
       } catch (err) {
         releaseRemoteBudget(ctx.composition, budgetKey);
         throw err;
       }
-      if (decision === "decline") {
+      if (decision !== "allow") {
         releaseRemoteBudget(ctx.composition, budgetKey);
         ctx.trace.note("consent", { parent: parentSpan, origin: ctx.displayOrigin, peerOrigin: host, decision: "declined" });
         return `The user declined to contact ${host}. Proceed without it and note that to the user.`;

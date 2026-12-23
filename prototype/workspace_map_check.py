@@ -14,15 +14,15 @@ with sync_playwright() as pw:
         p.goto(HOME+'/#workspace')
         expect(p.locator('#atlas canvas')).to_have_count(0)
         button(p,'Map jobs and referrals').click()
-        expect(p.locator('#map-state')).to_contain_text('Project hubs' if not fallback else 'Map unavailable',timeout=20000)
+        # The workspace has its own map and fallback. The global map may still be hidden.
         d=p.locator('#desk-map')
         expect(d).to_be_visible()
         expect(p.locator('#desk-map-mode')).to_have_value('roles')
         if not fallback:
-            expect(p.locator('#desk-atlas')).to_have_attribute('data-ready','true')
+            expect(p.locator('#desk-atlas')).to_have_attribute('data-ready','true',timeout=20000)
             expect(p.locator('.match-pin').first).to_be_visible()
         else:
-            expect(p.locator('#desk-map-note')).to_contain_text('Map unavailable')
+            expect(p.locator('#desk-map-note')).to_contain_text('Map unavailable',timeout=20000)
         p.locator('#desk-map-country').select_option('IN')
         expect(p.locator('#desk-map-list')).not_to_contain_text('London')
         p.locator('#desk-map-city').select_option('Kakinada')

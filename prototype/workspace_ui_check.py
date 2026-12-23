@@ -23,7 +23,8 @@ with sync_playwright() as pw:
         page.reload()
         expect(page.locator('#inbox-sync')).to_have_text('Live inbox')
         button(page,'My job picks').click()
-        expect(page.locator('.refpanel')).to_contain_text('indexed roles for Python')
+        expect(page.locator('.refpanel')).to_contain_text('Based on Python.')
+        expect(page.locator('.refpanel .role-row').first).to_be_visible()
         for w in [1460,1180,1024,920,760,600,390,340]:
             page.set_viewport_size(dict(width=w,height=950))
             expect(button(page,'Edit preferences')).to_have_count(1)

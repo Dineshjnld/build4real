@@ -40,7 +40,11 @@ def run(browser,engine):
                 heights=p.locator('.topline .section-heading button').evaluate_all('buttons=>buttons.map(b=>b.offsetHeight)')
                 assert max(heights)<=46 and min(heights)>=38 and max(heights)-min(heights)<=4,(w,heights)
                 if w==1366:
-                    assert abs(trigger.bounding_box()['y']-p.locator('#account-control').bounding_box()['y'])<30
+                    # Account actions live in the site header, view actions in the workspace toolbar.
+                    account=p.locator('#account-control').bounding_box()
+                    assert abs(trigger.bounding_box()['y']-p.locator('#reload').bounding_box()['y'])<4
+                    assert abs(account['y']-p.locator('#show').bounding_box()['y'])<4
+                    assert account['y']+account['height']<=trigger.bounding_box()['y']
                 if w in (320,390,1366):p.screenshot(path=OUT/f'workspace-member-{w}.png')
         trigger.click()
         expect(panel.locator('input:checked')).to_be_focused()

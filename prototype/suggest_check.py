@@ -1,3 +1,4 @@
+from map_ui import open_map
 from playwright.sync_api import sync_playwright,expect
 from world import lookup_world
 from time import perf_counter
@@ -14,8 +15,10 @@ with sync_playwright() as pw:
   calls=[];errors=[]
   p.on('pageerror',lambda e:errors.append(str(e)))
   p.on('request',lambda r:calls.append(r.url) if r.url.startswith('https:') or r.url.endswith(('/openai','/gemini','/scout')) else None)
-  p.goto('http://127.0.0.1:8746/')
-  expect(p.locator('#map-state')).to_contain_text('Project hubs',timeout=30000)
+  p.add_init_script("localStorage.setItem('b4r-streets','off')")
+  open_map(p)
+  p.locator('#country').select_option('')
+  p.locator('#scout-location').click()
   q=p.locator('#city-query')
   q.fill('Melbourne')
   expect(p.locator('#world-results')).to_contain_text('Australia',timeout=10000)
@@ -33,6 +36,7 @@ with sync_playwright() as pw:
   expect(p.locator('#companies')).to_contain_text('SandSpace')
   q.fill('Melbourne')
   p.locator('#country').select_option('AU')
+  p.locator('#scout-location').click()
   expect(q).to_have_value('')
   q.fill('Melbourne')
   expect(p.locator('#world-results')).to_contain_text('Australia')

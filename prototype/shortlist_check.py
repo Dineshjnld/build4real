@@ -1,3 +1,4 @@
+from map_ui import open_map
 from playwright.sync_api import sync_playwright,expect
 import sys
 with sync_playwright() as pw:
@@ -7,8 +8,7 @@ with sync_playwright() as pw:
   errors=[];calls=[]
   p.on('pageerror',lambda e:errors.append(str(e)))
   p.on('request',lambda r:calls.append(r.post_data) if r.url.endswith('/shortlist') else None)
-  p.goto('http://127.0.0.1:8746/')
-  expect(p.locator('#map-state')).to_contain_text('Project hubs',timeout=20000)
+  open_map(p)
   p.locator('#suggested button').filter(has_text='Vijayawada').click()
   expect(p.locator('#city-reply')).to_contain_text('Vijayawada')
   p.locator('#brief-open').click()

@@ -1,3 +1,4 @@
+// Modified by Build4Real to clone proposed actions and give each review its own request identifier.
 // Site-owned executable capabilities. Agent output is data, never executable code.
 // Changed by agentic-web. See README.md in this folder for what changed.
 export const plain = (v) => !!v && typeof v === "object" && !Array.isArray(v);
@@ -161,7 +162,8 @@ export class ActionRegistry {
   }
   async execute(plan, confirm, invocationId) {
     // Confirm the immutable complete payload before any action begins.
-    if (!await confirm(plan.map(({ entry, args }) => ({ action: entry.name, description: entry.description, origin: new URL(entry.base).origin, effect: entry.effect, arguments: cloneData(args) })))) return null;
+    plan = plan.map(({entry,args,slyData})=>({entry:{...entry},args:cloneData(args),slyData:cloneData(slyData||{})}));
+    if (!await confirm(plan.map(({ entry, args },i) => ({ action: entry.name, ref: entry.ref, requestId: invocationId+":"+i, description: entry.description, origin: new URL(entry.base).origin, effect: entry.effect, arguments: cloneData(args) })))) return null;
     const receipts = [];
     for (let i = 0; i < plan.length; i++) {
       const { entry, args } = plan[i];

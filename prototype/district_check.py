@@ -1,3 +1,4 @@
+from map_ui import open_map
 from playwright.sync_api import sync_playwright,expect
 with sync_playwright() as pw:
  b=pw.chromium.launch(channel='chrome')
@@ -6,8 +7,7 @@ with sync_playwright() as pw:
   errors=[];external=[]
   p.on('pageerror',lambda e:errors.append(str(e)))
   p.on('request',lambda r:external.append(r.url) if r.url.startswith('https:') else None)
-  p.goto('http://127.0.0.1:8746/')
-  expect(p.locator('#map-state')).to_contain_text('Project hubs',timeout=25000)
+  open_map(p)
   p.locator('#suggested button').filter(has_text=city).click()
   assert not external
   if city=='Bengaluru':

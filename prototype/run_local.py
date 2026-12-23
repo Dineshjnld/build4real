@@ -1,5 +1,5 @@
 """Start local Rust services. No API key is passed to the browser."""
-import os,sys,subprocess,time
+import os,sys,subprocess,time,shutil
 from pathlib import Path
 from devdb import ensure
 from referral_catalog import update
@@ -10,6 +10,7 @@ check_at=time.monotonic()+30
 exe='.exe' if os.name=='nt' else ''
 services=[]
 agent=None
+search=None
 try:
  python=Path(os.environ.get("LOCALAPPDATA",Path.home()))/'Build4Real'/'agents-env'/'Scripts'/'python.exe'
  if not python.exists():python=Path(sys.executable)
@@ -24,6 +25,9 @@ try:
   env={k:v for k,v in os.environ.items() if k.upper() in {'LOCALAPPDATA','SYSTEMROOT','USERPROFILE','TEMP','TMP','PATH','WINDIR'}}
   if crate=='server':env['B4R_DB']=db
   services.append(subprocess.Popen([str(binary)],env=env))
+ # The browser worker also supports installations without Node.
+ node=shutil.which('node')
+ if node:search=subprocess.Popen([node,'search-server.mjs','--managed'],stdin=subprocess.PIPE,env=clean)
  retries=0
  while all(p.poll() is None for p in services):
   if time.monotonic()>=check_at:
@@ -41,6 +45,12 @@ try:
  raise SystemExit('A service stopped unexpectedly')
 except KeyboardInterrupt:pass
 finally:
+ if search is not None:
+  search.stdin.close()
+  try:search.wait(timeout=4)
+  except subprocess.TimeoutExpired:
+   search.terminate()
+   search.wait()
  if agent is not None:
   agent.stdin.close()
   try:agent.wait(timeout=8)

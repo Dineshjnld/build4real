@@ -7,9 +7,11 @@ with sync_playwright() as pw:
         errors=[]
         p.on('pageerror',lambda error:errors.append(str(error)))
         if width==375:p.route('http://127.0.0.1:8748/plan',lambda route:route.abort())
-        p.goto('http://127.0.0.1:8746/')
+        p.goto('http://127.0.0.1:8746/#discover')
+        p.locator('#country').select_option('')
         q=p.locator('#city-query')
         def ask(text):
+            if not q.is_visible():p.locator('#scout-location').click()
             q.fill(text)
             q.press('Enter')
         ask('Python projects in Tokyo')

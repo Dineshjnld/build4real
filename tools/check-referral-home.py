@@ -27,8 +27,31 @@ with sync_playwright() as pw:
         post(a,'agent_memory',skill='Python',project='Demo weather viewer',interest='Software',years=2,testing='I replayed weather data.',debugging='Do not disclose this.')
         post(b,'offer_referral',job='SandSpace Technologies · Software Trainee · Vijayawada',skill='Python',years=2,topic='testing')
         for p in people:p.goto(base+'/#referrals')
-        click(a,'Run my agent')
+        # The local refresh service can spend 35 seconds querying third-party
+        # boards. Exercise its cached reply without modifying the job snapshot.
+        refreshes=[]
+        def cached_boards(route):
+            refreshes.append((route.request.method,route.request.post_data))
+            route.fulfill(json={'cached':True},headers={'Access-Control-Allow-Origin':base})
+        a.route('http://127.0.0.1:*/jobs',cached_boards)
+        expect(a.get_by_role('button',name='Run my agent')).to_be_visible()
+        # Pause the real snapshot read while the user changes tabs. The scan
+        # must survive the re-render and must not switch the user's tab back.
+        pending=[]
+        a.route('**/assets/jobs.json',lambda route:pending.append(route),times=1)
+        with a.expect_request('**/assets/jobs.json'):
+            click(a,'Run my agent')
+        open_tab(a,'Requests')
+        expect(a.get_by_role('button',name='Run my agent')).to_be_disabled()
+        expect(a.locator('.rh-status')).to_contain_text('Refresh openings')
+        pending[0].continue_()
         expect(a.locator('.rh-status')).to_contain_text('Checked at')
+        if refreshes or base.endswith(':8746'):
+            assert refreshes==[('POST','refresh')],refreshes
+            expect(a.locator('.rh-status')).to_contain_text('Recent board snapshot')
+        expect(a.locator('.rh-stages [aria-pressed=true]')).to_contain_text('Requests')
+        expect(a.get_by_role('button',name='Run my agent')).to_be_enabled()
+        open_tab(a,'Matches')
         a.locator('.rh-trace summary').click()
         for step in ['Refresh openings','Read offers','Check eligibility']:
             expect(a.locator('.rh-trace')).to_contain_text(step)
@@ -42,6 +65,9 @@ with sync_playwright() as pw:
         submit(a)
         click(a,'Approve introduction')
         submit(a)
+        # The confirmation dialog closes before the refreshed request arrives.
+        expect(a.locator('.rh')).to_contain_text('Job seeker approved')
+        expect(a.locator('.rh')).to_contain_text('Referrer pending')
         open_tab(a,'Inbox')
         expect(a.locator('.rh')).to_contain_text('No unlocked')
         b.locator('#ask').click()

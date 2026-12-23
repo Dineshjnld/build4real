@@ -1,4 +1,10 @@
 const rad=Math.PI/180,earth=6371,limit=85.05112878
+export const cityAliases={bangalore:'Bengaluru',blr:'Bengaluru',hyd:'Hyderabad',vizag:'Visakhapatnam',gurgaon:'Gurugram',bombay:'Mumbai','new delhi':'Delhi',madras:'Chennai'}
+const codes={Amsterdam:'NL',Berlin:'DE','Buenos Aires':'AR',Cairo:'EG','Cape Town':'ZA',Dubai:'AE',Jakarta:'ID',Lagos:'NG',London:'GB',Manila:'PH','Mexico City':'MX','New York':'US',Paris:'FR','San Francisco':'US',Singapore:'SG',Sydney:'AU','São Paulo':'BR',Tokyo:'JP',Toronto:'CA'}
+export function nation(label){
+ if(!label||label==='Online'||label==='Unspecified')return ''
+ return codes[label]||label.match(/, ([A-Z]{2}) · \d+$/)?.[1]||'IN'
+}
 // Cut the world at the largest empty longitude gap, then fit the remaining arc.
 // Keep the familiar [-180,180] representation when there is a tie.
 export function shortestInterval(longitudes){

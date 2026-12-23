@@ -14,7 +14,7 @@ with sync_playwright() as p:
  page.on('response',lambda r: print('HTTP',r.status,r.url) if r.status>=400 else None)
  page.on('pageerror',lambda err: print(err))
  page.on('console',lambda msg: print(msg.text[:260]) if msg.type=='error' else None)
- page.goto('http://127.0.0.1:'+str(server.server_port))
+ page.goto('http://127.0.0.1:'+str(server.server_port)+'/#discover')
  print(page.evaluate("""async()=>{
  const {loadFit,jsFit,encode}=await import('./fit.js')
  const {match,tasks,enableBatch}=await import('./board.js')

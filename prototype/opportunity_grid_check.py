@@ -1,3 +1,4 @@
+from map_ui import open_map
 from playwright.sync_api import sync_playwright,expect
 with sync_playwright() as pw:
  b=pw.chromium.launch(channel='chrome')
@@ -7,9 +8,8 @@ with sync_playwright() as pw:
   p.on('pageerror',lambda e:errors.append(str(e)))
   rows=[dict(name='Test '+kind,category=kind,city=city,url='https://example.org/'+kind,organizer='Fixture',deadline='2099-12-30T16:00:00Z') for kind,city in [('Competition','Online'),('Hackathon','Kakinada')]]
   p.route('**/api/opportunities',lambda route:route.fulfill(json=rows))
-  p.goto('http://127.0.0.1:8746/')
+  open_map(p)
   q=p.locator
-  expect(q('#map-state')).to_contain_text('Project hubs',timeout=30000)
   q('#browse-kind').select_option('Hackathon')
   expect(q('#suggested')).to_contain_text('Kakinada')
   q('#cards-view').click()

@@ -1,3 +1,4 @@
+// Modified by Build4Real to require explicit private field names, including for nested agents.
 // kernel.js — the pure, framework-free orchestration logic.
 // Changed by agentic-web. See README.md in this folder for what changed.
 //
@@ -44,11 +45,11 @@ export function redactSlyData(slyData) {
 
 // Filter sly_data to the subset an `allow` block permits to cross a boundary. A rule
 // takes one of neuro-san's three forms: a list of field names, a dict that maps a field
-// to true, false or a new name, or a boolean. true lets every field through. Any other
+// to true, false or a new name. Blanket permission cannot name a field. Any other
 // rule, such as false or a plain string, lets none through.
 export function filterSlyData(slyData, allowedKeys) {
   if (!slyData) return {};
-  if (allowedKeys === true) return { ...slyData };
+  if (allowedKeys === true) return {};
   let rules;
   if (Array.isArray(allowedKeys)) {
     // As in neuro-san, each entry names one field, so "*" is a field called "*", not

@@ -1,7 +1,8 @@
 """Local map ranking, hover, keyboard and sample separation checks."""
 import re
+from map_ui import open_map
 from playwright.sync_api import sync_playwright, expect
-from layout_matrix_check import HOME,OUT
+from layout_matrix_check import OUT
 
 def check(browser):
     p=browser.new_page(viewport=dict(width=1366,height=768),reduced_motion='reduce')
@@ -9,11 +10,10 @@ def check(browser):
     errors,calls=[],[]
     p.on('pageerror',lambda e:errors.append(str(e)))
     p.on('request',lambda r:calls.append(r.url))
-    p.goto(HOME)
+    open_map(p)
     q=p.locator
     rows=q('#suggested .city-result')
     sort=q('#city-order')
-    expect(q('#map-state')).to_contain_text('Project hubs',timeout=30000)
     expect(q('#finder-count')).to_contain_text('7 samples')
     expect(sort).to_have_value('roles')
     hyderabad=rows.filter(has_text='Hyderabad')
@@ -24,7 +24,9 @@ def check(browser):
     def names():
         return rows.locator('.city-name').all_inner_texts()
     assert values()==sorted(values(),reverse=True)
-    cluster=q('.hub-cluster[title*="Hyderabad"]').first
+    # The zoom level and available feeds determine whether this city shares
+    # a marker. In either case its exact marker must highlight without moving.
+    cluster=q('#atlas :is(.hub-cluster,.hub-dot)[title*="Hyderabad"]').first
     expect(cluster).to_be_visible()
     before=cluster.bounding_box()
     hyderabad.hover()
@@ -49,9 +51,20 @@ def check(browser):
     hyderabad.focus()
     p.keyboard.press('Enter')
     expect(q('#map-state')).to_contain_text('Hyderabad')
+    # Newly indexed jobs precede samples. Follow the visible pagination
+    # until the first sample, checking that each page actually adds jobs.
+    cards=q('#roles article')
+    expect(cards.first).to_be_visible()
+    more=q('#roles').get_by_role('button',name='Show more roles')
+    samples=cards.filter(has_text='Sample role')
+    while not samples.count() and more.is_visible():
+        shown=cards.count()
+        more.click()
+        assert cards.count()>shown
+    expect(samples.first.locator('.job-source')).to_have_text('Sample · Unverified')
     expect(q('#roles')).to_contain_text('Sample role')
     expect(q('#roles')).not_to_contain_text('Checked Date unavailable')
-    q('#all-cities').click()
+    q('#scope-clear').click()
     for width in (320,360,375,390,430,600,760,768,991,1024,1366):
         p.set_viewport_size(dict(width=width,height=844))
         if width in (320,390,1366):
@@ -62,7 +75,7 @@ def check(browser):
             q('#browse-kind').select_option(kind)
             assert p.evaluate("""() => {
                 const panel=document.querySelector('#browse-tools')
-                const city=document.querySelector('#city-desk')
+                const city=document.querySelector('#scout-panel')
                 const rects=[...panel.querySelectorAll('input,button,select')].map(e=>e.getBoundingClientRect()).filter(r=>r.width)
                 const overlaps=rects.some((a,i)=>rects.slice(i+1).some(b=>
                     Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>1&&

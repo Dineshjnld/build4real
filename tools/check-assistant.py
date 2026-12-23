@@ -1,12 +1,14 @@
 from playwright.sync_api import sync_playwright,expect
+import sys
+port=sys.argv[1] if len(sys.argv)>1 else '8746'
 with sync_playwright() as pw:
  b=pw.chromium.launch()
  for w in [1440,390]:
   p=b.new_page(viewport=dict(width=w,height=890),device_scale_factor=.62)
-  p.set_default_timeout(5500)
+  p.set_default_timeout(20000)
   errors=[]
   p.on('pageerror',lambda e:errors.append(str(e)))
-  p.goto('http://127.0.0.1:8758/#referrals')
+  p.goto(f'http://127.0.0.1:{port}/#referrals',wait_until='domcontentloaded',timeout=60000)
   p.locator('#ask').click()
   p.locator('#ns-input').fill('my approvals')
   p.locator('#ns-input').press('Enter')

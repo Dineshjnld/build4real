@@ -140,10 +140,17 @@ def check(browser,engine):
         button(tasks,'Edit job matches').click()
         expect(button(editor,'Save schedule')).to_be_disabled()
         fields.locator('[name=confirm]').check()
-        editor.locator('.scope-more select').select_option('Hyderabad')
+        # Unlike the map, the scheduling control only lists currently indexed cities.
+        # Exercise the consent reset with a third eligible city, even as jobs expire.
+        extra_city=editor.locator('.scope-more select')
+        available=extra_city.locator('option').evaluate_all('options=>options.filter(o=>o.value&&!o.disabled).map(o=>o.value)')
+        assert available and not {'Kakinada','Nellore'}.intersection(available),available
+        added='Hyderabad' if 'Hyderabad' in available else available[0]
+        extra_city.select_option(added)
+        expect(editor.locator('.scope-chip')).to_have_count(3)
         expect(fields.locator('[name=confirm]')).not_to_be_checked()
         expect(editor).to_contain_text('clears its alerts and history')
-        button(editor,'Remove Hyderabad from schedule').click()
+        button(editor,'Remove '+added+' from schedule').click()
         expect(button(editor,'Save schedule')).to_be_disabled()
         size(390,844)
         inspect(editor)

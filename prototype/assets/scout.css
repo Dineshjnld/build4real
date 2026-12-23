@@ -2,6 +2,8 @@
 @import url("./quick-find.css");
 @import url("./opening-view.css");
 @import url("./city-comparison.css");
+@import url("./companion.css");
+@import url("./shell.css");
 @import url("./navigator.css");
 .role-row .role-fit{grid-column:2/-1;min-width:0;margin-top:5px;font-size:13px;line-height:1.55}
 .role-fit summary{width:fit-content;cursor:pointer;padding:6px 0;font-weight:600}
@@ -766,8 +768,8 @@ body[data-screen=workspace] .refdesk:not(:has(.focus-mode)) .market-rail{display
 }
 body[data-screen]:not(.night-workspace)>header nav a[aria-current]:before{color:#2455c3}
 body[data-screen]:not(.night-workspace)>header :is(nav a,.brand){color:#18202b}
-body[data-screen]:not(.night-workspace) .topline button.primary,body[data-screen]:not(.night-workspace) #content .scout-top button.scout-run,body[data-screen] #agent-shelf #brief-open{background:#2455c3;color:white;box-shadow:none;border-color:#2455c3}
-body[data-screen]:not(.night-workspace) #content .scout-top button.scout-run:hover,body[data-screen] #agent-shelf #brief-open:hover{background:#193e98}
+body[data-screen]:not(.night-workspace) .topline button.primary,body[data-screen]:not(.night-workspace) #content .scout-top button.scout-run,body[data-screen] #agent-shelf #brief-open{background:var(--action);color:white;box-shadow:none;border-color:var(--action)}
+body[data-screen]:not(.night-workspace) #content .scout-top button.scout-run:hover,body[data-screen] #agent-shelf #brief-open:hover{background:#005e53}
 body[data-screen=workspace]:not(.night-workspace) #content .desk-search button.desk-map-action,body[data-screen=workspace]:not(.night-workspace) .reftabs button[aria-pressed=true] span{background:#e9f0ff;color:#2455c3}
 body[data-screen=workspace]:not(.night-workspace) #content .refdesk .reftabs button[aria-pressed=true]{border-bottom-color:#2455c3}
 body[data-screen=workspace]:not(.night-workspace) #content .refdesk :is(.role-row>p,.role-row>small,.refrow>p:first-of-type,.agent-status>p,.market-rail>small,.role-facts span){color:#526071}

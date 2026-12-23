@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 56 56" fill="none">
+ <defs>
+  <linearGradient id="rim" x1="6" x2="48" y1="0" y2="56" gradientUnits="userSpaceOnUse">
+   <stop stop-color="#99eaff"/><stop offset=".43" stop-color="#5075ff"/><stop offset=".82" stop-color="#6253ef"/><stop offset="1" stop-color="#ac92ff"/>
+  </linearGradient>
+  <radialGradient id="dome" cx=".26" cy=".02" r="1.13">
+   <stop stop-color="#71caff"/><stop offset=".48" stop-color="#4375fe"/><stop offset="1" stop-color="#3533cd"/>
+  </radialGradient>
+ </defs>
+ <circle cx="28" cy="28" r="27" fill="url(#rim)"/>
+ <circle cx="28" cy="28" r="23.25" fill="url(#dome)" stroke="#c1e8ff" stroke-width="1.5"/>
+ <path d="M28 8v3m0 34v3M8 28h3m34 0h3M14 14l1.6 1.6m24.8 24.8L42 42" stroke="#ecf7ff" stroke-linecap="round" stroke-width="1.8"/>
+ <path d="m14 42 7.8-19.2L42 14l-8 20Z" fill="#172cb7" opacity=".42" transform="translate(0 2)"/>
+ <path d="m14 42 7.8-20.2L42 14l-7.8 20.2Z" fill="white"/>
+ <path d="m14 42 7.8-20.2 12.4 12.4Z" fill="#6ef1e5"/>
+ <path d="m14 42 14-14 6.2 6.2Z" fill="#22bfef"/><path d="m42 14-14 14 6.2 6.2Z" fill="#d4e8ff"/>
+ <circle cx="28" cy="28" r="4" fill="#344ee5" stroke="white" stroke-width="1.5"/>
+</svg>

@@ -1,6 +1,16 @@
 # Build4Real field guide and workbench
 
-Start at [the field guide](http://127.0.0.1:8746/assets/start.html). The default application URL continues to open Discover so existing links keep working. Press Ctrl + . or Command + . to open shortcuts from any main destination. Use Tab, Enter and Escape to operate the dialog. In Workspace, Ctrl + K opens the private command picker. The guide explains the local demo boundary.
+Start at [the field guide](http://127.0.0.1:8746/assets/start.html). The default application URL opens Discover. The same navigation bar serves public pages, Workspace and the agent tools. Use **More** or press Ctrl + . or Command + . for shortcuts. In Workspace, Ctrl + K opens the private command picker. The guide explains the local demo boundary.
+
+## Discover and city selection
+
+Discover opens with a network illustration linking to jobs, projects, builders and messages. **Try a match** compares a skill with open tasks and listed builders. **Network** shows the resulting counts, timing and trace for this tab. **Messages** separates team discussions, referral chats and agent activity.
+
+Below the listings, the city explorer shows a local Earth image. The city labels and route lines share its projection. Counts come from the search index, and the map supplies missing coordinates when available. Selecting a label or city photo scopes the results to that city.
+
+Use **3D globe** to open the interactive view. The globe loads Three.js on demand. Drag to rotate, use the zoom controls or step between cities with the arrow keys. The search field and city list work independently of WebGL. On a phone, **All cities** opens the list first. Reduced motion settings disable decorative travel animations.
+
+Use **List view** to compare results and **Grid view** to return to cards. Both layouts share result buttons, bookmarks and comparison selections. The browser remembers the layout preference. Press **/** to focus search, **Enter** to open a focused result and **Escape** to return to that result.
 
 ## Direction study
 
@@ -21,7 +31,7 @@ Public product pages and documentation informed these choices. No access to priv
 * [Linear](https://linear.app/now/how-we-redesigned-the-linear-ui) and [Vercel Geist](https://vercel.com/geist/introduction) informed the subdued navigation and common control scale.
 * [Cursor](https://cursor.com/docs/agent/overview) and [LangSmith](https://docs.langchain.com/langsmith/studio) informed the separation of the agent's task, steps and outcomes.
 * [Perplexity Spaces](https://www.perplexity.ai/en-GB/hub/blog/a-student-s-guide-to-using-perplexity-spaces) informed source visibility and scoped search.
-* [Raycast](https://manual.raycast.com/quicklinks) and [Notion](https://www.notion.com/help/navigate-with-the-sidebar) informed global shortcuts and the collapsible rail.
+* [Raycast](https://manual.raycast.com/quicklinks) and [Notion](https://www.notion.com/help/navigate-with-the-sidebar) informed the original navigation and global shortcuts.
 * [Figma](https://www.figma.com/blog/properties-panel-and-annotations-now-in-figma-make/) informed keeping the inspector near the current selection.
 * [GitHub Projects](https://docs.github.com/en/issues/planning-and-tracking-with-projects/learning-about-projects/about-projects) informed the directory and work queue.
 * [n8n](https://docs.n8n.io/workflows/executions/single-workflow-executions/) informed distinguishing a workflow's configuration from its execution record.

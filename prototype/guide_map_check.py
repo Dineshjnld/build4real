@@ -1,11 +1,11 @@
 """Check placement against real map controls before and after opening the layer menu."""
+from map_ui import open_map
 from playwright.sync_api import sync_playwright,expect
-from layout_matrix_check import HOME, OUT
+from layout_matrix_check import OUT
 with sync_playwright() as pw:
  b=pw.chromium.launch(channel="chrome")
  p=b.new_page(viewport=dict(width=1366,height=768),reduced_motion='reduce')
- p.goto(HOME,wait_until='domcontentloaded')
- expect(p.locator('#map-state')).to_contain_text('Project hubs',timeout=35000)
+ open_map(p)
  for width,height in [(1366,768),(390,844),(320,568)]:
   p.set_viewport_size(dict(width=width,height=height))
   p.locator('.geo').scroll_into_view_if_needed()
@@ -34,6 +34,8 @@ with sync_playwright() as pw:
   p.keyboard.press('Escape')
   expect(p.locator('#guide-float')).to_be_visible()
   assert not hits,hits
+ p.locator('#country').select_option('')
+ p.locator('#scout-location').click()
  for city in ['Tokyo','Hyderabad']:
   field=p.locator('#city-query')
   field.fill('Jobs in '+city)
@@ -60,7 +62,7 @@ with sync_playwright() as pw:
  q('#filter-button').click()
  q('#skill').select_option('Flutter')
  q('#finder').fill('Knight21')
- expect(q('#finder-count')).to_contain_text('1 company ·')
+ expect(q('#finder-count')).to_contain_text('1 company location ·')
  expect(q('#area-scan')).to_have_attribute('aria-pressed','true')
  print(q('#finder-count').inner_text())
  q('#guide-float').click()
@@ -72,7 +74,7 @@ with sync_playwright() as pw:
  expect(q('#agents button').first).to_contain_text(total+' role')
  p.keyboard.press('Escape')
  q('#finder').fill('Darwinbox')
- expect(q('#finder-count')).to_contain_text('0 companies')
+ expect(q('#finder-count')).to_contain_text('0 company locations')
  q('#guide-float').click()
  expect(summary).to_contain_text('No indexed roles')
  p.keyboard.press('Escape')

@@ -1,6 +1,14 @@
 // Project membership comes from the session-scoped API. It includes only the
 // owner's applications or the caller's own request. Never infer access by alias.
+import {isProjectAgentNote,projectAgent} from './project-agent.js'
+
 const selected=new WeakMap()
+function teammate(project){
+ if(typeof project.mine!=='boolean'||!Array.isArray(project.requests))return
+ if(!project.mine&&project.requests.length!==1)return
+ const accepted=project.requests.filter(request=>request.state==='accepted')
+ if(accepted.length===1)return accepted[0]
+}
 function element(tag,text,cls){
  const n=document.createElement(tag)
  if(cls)n.className=cls
@@ -14,8 +22,8 @@ export function teamRoom(root,data,act){
  const rooms=[]
  for(const project of data.projects||[]){
   if(!['active','review','shipped'].includes(project.stage))continue
-  const accepted=project.requests?.find(request=>request.state==='accepted')
-  if(!accepted||(!project.mine&&project.requests.length!==1))continue
+  const accepted=teammate(project)
+  if(!accepted)continue
   rooms.push({project,accepted})
  }
  if(!rooms.length)return
@@ -48,6 +56,7 @@ export function teamRoom(root,data,act){
   feed.setAttribute('aria-label','Project updates')
   for(const {alias,note} of notes){
    const message=element('li')
+   if(isProjectAgentNote(note))message.className='tr-agent-note'
    message.append(element('strong',alias),element('span',note))
    feed.append(message)
   }
@@ -74,9 +83,31 @@ export function teamRoom(root,data,act){
   submit.type='submit';submit.disabled=true
   footer.append(hint,submit)
   form.append(entry,footer);thread.append(form)
+  const {id,revision,stage,task,done}=p
+  const isCurrent=()=>form.isConnected&&picker.value===id&&!entry.disabled&&Date.now()<expiry&&
+   p.id===id&&p.revision===revision&&p.stage===stage&&teammate(p)===accepted
+  // Use the same session and revision checks as human updates. Never include
+  // profile settings, application notes or private team messages in the brief.
+  const assistant=projectAgent({sender:data.profile.alias,partner:recipient,reviewer:p.mine,stage,task,done},{
+   isCurrent,
+   async post(note){
+    if(!isCurrent()||entry.value.trim())return false
+    entry.disabled=submit.disabled=picker.disabled=true
+    try{
+     return await act({op:'update',id,revision,note},'Agent exchange shared.')
+    }finally{
+     if(form.isConnected){
+      entry.disabled=picker.disabled=false
+      submit.disabled=!entry.value.trim()||entry.value.includes('\0')
+     }
+    }
+   }
+  })
+  pane.append(assistant.panel)
   entry.oninput=()=>{
    submit.disabled=!entry.value.trim()||entry.value.includes('\0')
    picker.disabled=!!entry.value.trim()
+   assistant.setEditing(picker.disabled)
   }
   form.onsubmit=async event=>{
    event.preventDefault()

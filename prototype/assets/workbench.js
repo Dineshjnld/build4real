@@ -1,6 +1,6 @@
 // @ts-check
 /** Shared navigation controls. The application owns routing and preference storage. */
-export function installShortcuts(){
+export function installShortcuts(viewLinks){
  const dialog=document.querySelector('#work-actions')
  const routes=document.querySelector('#route-jumps')
  const launcher=document.querySelector('#work-menu')
@@ -9,7 +9,7 @@ export function installShortcuts(){
  launcher.onclick=open
  document.getElementById('skip-main')?.addEventListener('click',event=>{
   event.preventDefault()
-  document.getElementById('page-name')?.focus()
+  document.querySelector('#home:not([hidden]) #home-title,body:not([data-screen=home]) #page-name')?.focus()
  })
  document.getElementById('appearance')?.addEventListener('click',()=>{
   document.getElementById('workspace-theme')?.click()
@@ -19,7 +19,7 @@ export function installShortcuts(){
   dialog.close()
   document.getElementById('ask')?.click()
  })
- for(const target of document.querySelectorAll('#primary-links a')){
+ for(const target of viewLinks){
   if(!(target instanceof HTMLAnchorElement))continue
   const link=document.createElement('a')
   link.textContent=target.textContent

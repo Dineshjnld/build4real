@@ -6,7 +6,8 @@ with sync_playwright() as pw:
     p=b.new_page(viewport={'width':375,'height':820})
     errors=[]
     p.on('pageerror',lambda e:errors.append(str(e)))
-    p.goto('http://127.0.0.1:8746/')
+    p.goto('http://127.0.0.1:8746/#discover')
+    p.locator('#scout-location').click()
     q=p.locator('#city-query')
     q.fill('online hackathons')
     q.press('Enter')

@@ -1,4 +1,5 @@
 """Exercise local agents and map viewport search without a model call."""
+from map_ui import open_map
 from playwright.sync_api import sync_playwright,expect
 
 with sync_playwright() as pw:
@@ -7,8 +8,7 @@ with sync_playwright() as pw:
         p=browser.new_page(viewport={'width':width,'height':950},reduced_motion='reduce')
         errors=[]
         p.on('pageerror',lambda e:errors.append(str(e)))
-        p.goto('http://127.0.0.1:8746/')
-        expect(p.locator('#map-state')).to_contain_text('Project hubs',timeout=20000)
+        open_map(p)
         p.locator('.hub-cluster[title*="Hyderabad"]').first.click()
         p.locator('#suggested button').filter(has_text='Hyderabad').click()
         expect(p.locator('#map-state')).to_contain_text('Hyderabad')
@@ -20,6 +20,7 @@ with sync_playwright() as pw:
         p.locator('#agent-results button').first.click()
         p.locator('#area-scan').click()
         p.locator('#suggested button').filter(has_text='Hyderabad').click()
+        p.locator('#scout-location').click()
         p.locator('#global-km').fill('50')
         p.locator('#global-range button').click()
         q=p.locator('#city-query')
@@ -31,6 +32,7 @@ with sync_playwright() as pw:
         p.keyboard.press('Escape')
         expect(p.locator('#area-scan')).to_have_attribute('aria-pressed','true')
         p.locator('#area-scan').click()
+        p.locator('#scout-matches').click()
         p.locator('#agents button').nth(1).click()
         expect(p.locator('#agent-items article').first).to_be_visible()
         p.locator('#agent-results button').first.click()
@@ -39,7 +41,7 @@ with sync_playwright() as pw:
         expect(p.locator('#filter-panel')).to_be_visible()
         p.locator('#skill').select_option('Python')
         p.locator('#filter-button').click()
-        p.locator('#run-agents').click()
+        p.locator('#scout-refresh').click()
         expect(p.locator('#run-agents')).to_have_text('Matches updated')
         assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
         assert not errors,errors

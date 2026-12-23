@@ -32,8 +32,6 @@ body #work-actions :is(button,a):hover{background:var(--wash);color:var(--accent
 #work-actions span{color:var(--muted);font-size:12px}
 #route-jumps{border-top:1px solid var(--line);margin-top:8px;padding-top:8px}
 @media(min-width:991px){
- body.rail-compact #work-menu span{display:none}
- body.rail-compact>header #work-menu{justify-content:center}
  body[data-screen]>header nav#primary-links{margin-top:24px;padding-top:16px}
  body[data-screen]>header #primary-links a{border-radius:6px;min-height:40px;padding-block:10px;font-size:14px}
 }
@@ -52,28 +50,39 @@ body[data-screen] main .topline #page-description{font-size:14px;line-height:1.5
 body[data-screen] main .topline :is(button,select),body[data-screen] main #content button.primary{border-radius:var(--r)}
 body[data-screen] main #content .event-filters,body[data-screen] main #content .builder-finder{background:none;border:none;border-radius:0;box-shadow:none;padding:0;margin:16px 0}
 body[data-screen] main #content :is(.builder-finder,.event-filters) :is(input,select){background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:6px;min-height:44px}
-body[data-screen] main #content .builder-finder h2:before{display:none}
-body[data-screen] main #content .builder-finder h2{font-size:17px;color:var(--ink);letter-spacing:-.025em;padding:16px 0 0;border-top:1px solid var(--line)}
+body[data-screen] main #content .builder-finder h2:before{display:block;width:34px;height:34px;border-radius:10px;background:var(--wash) url(users-round.svg) center/19px no-repeat}
+body[data-screen] main #content .builder-finder h2{font-size:18px;color:var(--ink);letter-spacing:-.025em;margin-bottom:20px}
 #content .builder-finder label{color:var(--ink)}
-#content .builder-finder p[role=status]{border-block:1px solid var(--line);padding:20px 0;margin-top:24px;color:var(--muted)}
+#content .builder-finder p[role=status]{padding:12px 18px;margin:20px 0 0;background:var(--paper);border-radius:10px;color:var(--muted);font-weight:470;font-size:14px}
 #content[aria-busy=true]:empty{min-height:210px;background:repeating-linear-gradient(to bottom,var(--raised) 0 14px,transparent 14px 48px);margin-block:20px;max-width:76%}
 #feedback[data-ok=true]{color:var(--good)}
-body[data-screen] #content .project-start{display:block;background:none;border:0;border-radius:0;box-shadow:none;color:var(--ink);padding:clamp(20px,5vw,64px) 0;position:relative;isolation:isolate}
+body[data-screen] #content .project-start{display:block;background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--panel-shadow);color:var(--ink);padding:0;overflow:hidden}
+body[data-screen] #content .project-invitation{padding:clamp(22px,4vw,60px);background:linear-gradient(90deg,var(--wash) 36%,transparent 70%),var(--wash) url(scout-skyline.svg) right center/auto 100% no-repeat}
+body[data-theme=dark] #content .project-invitation{background:linear-gradient(90deg,var(--wash) 36%,#172b5280),var(--wash) url(scout-skyline.svg) right center/auto 100% no-repeat}
 body[data-screen] #content .project-start:before,body[data-screen] #content .project-start:after{display:none}
 body[data-screen] #content .project-start h2{font:500 30px/1.2 Georgia,serif;letter-spacing:-.035em;color:var(--ink)}
-body[data-screen] #content .project-start p{color:var(--muted);max-width:44ch;line-height:1.6;font-size:15px}
+body[data-screen] #content .project-start p{color:var(--muted);max-width:min(46%,46ch);line-height:1.6;font-size:15px}
 body[data-screen] #content .project-start button:not(.primary){background:var(--surface);border:1px solid var(--line);color:var(--ink)}
-#content .brief-guide{margin:24px 0 0;padding:0;list-style:none;counter-reset:step}
-.brief-guide li{counter-increment:step;display:grid;grid-template-columns:36px 1fr;padding:16px 0;border-top:1px solid var(--line);row-gap:4px}
-.brief-guide li:before{content:counter(step,decimal-leading-zero);grid-row:1/3;color:var(--accent);font:14px/1.6 monospace}
-.brief-guide li span{color:var(--muted)}
-@media(min-width:900px){
- body[data-screen] #content .project-start{padding-right:48%;min-height:366px}
- #content .brief-guide{position:absolute;top:24px;right:0;width:44%}
+#content .project-scope{margin:0;color:var(--muted);font-size:13px}
+#content .brief-guide{margin:0;padding:24px;list-style:none;counter-reset:step;display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+.brief-guide li{counter-increment:step;display:grid;grid-template-columns:32px 1fr;align-content:start;gap:5px 12px}
+.brief-guide li:before{content:counter(step,decimal-leading-zero);grid-row:1/3;color:var(--accent);font:600 13px var(--b-font);display:grid;place-items:center;height:32px;border-radius:9px;background:var(--wash)}
+.brief-guide li strong{font-size:16px;letter-spacing:-.02em}
+.brief-guide li span{color:var(--muted);font-size:14px}
+@media(max-width:960px){
+ body[data-screen] #content .project-invitation{padding:24px;background-size:cover,60% auto;background-position:center,right bottom}
+ body[data-screen] #content .project-start p{max-width:55%}
+ #content .brief-guide{gap:15px;padding:20px}
+}
+@media(max-width:700px){
+ body[data-screen] #content .project-invitation{padding:21px 18px clamp(115px,35vw,172px);background:linear-gradient(var(--wash) 60%,transparent 79%),url(scout-skyline.svg) right bottom/100% auto no-repeat}
+ body[data-screen] #content .project-invitation button{padding:9px 10px;min-height:40px;font-size:13px;margin-right:5px}
+ body[data-screen] #content .project-start p{max-width:100%;font-size:14px;margin-bottom:10px}
+ #content .brief-guide{grid-template-columns:1fr}
 }
 body[data-screen] #content :is(#events,.cards:has(.employer-card)){display:block;border-top:1px solid var(--line)}
 body[data-screen] #content :is(#events article.opportunity,.cards article.employer-card){
- display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-items:start;margin:0;padding:20px 4px;background:none;box-shadow:none;border:0;border-bottom:1px solid var(--line);border-radius:0
+ display:grid;gap:12px;align-items:start;margin:0;padding:20px 4px;background:none;box-shadow:none;border:0;border-bottom:1px solid var(--line);border-radius:0
 }
 body[data-screen] #content :is(#events article.opportunity,.cards article.employer-card):focus-within{background:var(--raised)}
 #content .event-identity,#content .event-timing{display:grid;gap:6px;min-width:0}
@@ -91,12 +100,6 @@ body[data-screen] #content .employer-card .company-actions{flex-wrap:wrap;gap:8p
 @media(min-width:1000px){
  body[data-screen] #content #events article.opportunity{grid-template-columns:minmax(0,1.22fr) minmax(0,1fr) minmax(120px,.5fr);column-gap:24px}
  body[data-screen] #content #events article.opportunity a{justify-self:end}
- body[data-screen] #content .cards article.employer-card{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(150px,.68fr);gap:4px 24px}
- .employer-card .employer-id{grid-column:1;grid-row:1}
- .employer-card>p{grid-column:1;grid-row:2;padding-inline-start:52px}
- .employer-card .job-links{grid-column:2;grid-row:1}
- .employer-card>small{grid-column:2;grid-row:2}
- .employer-card .company-actions{grid-column:3;grid-row:1/3}
 }
 body[data-screen] #agent-shelf #agents button:nth-child(n){border:0;background:none;box-shadow:none;border-radius:0;border-left:1px solid var(--line)}
 body[data-screen] #agent-shelf #agents button:nth-child(n):hover{background:var(--wash)}
@@ -140,9 +143,26 @@ body[data-theme=dark]>header #primary-links a[aria-current]:before{color:var(--a
 body[data-theme=dark]>header #primary-links a[aria-current]:after{display:none}
 body[data-theme=dark]>header .brand svg path{fill:var(--accent)}
 
-body[data-screen=startups] main #content .cards article.employer-card{display:grid;min-width:0}
+body[data-screen=startups] main #content .cards article.employer-card{display:grid;min-width:0;grid-template-columns:minmax(0,1.05fr) minmax(155px,.8fr) minmax(230px,.9fr);align-items:center}
 body[data-screen=startups] main #content .cards article.employer-card>*{min-width:0}
 body[data-screen=startups] main #content .cards article.employer-card .company-actions{justify-content:flex-end;align-items:center}
+body[data-screen=startups] main #content .cards article.employer-card .company-actions .save-listing{align-self:center}
+body[data-screen=startups] main #content .employer-card .company-actions a{font-size:13px;flex:1;text-align:right}
+body[data-screen=startups] main #content .employer-card .company-actions button:not(.save-listing){color:var(--accent);background:var(--wash);border:1px solid transparent;font-size:13px;min-height:36px;border-radius:9px}
+body[data-screen=startups] main #content .employer-card .company-actions button:not(.save-listing):hover{border-color:var(--accent)}
+body[data-screen=startups] main #content .employer-card :is(.employer-id,.company-openings){align-self:center}
+body[data-theme=dark] #content .project-invitation{background-blend-mode:normal,soft-light;background-color:var(--wash)}
+body[data-screen=startups] #content .company-openings .job-links summary{border:0;margin:0;padding:4px 0;min-height:30px;font-size:13px;cursor:pointer}
+#content .company-openings .job-links[open]{max-height:300px;overflow:auto;scrollbar-width:thin;margin-bottom:8px}
+#content .company-openings .job-links[open] summary{position:sticky;top:0;background:var(--surface)}
+#content .company-openings small{font-size:12px}
+#content .company-openings .job-links a{font-size:14px}
+@media(max-width:915px){
+ body[data-screen=startups] main #content .cards article.employer-card{grid-template-columns:minmax(0,1fr)}
+ body[data-screen=startups] main #content .cards article.employer-card .company-actions{justify-content:flex-start}
+ body[data-screen=startups] main #content .employer-card .company-actions a{text-align:left}
+ #content .company-openings:not(:empty){padding-block:8px;border-block:1px solid var(--line)}
+}
 body[data-screen] main #content .builder-finder p[role=status] a{display:inline-block;color:var(--accent);padding:8px;text-underline-offset:3px}
 
 @media(max-width:600px){
@@ -168,14 +188,21 @@ body[data-theme=dark][data-screen=discover] .opportunity>a{color:#98bcff}
 
 body[data-theme=dark] main #content :is(.scout-top button.scout-run,.desk-actions button.primary){background:var(--action);border-color:var(--action);color:white}
 #content .recent-heading a{font-size:13px;display:inline-flex;align-items:center;min-height:28px;color:var(--accent)}
-body[data-screen=startups] #content .event-filters{grid-template-columns:minmax(180px,2fr) 1fr 1fr auto}
-body #map-work #browse-meta{flex-wrap:wrap;row-gap:4px}
-body #map-work #browse-meta #career-pages{border:1px solid var(--line);border-radius:6px;padding:4px 8px;min-height:32px;color:var(--accent);background:var(--surface)}
-body #map-work #browse-meta #career-pages[aria-pressed=true]{background:var(--action);color:white}
+body[data-screen=startups] main #content .event-filters:has(#hiring-search){grid-template-columns:minmax(210px,2fr) 1fr 1fr auto;gap:9px;margin:0;padding:0;background:none;border:0}
+body[data-screen=startups] main #content .event-filters:has(#hiring-search):not(:has(button)){grid-template-columns:minmax(210px,2fr) 1fr 1fr}
+body[data-screen=startups] #community #content .event-filters :is(input,select,button){background-color:var(--surface);min-width:0;border-radius:10px;font-size:14px}
+body[data-screen=startups] #community #content #hiring-search{background-image:url(search.svg);background-repeat:no-repeat;background-position:13px center;background-size:17px}
+body[data-screen=startups][data-theme=dark] #community #content #hiring-search{background-image:url(search-dark.svg)}
+body[data-screen=startups] #content .directory-overview{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:5px 14px}
+#content .directory-overview>p{font:470 13px/1.5 var(--b-font);color:var(--muted);margin:0}
+#content .directory-overview>p strong{font:625 13px var(--b-font);color:var(--ink);letter-spacing:normal}
+#content .directory-overview .source-library{margin:0;font-size:13px}
+#content .directory-overview .source-library[open]{flex:1 0 100%;min-width:0;border-radius:10px;background:var(--surface);padding:10px 16px}
 @media(max-width:960px){
- body[data-screen=startups] #content .event-filters{grid-template-columns:repeat(2,minmax(0,1fr))}
+ body[data-screen=startups] main #content .event-filters:has(#hiring-search),body[data-screen=startups] main #content .event-filters:has(#hiring-search):not(:has(button)){grid-template-columns:repeat(2,minmax(0,1fr))}
  body[data-screen=startups] #content .event-filters :is(input,button){grid-column:1/-1}
  body[data-screen=startups] #content .event-filters select{min-width:0;width:100%}
+ body[data-screen=startups] #community #content #hiring-search{font-size:16px}
 }
 
 #content .source-library{border:0;padding:0;margin:0 0 16px;background:none;color:var(--ink)}

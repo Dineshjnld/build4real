@@ -45,7 +45,7 @@ body[data-screen=workspace] #content .scout-studio .scout-grid{background:var(--
 }
 #content .scout-grid .flow-board .fn-feed,#content .scout-grid .flow-board .fn-offers{right:69.9%}
 #content .scout-grid .flow-board .fn-screen,#content .scout-grid .flow-board .fn-rank{left:69.9%}
-#content .scout-grid .flow-board .flow-node:is([aria-pressed=true],:hover,:focus-visible){
+#content .scout-grid .flow-board button.flow-node:is([aria-pressed=true],:hover,:focus-visible){
  border-color:var(--pipe);background:#252f50;box-shadow:0 0 0 4px color-mix(in srgb,var(--pipe) 16%,transparent)
 }
 #content .scout-grid .flow-node .flow-symbol{width:34px;height:34px;border-radius:10px;color:var(--pipe);padding:8px;background:color-mix(in srgb,var(--pipe) 13%,transparent)}
@@ -136,23 +136,44 @@ body #bot .call-state[data-phase=Completed]:before{background:var(--good)}
 #content .studio-detail .communications{min-width:0;display:flex;flex-direction:column;gap:20px}
 #content .studio-detail .communications section+section{padding:15px 0 0;border:0;border-top:1px solid var(--line)}
 #content .studio-detail .handoff-log h3:nth-of-type(2){margin-top:12px}
-#content .studio-detail .network-route{align-self:start;gap:16px}
+#content .studio-detail .network-route{align-self:start;gap:12px;container:workspace-map / inline-size}
 #content .network-tree{
- display:flex;flex-direction:column;align-items:center;padding:24px 14px 26px;gap:40px;
- background:radial-gradient(#9491dc38 1px,transparent 1px) center/16px 16px #121931;border-radius:14px
+ --wire:#6b9a85;--panel:#f4f8f3;--node:#fff;--tone:#0a6248;--caption:#50665c;--selected:#e0f2e7;
+ display:grid;grid-template-columns:minmax(0,1fr);padding:15px 12px 15px 24px;gap:12px;
+ background:radial-gradient(#7094833c .8px,transparent 1px) center/15px 15px var(--panel);
+ border:1px solid var(--line);border-radius:14px
 }
-#content .network-branches{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:18px;position:relative}
-#content .network-branch{display:flex;flex-direction:column;gap:34px;position:relative;align-items:center;min-width:0}
-#content .network-branches:before{content:'';position:absolute;top:-21px;left:calc(25% - 5px);right:calc(25% - 5px);height:20px;border:1px solid #8f91dd;border-bottom:0;border-radius:9px 9px 0 0}
-#content .network-tree button[data-agent]{color:#daddff;border:1px solid #536081;position:relative;display:grid;justify-items:center;gap:5px;min-height:74px;width:min(186px,100%);padding:10px;background:#202944;border-radius:12px}
-#content .network-tree button[data-agent]:is(:hover,[aria-pressed=true]){border-color:#80e6d2;background:#263459;box-shadow:0 0 0 4px #5de5d41c}
-#content .network-tree button[data-agent] strong{color:#fff;font-size:13px}
-#content .network-tree button[data-agent] small{color:#b9c6e3;font-size:12px;line-height:1.2}
-#content .network-tree button[data-agent] .flow-symbol{color:#8de8d6}
-#content .network-tree>button:after,#content .network-branch>button+button:after{content:'';position:absolute;left:50%;width:1px;background:#8f91dd;top:100%;height:21px}
-#content .network-branch>button+button:after{height:35px;top:auto;bottom:100%}
-#content .network-tree button.in-flight{border-color:#89f5d8;box-shadow:0 0 24px #67dcb655}
-#content .scout-grid .flow-caption button:focus-visible,#content .network-tree button:focus-visible,#content .scout-grid .flow-board button:focus-visible{outline-color:#ceccff}
+body[data-theme=dark] #content .network-tree{
+ --wire:#70a693;--panel:#111c18;--node:#1c2a24;--tone:#93e2bb;--caption:#b4c7bf;--selected:#233f32
+}
+#content .network-branches{display:grid;gap:12px;position:relative}
+#content .network-branch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;position:relative;min-width:0}
+#content .network-branch:before,#content .network-tree>button:after{
+ content:'';position:absolute;left:-14px;top:calc(-50% - 12px);height:calc(100% + 12px);width:14px;
+ border:1px solid var(--wire);border-width:0 0 1px 1px;pointer-events:none
+}
+#content .network-branch:first-child:before{top:-12px;height:calc(50% + 12px)}
+#content .network-branch:last-child:before{border-radius:0 0 0 8px}
+#content .network-tree>button:after{top:50%;height:calc(50% + 1px);left:-15px;border-width:1px 0 0 1px;border-radius:8px 0 0}
+#content .network-branch>button+button:after{content:'';position:absolute;right:100%;top:50%;width:17px;height:1px;background:var(--wire)}
+#content .network-tree button[data-agent]{
+ color:var(--tone);border:1px solid color-mix(in srgb,var(--wire) 42%,var(--node));position:relative;
+ display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;align-content:center;gap:3px;
+ min-width:0;min-height:58px;padding:7px;background:var(--node);border-radius:9px;line-height:1.25;
+ white-space:normal;overflow-wrap:anywhere
+}
+#content .network-tree button[data-agent]:is(:hover,[aria-pressed=true]){border-color:var(--tone);background:var(--selected);box-shadow:0 0 0 2px #18724f12}
+#content .network-tree button[data-agent] strong{color:var(--tone);font-size:13px;line-height:1.25}
+#content .network-tree button[data-agent] small{color:var(--caption);font-size:11px;line-height:1.3}
+#content .network-tree button[data-agent] .flow-symbol{color:var(--tone);height:17px;width:17px}
+#content .network-tree button.in-flight{border-color:var(--tone);box-shadow:0 0 0 3px #087f5630}
+#content .network-tree button:focus-visible{outline:3px solid var(--tone);outline-offset:2px}
+@container workspace-map (max-width:310px){
+ #content .network-tree button[data-agent]{padding:7px 4px}
+ #content .network-tree button[data-agent] strong{font-size:12px}
+ #content .network-tree .network-branch button .flow-symbol{display:none}
+}
+#content .scout-grid .flow-caption button:focus-visible,#content .scout-grid .flow-board button:focus-visible{outline-color:#ceccff}
 @container scout (max-width:940px){
  body[data-screen=workspace] #content .scout-studio .scout-switch{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
  body[data-screen=workspace] #content .scout-switch [data-view=setup]{margin-left:0}

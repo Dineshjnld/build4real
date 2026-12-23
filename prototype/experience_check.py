@@ -1,3 +1,4 @@
+from map_ui import open_map
 from playwright.sync_api import sync_playwright,expect
 from datetime import datetime,timezone
 import sys,requests
@@ -9,8 +10,7 @@ with sync_playwright() as pw:
  board='https://job-boards.greenhouse.io/example'
  jobs=[dict(city='Pune',company='Example',id=str(i),role=role,years=years,checked=stamp,skills=['Rust'],board=board,url=board+'/jobs/'+str(i)) for i,(role,years) in enumerate([('Minimum',[5,None]),('Range',[3,5]),('Unknown',None)])]
  p.route('**/assets/jobs.json',lambda route:route.fulfill(json=dict(checked=stamp,boards=[],jobs=jobs)))
- p.goto(home)
- expect(p.locator('#map-state')).to_contain_text('Project hubs',timeout=25000)
+ open_map(p)
  p.locator('#brief-open').click()
  group=p.locator('#brief-results section').first
  for years,labels in [(2,[]),(3,['Range']),(5,['Minimum','Range']),(8,['Minimum'])]:

@@ -1,1 +1,1 @@
-{"private":true,"type":"module","scripts":{"test":"node tests.mjs","bench":"node bench.mjs"}}
+{"private":true,"type":"module","scripts":{"test":"node --test tests.mjs explore-search.test.mjs personal-agent.test.mjs agent-run.test.mjs network-contract.test.mjs","bench":"node bench.mjs","search":"node search-server.mjs"}}

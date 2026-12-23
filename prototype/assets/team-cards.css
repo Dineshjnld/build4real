@@ -1,0 +1,259 @@
+/* Team directory. Keep workspace and agent results on their denser layouts. */
+body:is([data-screen=projects],[data-screen=builders]) #content{
+ --team-sage:#35684f;--team-warm:#ba422a;
+}
+body:is([data-screen=projects],[data-screen=builders]):not([data-theme=dark]) #content{
+ --b-paper:#fff;--b-surface:#f6f7f2;--b-line:#dce1da;--b-ink:#1b2722;--b-muted:#585e6a;--b-accent:#095b47;
+}
+body[data-theme=dark]:is([data-screen=projects],[data-screen=builders]) #content{
+ --team-sage:#96ddba;--team-warm:#ff9e85;
+}
+body[data-screen] #content .team-guide{
+ display:flex;flex-wrap:wrap;align-items:center;gap:6px 22px;
+ margin:0;padding:2px 0 17px;
+ border-bottom:1px solid var(--b-line);color:var(--b-ink);
+}
+#content .team-guide>div{flex:1 1 360px;min-width:0}
+body[data-screen] main #content .team-guide h2,
+body[data-screen=builders] main #content .builder-finder .team-guide h2{
+ display:flex;align-items:center;gap:9px;margin:0 0 4px;
+ color:var(--b-ink);letter-spacing:-.025em;font:670 19px/1.35 var(--b-font);
+}
+body[data-screen] #content .team-guide p{
+ color:var(--b-muted);margin:0;max-width:75ch;font:440 14px/1.55 var(--b-font)
+}
+body[data-screen] #content .team-link,
+body[data-screen=projects] #content>.opening-link{
+ display:inline-flex;align-items:center;min-height:40px;max-width:100%;
+ color:var(--b-accent);font:610 14px/1.5 var(--b-font);
+ text-decoration:none;text-underline-offset:4px;overflow-wrap:anywhere;
+}
+body[data-screen] #content .team-link:hover,
+body[data-screen=projects] #content>.opening-link:hover{text-decoration:underline}
+body[data-screen] #content :is(.team-link,.opening-link):focus-visible{
+ outline:2px solid var(--b-accent);outline-offset:3px;border-radius:2px
+}
+body:is([data-screen=projects],[data-screen=builders]) #content > .cards{
+ grid-template-columns:repeat(auto-fill,minmax(min(100%,max(310px,30%)),1fr));
+ gap:18px;
+}
+body[data-screen] #content .cards article.team-card{
+ container-type:inline-size;
+ display:flex;
+ flex-direction:column;
+ gap:0;
+ align-self:stretch;
+ padding:clamp(16px,1.5vw,22px);
+ border:1px solid var(--b-line);
+ border-radius:12px;
+ background:var(--b-paper);
+ color:var(--b-ink);
+ box-shadow:0 2px 3px #24282f04;
+ font:450 14px/1.55 var(--b-font);
+}
+#content .cards .team-card :is(h2,p){margin:0}
+body[data-screen] #content .cards article.team-card h2{
+ font:675 20px/1.32 var(--b-font);
+ color:var(--b-ink);
+ letter-spacing:-.025em;
+}
+body[data-screen] #content .cards article.team-card p{font:inherit;color:var(--b-muted)}
+.team-identity,.project-meta,.project-meta span,.project-stage,.project-people span,.builder-skills{
+ display:flex;
+ align-items:center;
+}
+.team-identity{gap:12px}
+.team-identity > div{min-width:0}
+body[data-screen] #content .team-identity strong{display:block;color:var(--b-ink);font:660 15px/1.45 var(--b-font);letter-spacing:-.015em}
+.project-card .team-identity{margin-bottom:15px}
+.project-mark{
+ width:53px;height:53px;flex:none;
+ margin:-3px 0 -3px -3px;
+ background:url(team/stack.svg) center/contain no-repeat;
+ filter:drop-shadow(0 3px 2px #272c3d1a);
+}
+.project-mark[data-project=Fieldnote]{background-image:url(team/garden.svg)}
+.project-mark[data-project=Harbor]{background-image:url(team/harbor.svg)}
+.project-mark[data-project=Waymark]{background-image:url(team/summit.svg)}
+.project-meta,.project-people,.team-identity small{
+ font:500 12.5px/1.5 var(--b-font);
+ color:var(--b-muted);
+}
+.project-meta{margin-top:3px;flex-wrap:wrap;gap:3px 14px}
+.project-meta span,.project-people span{gap:5px;min-width:0}
+.project-time{white-space:nowrap}
+.project-time:before,.project-skill:before,.project-people span:before,.project-card .opening-link:after{
+ content:'';flex:none;width:15px;height:15px;
+ mask:var(--team-icon) center/contain no-repeat;background:currentColor;
+}
+.project-time{--team-icon:url(clock-3.svg)}
+.project-skill{--team-icon:url(code-xml.svg)}
+.project-reviewer{--team-icon:url(users-round.svg)}
+.project-location{--team-icon:url(map-pin.svg)}
+.project-stage{
+ gap:6px;align-self:flex-start;margin-left:auto;flex:none;
+ font:630 12px/1.4 var(--b-font);
+ padding:3px 0;text-transform:capitalize;
+ color:var(--b-muted);
+}
+.project-stage:before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor}
+.project-stage:is([data-stage=open],[data-stage=active],[data-stage=shipped]){color:var(--team-sage)}
+.project-stage[data-stage=review]{color:var(--team-warm)}
+body[data-screen] #content .cards article.project-card h2{margin:0 0 7px}
+.project-review{
+ margin:15px 0 17px;
+ border-left:2px solid color-mix(in srgb,var(--team-warm) 55%,var(--b-line));
+ padding-left:11px;
+ font:440 13px/1.5 var(--b-font);
+}
+#content .cards .project-review strong{display:block;font:630 13px/1.5 var(--b-font);letter-spacing:0;margin-bottom:2px}
+#content .cards .project-card > .buttons{
+ margin-top:auto;
+ padding-top:13px;border-top:1px solid var(--b-line);
+ gap:10px;
+}
+.project-people{flex:1 1 130px;min-width:0;display:grid;gap:2px}
+body[data-screen] #content .project-reviewer .team-link{font-size:13px;min-height:28px}
+#content .project-card .opening-link{
+ --team-icon:url(arrow-right.svg);
+ gap:7px;min-height:44px;
+ color:var(--b-accent);border-radius:5px;
+ font:640 13px/1.5 var(--b-font);
+ text-underline-offset:4px;
+}
+#content .project-card > .buttons button{max-width:100%;overflow-wrap:anywhere}
+body[data-screen] #content .cards article.project-card:is(:focus-within,:has(.opening-link:hover)){
+ border-color:color-mix(in srgb,var(--b-accent) 56%,var(--b-line));
+ box-shadow:0 4px 12px #24282f0c;
+}
+body[data-screen=builders] main #content .builder-finder{margin:0}
+body[data-screen=builders] main #content .builder-finder h2:before{
+ background:var(--b-accent);
+ mask:url(users-round.svg) center/23px no-repeat;
+ width:24px;height:24px;
+}
+.builder-avatar{
+ flex:none;display:grid;place-items:center;
+ width:48px;height:48px;border-radius:50%;
+ background:#dbece1;color:#305941;font:640 19px var(--b-font);
+}
+.builder-avatar:is([data-tone="0"],[data-tone="4"]){
+ background:#e2e7ff;color:#2e47b4;
+}
+.builder-avatar:is([data-tone="1"],[data-tone="3"]){
+ background:#fbe6db;color:#983d27;
+}
+#content .cards .builder-skills{
+ list-style:none;flex-wrap:wrap;gap:7px;
+ margin:15px 0 0;padding:0;
+}
+.builder-skills li{min-width:0;font-weight:560;font-size:14px}
+.builder-skills li:not(:last-child):after{content:','}
+body[data-screen] #content .cards article.builder-card .matched-skills{
+ margin-top:12px;padding:0;
+ background:none;color:var(--b-accent);font-size:13px;font-weight:580;
+}
+body[data-screen=builders] main #content .builder-finder p[role=status]{
+ margin:10px 0 0;padding:0;background:none;
+ color:var(--b-muted);font:510 13px/1.5 var(--b-font);
+}
+body[data-screen=builders] main #content .builder-finder :is(select,input){
+ width:100%;max-width:100%;min-width:0;background:var(--b-paper);color:var(--b-ink);border-color:var(--b-line)
+}
+#content .builder-card .builder-openings,
+#content .builder-card .builder-matches{margin-top:16px;border-top:1px solid var(--b-line);padding-top:12px}
+#content .builder-card .builder-matches .builder-openings{margin-top:0;border:0}
+#content .builder-card .builder-matches summary{
+ font:600 14px/1.5 var(--b-font);color:var(--b-accent);cursor:pointer;
+}
+body[data-screen] #content .cards article.builder-card .builder-openings strong{
+ display:block;margin-bottom:4px;font:560 13px/1.5 var(--b-font);color:var(--b-muted);letter-spacing:0;
+}
+body[data-screen] #content .builder-openings .opening-link{
+ display:flex;gap:12px;justify-content:space-between;min-height:46px;
+ font:560 14px/1.42 var(--b-font);color:var(--b-accent);text-decoration:none;
+ padding:9px 0;
+}
+body[data-screen] #content .builder-openings .opening-link:hover{text-decoration:underline;text-underline-offset:3px}
+#content .builder-openings .opening-link+.opening-link{border-top:1px solid var(--b-line)}
+#content .builder-openings .opening-link small{flex:none;font:480 12px/1.5 var(--b-font);color:var(--b-muted)}
+body[data-screen=projects] #content article.opening-page{
+ width:100%;max-width:1080px;margin:0;padding:0;
+ display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,352px),1fr));gap:0;
+ align-items:stretch;justify-items:stretch;
+ overflow-wrap:anywhere;font:440 15px/1.62 var(--b-font);
+ background:var(--b-paper);color:var(--b-ink);border:1px solid var(--b-line);border-radius:12px;
+}
+body[data-screen=projects] #content .opening-page :is(.opening-brief,.opening-team){
+ min-width:0;padding:clamp(18px,2.3vw,32px);
+}
+body[data-screen=projects] #content .opening-team{
+ display:flex;flex-direction:column;align-items:flex-start;gap:16px;
+ background:color-mix(in srgb,var(--b-surface) 60%,var(--b-paper));border-radius:inherit;
+}
+body[data-screen=projects] #content .opening-page p{font:inherit;color:var(--b-muted);margin:0}
+body[data-screen=projects] #content .opening-page .matched-skills{font-weight:580;color:var(--team-sage)}
+body[data-screen=projects] #content .opening-page h2{
+ font:670 clamp(23px,2.3vw,31px)/1.2 var(--b-font);
+ letter-spacing:-.036em;margin:7px 0 14px;color:var(--b-ink);
+}
+body[data-screen=projects] #content .opening-page :is(h3,.task-caption){
+ color:var(--b-ink);display:block;margin:24px 0 4px;letter-spacing:0;font:650 15px/1.5 var(--b-font);
+}
+body[data-screen=projects] #content .opening-page .task-caption{font-size:13px;color:var(--team-warm)}
+body[data-screen=projects] #content .opening-page .team-identity small{margin:0}
+body[data-screen=projects] #content .opening-page details{min-width:0;border-color:var(--b-line);padding-top:8px}
+body[data-screen=projects] #content .opening-team :is(small,label){font:450 13px/1.55 var(--b-font);color:var(--b-muted)}
+body[data-screen=projects] #content .opening-team label{display:block;margin-top:14px;font-weight:600;color:var(--b-ink)}
+body[data-screen=projects] #content .opening-team summary{
+ padding:9px 0;font:600 14px/1.5 var(--b-font);color:var(--b-accent);
+}
+body[data-screen=projects] #content .opening-team :is(input,textarea){
+ display:block;min-width:0;max-width:100%;width:100%;margin:8px 0 12px;
+ padding:10px 12px;background:var(--b-paper);color:var(--b-ink);border:1px solid var(--b-line);border-radius:7px;
+ font:440 15px/1.5 var(--b-font);resize:vertical;
+}
+body[data-screen=projects] #content .opening-team button:disabled{opacity:.6;cursor:default}
+body[data-screen=projects] #content :is(.team-room,.project-card,.opening-team) button{
+ margin:0;min-height:40px;border-radius:7px;font:570 14px/1.35 var(--b-font);max-width:100%;
+}
+body[data-screen=projects] #content .team-room .tr-stage{
+ padding:0;background:none;color:var(--team-sage);font-weight:630;
+}
+body[data-screen=projects] #content .team-room :is(small,p){font-size:13px}
+body[data-screen=projects] #content .team-room button,
+body[data-screen=projects] #content :is(.project-card,.opening-team) button.primary{
+ background:#095b47;color:#fff;border:1px solid transparent;
+}
+body[data-screen=projects] #content .team-room button:enabled:hover,
+body[data-screen=projects] #content :is(.project-card,.opening-team) button.primary:enabled:hover{background:#253eae}
+@container (max-width:305px){
+ .project-card .team-identity{gap:9px}
+ .project-mark{width:48px;height:48px}
+ .project-stage{gap:4px}
+ .project-meta{gap:3px 9px}
+ .project-meta span{gap:4px}
+ .project-people{flex-basis:110px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .project-card,.project-card .opening-link:after{transition:transform .15s ease,border-color .15s ease,box-shadow .15s ease}
+ .project-card .opening-link:is(:hover,:focus-visible):after{transform:translateX(3px)}
+}
+body[data-screen=projects] #content .example-discussion{
+ margin-top:24px;border-top:1px solid var(--b-line)
+}
+body[data-screen=projects] #content .example-discussion>small{
+ display:block;margin-bottom:14px;color:var(--b-muted)
+}
+body[data-screen=projects] #content .example-discussion>div{
+ background:var(--b-surface);border-radius:4px 14px 14px;padding:13px 16px;margin:10px 4% 0 0;
+ font:450 14px/1.55 var(--b-font);overflow-wrap:anywhere
+}
+body[data-screen=projects] #content .example-discussion>div:last-child{
+ background:var(--b-soft);border-radius:14px 4px 14px 14px;margin-inline:4% 0
+}
+body[data-screen=projects] #content .example-discussion>div strong{font-weight:640;font-size:13px}
+body[data-screen=projects] #content .example-discussion>div p{color:var(--b-ink);margin-top:3px}
+body.site-view[data-screen=messages] #content .inbox-empty a.profile-account{
+ font:570 14px/1.4 var(--b-font);display:inline-flex;align-items:center;min-height:36px;color:var(--b-accent);text-decoration:underline;text-underline-offset:3px
+}

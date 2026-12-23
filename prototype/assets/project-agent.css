@@ -1,0 +1,74 @@
+/* The local agent exchange is separate from the ordinary message composer. */
+body #content .team-room .project-agent{
+ grid-column:1/-1;min-width:0;margin:0;padding:0 18px;
+ background:var(--b-paper);border-top:1px solid var(--b-line);
+ border-radius:0 0 12px 12px;color:var(--b-ink);overflow-wrap:anywhere
+}
+body #content .team-room .project-agent[open]{padding-bottom:16px}
+body #content .team-room .project-agent summary{
+ display:flex;gap:9px;align-items:center;list-style:none;min-height:50px;padding:9px 0;
+ font:610 14px/1.45 var(--b-font);color:var(--b-accent)
+}
+.project-agent summary::-webkit-details-marker{display:none}
+.project-agent summary:before{
+ content:'';width:19px;height:19px;flex:none;
+ mask:url(waveform.svg) center/contain no-repeat;background:currentColor
+}
+.project-agent summary:after{
+ content:'';flex:none;margin:-4px 5px 0 auto;width:7px;height:7px;
+ border-bottom:1.6px solid;border-right:1.6px solid;transform:rotate(45deg)
+}
+.project-agent[open] summary:after{transform:rotate(225deg);margin-top:4px}
+body[data-screen] #content .team-room .project-agent p{
+ margin:0 0 12px;max-width:86ch;font:430 14px/1.55 var(--b-font);color:var(--b-muted)
+}
+.project-agent :is(.pa-questions,.pa-actions){
+ display:flex;flex-wrap:wrap;align-items:center;gap:8px
+}
+body[data-screen] #content .team-room .project-agent button{
+ cursor:pointer;max-width:100%;min-height:40px;white-space:normal;overflow-wrap:anywhere;
+ border:1px solid var(--b-line);border-radius:7px;color:var(--b-ink);
+ font:575 14px/1.4 var(--b-font);background:var(--b-paper);padding:8px 13px;box-shadow:none
+}
+body[data-screen] #content .team-room .project-agent button:is([aria-pressed=true],:enabled:hover){
+ color:var(--b-accent);background:var(--b-soft);
+ border-color:color-mix(in srgb,var(--b-accent) 46%,var(--b-line))
+}
+body[data-screen] #content .team-room .project-agent button.pa-share{
+ background:#095b47;color:white;border-color:transparent
+}
+body[data-screen] #content .team-room .project-agent button.pa-share:enabled:hover{background:#253eae}
+body[data-screen] #content .team-room .project-agent button:disabled{opacity:.56;cursor:default}
+body #content .team-room .project-agent :is(button,summary,input):focus-visible{
+ outline:2px solid var(--b-accent);outline-offset:3px
+}
+.project-agent .pa-result{
+ display:grid;gap:10px;margin-top:16px;padding-top:15px;border-top:1px solid var(--b-line);
+ min-width:0;grid-template-columns:minmax(0,1fr)
+}
+body #content .team-room .project-agent .pa-result strong{
+ font:650 14px/1.45 var(--b-font);color:var(--b-ink);letter-spacing:-.01em
+}
+.project-agent .pa-preview,.team-room .tr-agent-note span{
+ white-space:pre-wrap;color:var(--b-ink);font:460 14px/1.65 var(--b-font);
+ background:var(--b-surface);border-left:2px solid var(--b-accent);padding:10px 14px;
+ overflow-wrap:anywhere;min-width:0
+}
+.project-agent .pa-preview::first-line,.team-room .tr-agent-note span::first-line{
+ color:var(--b-accent);font-size:13px;font-weight:570;
+}
+body #content .team-room .project-agent label{
+ display:flex;align-items:flex-start;gap:9px;cursor:pointer;color:var(--b-ink);
+ padding:6px 0;margin:0;font:485 14px/1.5 var(--b-font)
+}
+body #content .team-room .project-agent input[type=checkbox]{
+ flex:none;margin:2px 0 0;width:17px;height:17px;min-height:0;accent-color:#095b47
+}
+body[data-screen] #content .team-room .project-agent .pa-status:not(:empty){
+ display:block;color:var(--b-muted);font:480 13px/1.55 var(--b-font);margin:10px 0 0
+}
+@container room (max-width:445px){
+ body #content .team-room .project-agent{padding-inline:14px}
+ .project-agent .pa-questions button{flex:1 1 auto}
+ .team-room .tr-thread li.tr-agent-note{grid-template-columns:minmax(0,1fr);gap:5px}
+}

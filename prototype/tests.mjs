@@ -2,8 +2,9 @@ import assert from 'node:assert/strict'
 import {shortlist,registerActions} from './site-actions.js'
 import {tasks,update,review,match} from './board.js'
 const query={skill:'Python',minutes:120}
-let tool
-registerActions({register:x=>{tool=x}})
+const actions=new Map()
+registerActions({register:x=>actions.set(x.name,x)})
+const tool=actions.get('read_open_tasks')
 assert.equal(tool.effect,'read')
 assert.equal(tool.execute(query).tasks.length,2)
 assert.equal(shortlist({...query,minutes:119}).tasks.length,1)

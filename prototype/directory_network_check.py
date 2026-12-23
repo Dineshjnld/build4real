@@ -10,7 +10,7 @@ with sync_playwright() as pw:
  p.goto('http://127.0.0.1:8746/')
  p.locator('#ask').click()
  expect(p.locator('#ns-input')).to_be_visible(timeout=18000)
- expect(p.locator('#agent-app')).to_contain_text('2 website actions connected')
+ expect(p.locator('#agent-app')).to_contain_text('4 website actions connected')
  def ask(kind,city,keyword='Any'):
   return p.evaluate("async a=>(await import('./site-actions.js')).readDirectory(a)",dict(kind=kind,city=city,keyword=keyword))
  assert ask('companies','Nellore')['results'][0]['name']=='Tech Minds IT Solutions'

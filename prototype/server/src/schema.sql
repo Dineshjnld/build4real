@@ -478,7 +478,10 @@ CREATE OR REPLACE VIEW scout_candidates AS
  FROM scout_job_pool c
  WHERE EXISTS (
   SELECT 1 FROM agent_capabilities a WHERE a.owner_id=c.owner_id AND a.enabled
-  AND a.skill=ANY(c.skills) AND a.years BETWEEN coalesce(c.min_years,0) AND coalesce(c.max_years,80))
+  AND a.skill=ANY(c.skills) AND a.years BETWEEN coalesce(c.min_years,0) AND coalesce(c.max_years,80)
+  AND (c.min_years IS NOT NULL OR a.years>0)
+  AND ((c.min_years IS NOT NULL AND a.years>0) OR
+       split_part(c.job,' · ',2) !~* '\m(senior|sr|staff|principal|lead|director|head|vp|manager|architect)\M'))
  UNION ALL
  SELECT s.owner_id,s.tool,o.id::text,o.job,o.listing_url,o.checked,o.valid_until,true
  FROM active_scouts s JOIN agent_capabilities a ON a.owner_id=s.owner_id AND a.enabled

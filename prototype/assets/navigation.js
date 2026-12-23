@@ -1,65 +1,96 @@
-// Only layout choices persist. A laptop preference should never hide phone navigation.
+// Every route shares one navigation bar. Only the viewport can change its layout.
 const header=document.querySelector('body > header')
 const rail=document.querySelector('#rail-toggle')
-const tip=document.querySelector('#rail-tip')
-const brand=header.querySelector('.brand')
-const caption=document.createElement('span')
-caption.textContent=brand.lastChild.textContent
-brand.lastChild.replaceWith(caption)
+const primary=document.getElementById('primary-links')
+const more=document.getElementById('more-trigger'),panel=document.getElementById('more-views')
+const places=document.getElementById('more-places'),builderLink=primary.querySelector('[href="#builders"]')
+const ribbon=document.querySelector('.lab-ribbon')
+export const viewLinks=[...document.querySelectorAll('#primary-links a,#more-views a[href^="#"],#my-profile,#my-agent')]
 const desktop=matchMedia('(min-width:991px)')
-const shortcuts=/Mac|iPhone|iPad/.test(navigator.platform)?'⌘ \\':'Ctrl \\'
-const compact={desktop:false,mobile:false}
-for(const key in compact){
- try{compact[key]=localStorage.getItem('b4r.nav.'+key)==='compact'}catch{}
+
+let hideOnPhone=false
+try{hideOnPhone=localStorage.getItem('b4r.nav.mobile')==='compact'}catch{}
+
+const open=()=>panel.matches(':popover-open')
+function position(){
+ const box=more.getBoundingClientRect()
+ panel.style.setProperty('--more-center',box.left+box.width/2+'px')
 }
-const mode=()=>desktop.matches?'desktop':'mobile'
-let pending
-function resizeMaps(){
- cancelAnimationFrame(pending)
- pending=requestAnimationFrame(()=>window.dispatchEvent(new Event('resize')))
+function close(restore=false){
+ if(open())panel.hidePopover()
+ if(restore)more.focus({preventScroll:true})
 }
-function dismiss(){tip.hidden=true}
-function sync(){
- dismiss()
- const closed=compact[mode()]
- document.body.classList.toggle('rail-compact',desktop.matches&&closed)
- document.body.classList.toggle('links-closed',!desktop.matches&&closed)
+export function selectView(screen){
+ close()
+ // The mobile bar has room for four destinations and More. Move the actual
+ // link so tab order, shortcuts and current-page semantics stay in sync.
+ if(desktop.matches&&!primary.contains(builderLink))primary.querySelector('[href="#projects"]').after(builderLink)
+ if(!desktop.matches&&!places.contains(builderLink))places.append(builderLink)
+ if(ribbon.parentElement!==header)header.append(ribbon)
+ const closed=!desktop.matches&&hideOnPhone
+ document.body.classList.toggle('links-closed',closed)
  rail.setAttribute('aria-expanded',String(!closed))
- rail.setAttribute('aria-label',desktop.matches?(closed?'Expand sidebar':'Collapse sidebar'):(closed?'Show navigation':'Hide navigation'))
- if(!desktop.matches&&closed&&header.querySelector('nav').contains(document.activeElement))rail.focus()
- resizeMaps()
+ rail.title=closed?'Show navigation':'Hide navigation'
+ rail.setAttribute('aria-label',rail.title)
+ if(closed&&primary.contains(document.activeElement))rail.focus()
+ for(const link of viewLinks){
+  if(link.hash==='#'+screen)link.setAttribute('aria-current','page')
+  else link.removeAttribute('aria-current')
+ }
+ const current=panel.querySelector('a[aria-current]')
+ more.classList.toggle('current',!!current)
+ if(current)more.setAttribute('aria-description','Current view: '+current.textContent)
+ else more.removeAttribute('aria-description')
+ requestAnimationFrame(()=>window.dispatchEvent(new Event('resize')))
 }
 rail.onclick=()=>{
- const key=mode()
- compact[key]=!compact[key]
- try{localStorage.setItem('b4r.nav.'+key,compact[key]?'compact':'open')}catch{}
- sync()
+ hideOnPhone=!hideOnPhone
+ try{localStorage.setItem('b4r.nav.mobile',hideOnPhone?'compact':'open')}catch{}
+ selectView(document.body.dataset.screen)
 }
-desktop.addEventListener('change',sync)
-window.addEventListener('keydown',event=>{
- if(event.key==='Escape')dismiss()
+desktop.addEventListener('change',()=>selectView(document.body.dataset.screen))
+
+window.addEventListener('resize',()=>{if(open())position()})
+panel.addEventListener('beforetoggle',event=>{
+ const opening=event.newState==='open'
+ more.setAttribute('aria-expanded',String(opening))
+ if(opening){
+  position()
+  panel.querySelector('[data-launch="lab-theme"]').textContent=document.body.dataset.theme==='dark'?'Light theme':'Dark theme'
+ }
+})
+panel.addEventListener('click',event=>{
+ const control=event.target.closest('a,button')
+ if(!control)return
+ close(true)
+ if(control.dataset.launch)document.getElementById(control.dataset.launch).click()
+})
+document.addEventListener('focusin',event=>{
+ if(open()&&event.target!==more&&!panel.contains(event.target))close()
+})
+more.addEventListener('keydown',event=>{
+ if(!['ArrowDown','ArrowUp'].includes(event.key))return
+ event.preventDefault()
+ if(!open())panel.showPopover()
+ const items=choices()
+ items[event.key==='ArrowUp'?items.length-1:0]?.focus()
+})
+function choices(){
+ // The two columns are semantic groups. Arrow keys follow their visual rows.
+ return [...panel.querySelectorAll('a,button')].filter(el=>el.offsetWidth)
+  .sort((a,b)=>a.offsetTop-b.offsetTop||a.offsetLeft-b.offsetLeft)
+}
+panel.addEventListener('keydown',event=>{
+ if(!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Home','End'].includes(event.key))return
+ const items=choices()
+ const i=items.indexOf(event.target)
+ const step={ArrowDown:2,ArrowUp:-2,ArrowLeft:-1,ArrowRight:1,Home:-i,End:items.length-1-i}[event.key]
+ event.preventDefault();items[(i+step+items.length)%items.length]?.focus()
+})
+document.addEventListener('keydown',event=>{
+ if(open()&&event.key==='Escape'){event.preventDefault();close(true);return}
  if(event.defaultPrevented||event.repeat||event.isComposing||!(event.ctrlKey||event.metaKey)||event.altKey||event.shiftKey||event.key!=='\\')return
- if(document.querySelector('dialog[open],#map-work.wide')||event.target.closest?.('input,textarea,select,[contenteditable]'))return
+ if(desktop.matches||document.querySelector('dialog[open],#map-work.wide')||event.target.closest?.('input,textarea,select,[contenteditable]'))return
  event.preventDefault()
  rail.click()
 })
-document.querySelector('body > main').addEventListener('transitionend',event=>{
- if(event.target===event.currentTarget&&event.propertyName==='margin-left')resizeMaps()
-})
-function hint(item){
- if(!desktop.matches||(!compact.desktop&&item!==rail))return
- const box=item.getBoundingClientRect()
- tip.textContent=item===rail?rail.getAttribute('aria-label')+'   '+shortcuts:item.textContent.trim()
- tip.hidden=false
- tip.style.left=(header.getBoundingClientRect().right+8)+'px'
- tip.style.top=Math.max(8,Math.min(innerHeight-tip.offsetHeight-8,box.y+(box.height-tip.offsetHeight)/2))+'px'
-}
-for(const item of header.querySelectorAll('a,.tools button,#rail-toggle')){
- item.addEventListener('pointerenter',event=>{if(event.pointerType!=='touch')hint(item)})
- item.addEventListener('focus',()=>{if(item.matches(':focus-visible'))hint(item)})
- for(const type of ['pointerleave','blur','click'])item.addEventListener(type,dismiss)
-}
-header.addEventListener('scroll',dismiss,{passive:true})
-window.addEventListener('resize',dismiss)
-window.addEventListener('hashchange',dismiss)
-sync()

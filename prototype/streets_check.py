@@ -1,3 +1,4 @@
+from map_ui import open_map, expect_map_overview
 from playwright.sync_api import sync_playwright, expect
 
 with sync_playwright() as pw:
@@ -10,7 +11,7 @@ with sync_playwright() as pw:
         page.on('request',lambda r:external.append(r.url) if r.url.startswith('https:') else None)
         page.on('response',lambda r:tiles.append(r.url) if r.ok and '/planet/' in r.url else None)
         page.on('pageerror',lambda e:errors.append(str(e)))
-        page.goto('http://127.0.0.1:8746/')
+        open_map(page)
         page.locator('#suggested button').filter(has_text='Hyderabad').click()
         expect(page.locator('#map-state')).to_contain_text('Hyderabad',timeout=20000)
         labels=page.locator('.city-labels span')
@@ -37,7 +38,7 @@ with sync_playwright() as pw:
             expect(status).to_contain_text('receives your IP')
         expect(labels.first).to_be_visible(timeout=10000)
         page.locator('#fit').click()
-        expect(page.locator('#map-state')).to_contain_text('Project hubs')
+        expect_map_overview(page)
         assert not errors,errors
         assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
         page.close()

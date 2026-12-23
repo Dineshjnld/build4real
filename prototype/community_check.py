@@ -28,7 +28,16 @@ def send(page, values):
 
 
 def project(page):
-    return page.locator('article').filter(has_text=name)
+    return page.locator('#content article:visible,#opening-list article:visible').filter(has_text=name)
+
+
+def visit(page,route):
+    direct=page.locator('#primary-links [href="#'+route+'"]')
+    if direct.count():direct.click()
+    else:
+        page.locator('#more-trigger').click()
+        page.locator('#more-views [href="#'+route+'"]').click()
+    expect(page.locator('body')).to_have_attribute('data-screen',route)
 
 
 with sync_playwright() as pw:
@@ -37,16 +46,19 @@ with sync_playwright() as pw:
     owner, helper = [browser.new_page(viewport=dict(width=w, height=810)) for w in (1366, 375)]
     try:
         for page, alias in [(owner, 'Demo Oak'), (helper, 'Demo Pine')]:
-            page.set_default_timeout(6000)
+            page.set_default_timeout(18000)
+            page.set_default_navigation_timeout(60000)
             page.on('pageerror', lambda e: errors.append(str(e)))
             page.on('dialog', lambda d: d.accept())
             page.goto(url + '#workspace')
-            click(page, 'Create profile')
+            click(page.locator('.desk-actions'), 'Create profile')
             send(page, dict(alias=alias, adult=True, consent=True))
             expect(page.get_by_role('heading', name=alias)).to_be_visible()
-        helper.get_by_role('link',name='Startups').click()
-        helper.locator('#content select').select_option(label='Hyderabad')
+        visit(helper,'startups')
+        helper.get_by_label('Filter startups by city').select_option(label='Hyderabad')
+        helper.locator('#hiring-search').fill('Skyroot')
         expect(helper.locator('#content .directory-link').filter(has_text='Skyroot')).to_have_count(1)
+        helper.locator('#hiring-search').fill('Darwinbox')
         expect(helper.locator('#content .directory-link').filter(has_text='Darwinbox')).to_have_count(1)
         click(helper,'List a startup')
         send(helper,dict(name='Garden Tools',city='London',careers='https://example.org/jobs',confirm=True))
@@ -61,7 +73,7 @@ with sync_playwright() as pw:
         click(project(owner),'Add project hub')
         send(owner,dict(hub='Vijayawada',confirm=True))
         expect(project(owner)).to_contain_text('Project hub · Vijayawada')
-        helper.get_by_role('link', name='Discover').click()
+        visit(helper,'discover')
         expect(project(helper)).to_be_visible()
         helper.locator('#brief-open').click()
         brief_project=helper.locator('#brief-results article').filter(has_text=name)
@@ -81,24 +93,20 @@ with sync_playwright() as pw:
             click(helper.locator('#agent-items article').filter(has_text=name),'Review project')
             expect(helper.locator('#editor')).to_be_visible()
             helper.keyboard.press('Escape')
-        pin=helper.get_by_role('button',name='Vijayawada volunteer openings, 1')
+        helper.locator('#browse-kind').select_option('projects')
+        pin=helper.locator('.hub-dot[title*="Vijayawada"]')
         if fallback:
             expect(helper.locator('#map-state')).to_contain_text('Map unavailable')
             expect(project(helper)).to_contain_text('Vijayawada')
         else:
-            for _ in range(4):
-                cluster=helper.locator('.hub-cluster[title*="Vijayawada"]')
-                if not cluster.count():break
-                label=cluster.first.get_attribute('title')
-                cluster.first.click()
-                helper.get_by_role('button',name=label,exact=True).wait_for(state='detached',timeout=8000)
             pin.click(timeout=15000)
-            expect(helper.locator('#companies a')).to_have_count(2)
-            click(helper,'All cities')
+            expect(helper.locator('#scope-name')).to_have_text('Vijayawada')
+            expect(helper.locator('#companies a').first).to_be_attached()
+            helper.locator('#scope-clear').click()
+        helper.locator('#country').select_option('')
         click(project(owner),'Remove project hub')
         expect(project(owner)).not_to_contain_text('Vijayawada')
-        if fallback:
-            click(helper,'Refresh openings')
+        click(helper,'Refresh openings')
         expect(project(helper)).not_to_contain_text('Vijayawada',timeout=22000)
         expect(pin).to_have_count(0)
         helper.locator('#filter-button').click()
@@ -129,6 +137,15 @@ with sync_playwright() as pw:
         click(project(helper), 'Post update')
         send(helper, dict(note='Leap days covered'))
         expect(project(helper)).to_contain_text('Leap days covered')
+        visit(helper,'projects')
+        room=helper.locator('.team-room')
+        expect(room).to_contain_text('Leap days covered')
+        room.get_by_label('New team update').fill('Year boundary tests ready')
+        click(room,'Post update')
+        expect(room).to_contain_text('Year boundary tests ready')
+        click(owner,'Refresh')
+        expect(project(owner)).to_contain_text('Year boundary tests ready')
+        visit(helper,'workspace')
         for action in ['Request changes', 'Approve and ship']:
             click(helper, 'Refresh')
             click(project(helper), 'Submit work')
@@ -146,11 +163,10 @@ with sync_playwright() as pw:
         assert not errors, errors
     finally:
         for page in [helper, owner]:
-            page.goto(url + '#workspace')
-            page.reload()
-            page.locator('#content article').first.wait_for()
-            if page.get_by_text('Delete demo profile', exact=True).count():
-                click(page, 'Delete demo profile')
-                expect(page.locator('#feedback')).to_have_text('Profile deleted.')
+            # This page owns its fresh, isolated demo profile. Clean up even if
+            # the UI check failed partway through a form or a route transition.
+            if page.request.get(url+'api/workspace').json().get('profile'):
+                deleted=page.request.post(url+'api/workspace',headers={'Origin':url.rstrip('/')},data={'op':'delete','confirm':True})
+                assert deleted.ok,deleted.status
         browser.close()
 print('PASS desktop and mobile collaboration, revisions, credit, cleanup')

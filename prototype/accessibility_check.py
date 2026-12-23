@@ -3,11 +3,11 @@ from pathlib import Path
 import os
 import json
 from playwright.sync_api import sync_playwright, expect
-from layout_matrix_check import HOME,OUT,SCREENS
+from layout_matrix_check import HOME,OUT,SCREENS,ready
 
 AXE=Path(os.environ.get('B4R_AXE', Path(os.environ.get('LOCALAPPDATA','.'))/'Build4Real/layout-audit/node_modules/axe-core/axe.min.js'))
 RUN="""async () => {
- const {violations,incomplete}=await window.axe.run(document,{
+  const {violations,incomplete}=await window.axe.run(document,{preload:false,
    runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']},
    resultTypes:['violations','incomplete']
  })
@@ -22,7 +22,7 @@ RUN="""async () => {
 def audit(browser):
     results={}
     page=browser.new_page(viewport=dict(width=1366,height=768),reduced_motion='reduce')
-    page.goto(HOME+'#workspace')
+    page.goto(HOME,wait_until='domcontentloaded',timeout=60000)
     page.evaluate(AXE.read_text(encoding='utf8')+'\n;void 0')
     def verify(name):
         results[name]=page.evaluate(RUN)
@@ -31,13 +31,19 @@ def audit(browser):
         page.set_viewport_size(dict(width=width,height=height))
         for screen in SCREENS:
             page.evaluate('(s)=>location.hash=s',screen)
-            expect(page.locator('body')).to_have_attribute('data-screen',screen)
-            if screen!='discover':
-                page.wait_for_selector('#content > *:visible')
-            else:
-                expect(page.locator('#map-state')).to_contain_text('Project hubs',timeout=18000)
-            page.evaluate('document.fonts.ready')
+            ready(page,screen)
             verify(f'{screen}-{width}')
+            if screen=='home':
+                page.locator('#more-trigger').click()
+                expect(page.locator('#more-views')).to_be_visible()
+                verify(f'more-{width}')
+                page.keyboard.press('Escape')
+                page.locator('#all-hubs').click()
+                if page.locator('#city-globe').is_hidden() and page.locator('#show-globe').is_enabled():
+                    page.locator('#show-globe').click()
+                page.wait_for_selector('#globe-stage:not([aria-busy]) canvas,#globe-note:not(:empty)')
+                verify(f'cities-{width}')
+                page.keyboard.press('Escape')
             if screen=='workspace':
                 page.locator('.agent-figure').click()
                 verify(f'activity-{width}')

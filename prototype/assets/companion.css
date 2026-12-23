@@ -2,13 +2,17 @@
 body:has(dialog[open],#map-work.wide) #guide,body[data-screen=discover]:has(.street-option[open]) #guide{display:none}
 body #guide #guide-float{margin:0;display:grid;place-items:center;background:radial-gradient(circle at 40% 26%,#536f97,#182440 69%);color:var(--eyes);border:1px solid #6881a9;border-radius:50%;width:100%;height:100%;padding:0;box-shadow:0 3px 6px #1020412b,0 6px 20px #10204126;touch-action:none;user-select:none;cursor:grab}
 #guide-float svg{width:91%;height:auto;pointer-events:none;overflow:visible}
+body > header #guide.in-rail{position:static;width:38px;height:38px;flex:none}
+body #guide.in-rail #guide-float{display:flex;align-items:center;justify-content:center;gap:13px;background:transparent;color:var(--muted);border:0;border-radius:9px;box-shadow:none;font:520 14px var(--b-font);cursor:pointer}
+body #guide.in-rail #guide-float:is(:hover,[aria-expanded=true]){background:var(--wash);color:var(--accent)}
+#guide.in-rail #guide-float svg{display:none}
+#guide.in-rail #guide-float:before{content:'';width:20px;height:20px;flex:none;mask:url(waveform.svg) center/contain no-repeat;background:currentColor}
 #guide.moving #guide-float{cursor:grabbing}
 #guide .guide-face{transform-origin:32px 48px}
 #guide .guide-eyes{transform-origin:32px 33px}
 #guide[data-talking] #guide-float{box-shadow:0 0 0 5px #3cd9bd47,0 0 0 10px #449aed2b}
 body #guide-panel{box-sizing:border-box;position:fixed;right:16px;bottom:86px;width:min(356px,calc(100vw - 24px));max-height:calc(100dvh - 102px);overflow:auto;overscroll-behavior:contain;background:white;color:#182845;border-radius:18px;border:1px solid #d5dfef;box-shadow:0 18px 65px #08193338,0 4px 14px #08193313;scrollbar-width:thin;text-align:left;font:14px/1.5 Inter,system-ui,sans-serif}
 #guide[data-side=left] #guide-panel{right:auto;left:12px}
-#guide.in-rail #guide-panel{left:calc(var(--rail) + 10px);bottom:22px;max-height:calc(100dvh - 44px)}
 #guide-panel .guide-top{background:#17263e;color:#fff;padding:15px 17px;display:flex;align-items:center;gap:8px}
 #guide-panel .guide-top>div{margin-right:auto}
 #guide-panel h2{font-size:20px;line-height:1.35;margin:1px 0 0;color:white}
@@ -43,7 +47,7 @@ body #guide-panel{box-sizing:border-box;position:fixed;right:16px;bottom:86px;wi
 @media(max-width:990px){#guide{width:48px;height:48px}body #guide-panel{right:12px;bottom:74px;max-height:calc(100dvh - 86px)}#guide-panel textarea{font-size:16px}}
 @media(max-height:540px){body #guide-panel{top:10px;bottom:10px;max-height:none}#guide-panel .guide-top{padding-block:10px}}
 @media(prefers-reduced-motion:no-preference){
- #guide:not(.moving){transition:top .54s cubic-bezier(.18,.78,.32,1),left .54s cubic-bezier(.18,.78,.32,1)}
+ #guide:not(.moving):not(.in-rail){transition:top .54s cubic-bezier(.18,.78,.32,1),left .54s cubic-bezier(.18,.78,.32,1)}
  #guide-float:hover .guide-face,#guide-float:focus-visible .guide-face{transform:rotate(-8deg)}
  #guide .guide-face{transition:transform .23s ease-out}
  #guide .guide-eyes{animation:guide-blink 3.8s 1}

@@ -1,11 +1,13 @@
 from playwright.sync_api import sync_playwright
+import sys
+port=sys.argv[1] if len(sys.argv)>1 else '8746'
 with sync_playwright() as p:
  b=p.chromium.launch()
  for w in [1440,390]:
   page=b.new_page(viewport=dict(width=w,height=1000),device_scale_factor=.6)
   page.on('pageerror',lambda e: print(e))
-  page.set_default_timeout(6000)
-  page.goto('http://127.0.0.1:8760/?view=jobs#opportunities')
+  page.set_default_timeout(20000)
+  page.goto(f'http://127.0.0.1:{port}/?view=jobs#opportunities',wait_until='domcontentloaded',timeout=60000)
 
   page.wait_for_selector('.job-tile')
   page.wait_for_timeout(400)

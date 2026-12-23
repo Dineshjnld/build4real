@@ -1,3 +1,4 @@
+from map_ui import open_map, expect_map_overview
 from playwright.sync_api import sync_playwright,expect
 with sync_playwright() as pw:
  b=pw.chromium.launch(channel='chrome')
@@ -7,8 +8,7 @@ with sync_playwright() as pw:
   errors=[];calls=[]
   p.on('pageerror',lambda e:errors.append(str(e)))
   p.on('request',lambda r:calls.append(r.url) if r.url.endswith('shortlist') or '/api/ai/' in r.url else None)
-  p.goto('http://127.0.0.1:8746/')
-  expect(q('#map-state')).to_contain_text('Project hubs',timeout=25000)
+  open_map(p)
   q('#brief-open').click()
   q('#brief-query').fill('Flutter jobs')
   q('#brief-local').click()
@@ -21,7 +21,7 @@ with sync_playwright() as pw:
   q('#brief form[method=dialog] button').click()
   expect(q('#watch-list .all-matches')).to_have_text('All matches (2)')
   p.reload()
-  expect(q('#map-state')).to_contain_text('Project hubs',timeout=25000)
+  expect_map_overview(p)
   q('#country').select_option('AU')
   expect(q('#watch-status')).to_contain_text('0 new')
   expect(q('#watch-list .all-matches')).to_have_text('All matches (2)')

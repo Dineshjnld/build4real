@@ -1,0 +1,123 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 660 404" fill="none">
+<defs>
+ <linearGradient id="ceramic" x1=".28" y1="0" x2=".62" y2="1"><stop stop-color="#fff"/><stop offset=".56" stop-color="#f4f6ff"/><stop offset=".83" stop-color="#dce3f4"/><stop offset="1" stop-color="#a6b5dd"/></linearGradient>
+ <linearGradient id="edge"><stop stop-color="#a1acc8"/><stop offset=".09" stop-color="#e1e7f6"/><stop offset=".47" stop-color="#c0cce8"/><stop offset=".56" stop-color="#a9b5d5"/><stop offset=".9" stop-color="#94a4cc"/><stop offset="1" stop-color="#d5ddf0"/></linearGradient>
+ <linearGradient id="blueEdge"><stop stop-color="#1327b8"/><stop offset=".06" stop-color="#718aff"/><stop offset=".21" stop-color="#3a5ceb"/><stop offset=".51" stop-color="#2a4ada"/><stop offset=".56" stop-color="#1930b6"/><stop offset=".85" stop-color="#0e239e"/><stop offset="1" stop-color="#5573ff"/></linearGradient>
+ <linearGradient id="blue" x1=".2" y1=".08" x2=".8" y2="1"><stop stop-color="#9baeff"/><stop offset=".26" stop-color="#6f8aff"/><stop offset=".7" stop-color="#3a59ec"/><stop offset="1" stop-color="#273fd5"/></linearGradient>
+ <linearGradient id="glass" x1="0" y1="0" x2=".84" y2="1"><stop stop-color="#384673"/><stop offset=".39" stop-color="#15214d"/><stop offset="1" stop-color="#060c25"/></linearGradient>
+ <linearGradient id="shine" x1=".2" y1="0" x2=".8" y2="1"><stop stop-color="#fff" stop-opacity=".66"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+ <linearGradient id="orange" x1=".1" y1="0" x2=".65" y2="1"><stop stop-color="#ffce83"/><stop offset=".31" stop-color="#ff9657"/><stop offset=".83" stop-color="#f45b32"/><stop offset="1" stop-color="#d2351b"/></linearGradient>
+ <linearGradient id="purple" x1="0" y1="0" x2=".7" y2="1"><stop stop-color="#d8ccff"/><stop offset=".3" stop-color="#b298fb"/><stop offset=".79" stop-color="#8052e4"/><stop offset="1" stop-color="#5327b6"/></linearGradient>
+ <linearGradient id="green" x1=".1" y1="0" x2=".8" y2="1"><stop stop-color="#a3edcf"/><stop offset=".4" stop-color="#52caa4"/><stop offset=".9" stop-color="#138769"/><stop offset="1" stop-color="#106b56"/></linearGradient>
+ <linearGradient id="gold" x1=".3" y1="0" x2=".65" y2="1"><stop stop-color="#fff4b6"/><stop offset=".35" stop-color="#ffda63"/><stop offset=".89" stop-color="#ffac28"/><stop offset="1" stop-color="#ef7f1a"/></linearGradient>
+ <radialGradient id="ball" cx=".32" cy=".24" r=".82"><stop stop-color="#e2e9ff"/><stop offset=".29" stop-color="#829aff"/><stop offset=".77" stop-color="#3051e4"/><stop offset="1" stop-color="#1630a8"/></radialGradient>
+ <radialGradient id="body" cx=".29" cy=".19" r=".93"><stop stop-color="#fff"/><stop offset=".5" stop-color="#f6f8ff"/><stop offset=".74" stop-color="#d5e0ff"/><stop offset=".95" stop-color="#94a9e0"/><stop offset="1" stop-color="#c7d7ff"/></radialGradient>
+ <radialGradient id="ambient"><stop stop-color="#3642ac" stop-opacity=".42"/><stop offset="1" stop-color="#4252bd" stop-opacity="0"/></radialGradient>
+ <pattern id="dots" x="1" y="0" width="18" height="18" patternUnits="userSpaceOnUse"><circle r=".9" cx="9" cy="9" fill="#7483a8"/></pattern>
+ <radialGradient id="fade"><stop offset=".1" stop-color="white"/><stop offset=".67" stop-color="white" stop-opacity=".78"/><stop offset="1" stop-color="white" stop-opacity="0"/></radialGradient>
+ <mask id="pattern"><ellipse cx="330" cy="198" rx="370" ry="248" fill="url(#fade)"/></mask>
+ <filter id="blur" x="-60%" y="-100%" width="220%" height="300%"><feGaussianBlur stdDeviation="6"/></filter>
+ <filter id="glow" x="-160%" y="-160%" width="420%" height="420%"><feGaussianBlur stdDeviation="3"/></filter>
+ <path id="lid" d="M-67-7-16-34Q0-42 16-34L67-7Q80 0 67 8L16 35Q0 43-16 35L-67 8Q-80 0-67-7Z"/>
+ <path id="shell" d="M-73.5 0v13q0 5 7 9L-16 49Q0 57 16 49L67 22q6.5-4 6.5-9V0Z"/>
+ <g id="plinth">
+  <ellipse cy="29" cx="5" rx="99" ry="49" fill="url(#ambient)"/>
+  <use xlink:href="#lid" transform="translate(3 20)" fill="#454c84" opacity=".24" filter="url(#blur)"/>
+  <use xlink:href="#shell" fill="url(#edge)"/>
+  <use xlink:href="#lid" fill="url(#ceramic)" stroke="#fff" stroke-width="1.6"/>
+  <use xlink:href="#lid" transform="scale(.87)" fill="#fff" stroke="#d6def3"/>
+  <ellipse cx="2" cy="-3" rx="46" ry="21" fill="url(#ambient)"/>
+  <path d="m-52 25 11 6" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>
+ </g>
+ <path id="wires" d="M110 110l79 42q10 5 20 0l9-5q10-5 20 0l92 49 86-46q14-7 27 0l6 3q11 6 22 0l76-42M113 290l97-51q10-6 20 0l10 5q10 5 20 0l70-38 69 37q11 6 22 0l9-5q10-5 20 0l96 52"/>
+ <path id="orbit" d="M110 110 261 31q14-7 27 0l29 15q13 7 26 0l29-15q13-7 26 0l149 80M113 286l147 79q13 7 26 0l30-16q14-7 28 0l31 16q13 7 26 0l145-79"/>
+ <path id="spark" d="M0-13Q1-1 11 0Q1 1 0 13Q-1 1-11 0Q-1-1 0-13Z"/>
+</defs>
+<path fill="url(#dots)" opacity=".53" mask="url(#pattern)" d="M0 0h660v404H0z"/>
+<use xlink:href="#orbit" stroke="#9ca9d4" stroke-width="1.65" stroke-dasharray="2 7" stroke-linecap="round"/>
+<use xlink:href="#wires" transform="translate(0 4)" stroke="#a9acc7" stroke-width="6" stroke-opacity=".3" filter="url(#glow)"/>
+<use xlink:href="#wires" stroke="#c6d1f7" stroke-width="7"/>
+<use xlink:href="#wires" stroke="white" stroke-width="4.5"/>
+<use xlink:href="#wires" stroke="#748df4" stroke-width="2.2"/>
+<g fill="#3452d8" stroke="#fbfcff" stroke-width="2">
+ <circle cx="197" cy="154" r="5"/><circle cx="457" cy="155" r="5"/>
+ <circle cx="220" cy="236" r="5"/><circle cx="439" cy="235" r="5"/>
+</g>
+<!-- Portfolio -->
+<g transform="translate(110 100)">
+ <use xlink:href="#plinth"/>
+ <ellipse cy="-2" rx="42" ry="10" fill="#ab4320" opacity=".27" filter="url(#blur)"/>
+ <g transform="matrix(.97 .19 -.07 1 2 -32)">
+  <path d="M-15-21v-7q0-6 7-6H7q7 0 7 6v7" stroke="#bb441e" stroke-width="6"/>
+  <path d="M-17-22v-7q0-6 7-6H5q7 0 7 6v7" stroke="url(#orange)" stroke-width="5"/>
+  <rect x="-33" y="-25" width="73" height="53" rx="10" fill="#bd3e18"/>
+  <rect x="-39" y="-22" width="73" height="53" rx="9" fill="url(#orange)"/>
+  <path d="M-39-12q0-10 10-10H25q9 0 9 10v10Q3 12-39-2Z" fill="url(#orange)" stroke="#ffc891" stroke-width="1.3"/>
+  <path d="M-38-1Q0 13 33-1" stroke="#9b361d" stroke-opacity=".55" stroke-width="1.7"/>
+  <rect x="-8" y="0" width="11" height="11" rx="2.6" fill="#ffe7bc" stroke="#fff9e9"/>
+ </g>
+</g>
+<!-- Projects -->
+<g transform="translate(548 100)">
+ <use xlink:href="#plinth"/>
+ <g transform="matrix(.94 -.22 .04 1 -2 -29)">
+  <path d="M-44 11v-32q0-8 8-8h22l11 10h34q8 0 8 8v32q0 6-7 6h-65Q-44 27-44 11Z" fill="#ee8b20"/>
+  <rect x="-34" y="-24" width="61" height="41" rx="5" fill="#aec2ec"/>
+  <rect x="-29" y="-28" width="61" height="44" rx="5" fill="url(#ceramic)" stroke="#fff" transform="rotate(8)"/>
+  <path d="M-20-19h31m-31 6H2" stroke="#a5b7e6" stroke-width="3" stroke-linecap="round"/>
+  <path d="M-41 17l7-23q2-6 9-6h65q7 0 5 7l-6 26q-2 7-10 7h-61q-12 0-9-11Z" fill="url(#gold)" stroke="#ffdf81" stroke-width="1.4"/>
+ </g>
+</g>
+<!-- Builders -->
+<g transform="translate(111 280)">
+ <use xlink:href="#plinth"/>
+ <g transform="translate(21 -13) scale(.79)" fill="url(#blue)">
+  <circle cy="-41" r="17"/><path d="M-31 0a31 26 0 0 1 62 0q0 10-31 10T-31 0"/>
+ </g>
+ <g transform="translate(-13 -6)" fill="url(#purple)">
+  <circle cy="-44" r="19"/><path d="M-32 0a32 25 0 0 1 64 0Q32 12 0 12T-32 0"/>
+ </g>
+</g>
+<!-- Conversations -->
+<g transform="translate(547 280)">
+ <use xlink:href="#plinth"/>
+ <g transform="matrix(.96 -.14 .04 1 0 -32)">
+  <path d="M-36-4q0-30 37-30t40 27q1 27-35 32l-18 12-5-3 1-11Q-36 18-36-4" fill="#117b62"/>
+  <path d="M-41-6q0-29 38-29T34-6q0 30-36 30L-20 34l1-14Q-41 14-41-6Z" fill="url(#green)" stroke="#98edc8"/>
+  <g fill="#fff"><circle cx="-21" cy="-5" r="5"/><circle cx="-4" cy="-5" r="5"/><circle cx="13" cy="-5" r="5"/></g>
+ </g>
+</g>
+<!-- Layered cobalt matching station -->
+<g transform="translate(330 206) scale(1.36)">
+ <ellipse cy="30" rx="106" ry="53" fill="url(#ambient)"/>
+ <use xlink:href="#shell" y="9" fill="url(#blueEdge)"/>
+ <use xlink:href="#lid" y="8" fill="url(#blue)" stroke="#baccff"/>
+ <use xlink:href="#shell" y="-5" fill="url(#blueEdge)"/>
+ <use xlink:href="#lid" y="-6" fill="url(#blue)" stroke="#e5f1ff" stroke-width="1.5"/>
+ <use xlink:href="#lid" transform="translate(0 -6) scale(.9)" stroke="#fff" stroke-opacity=".42"/>
+ <ellipse cy="-7" rx="48" ry="23" fill="#031064" opacity=".58" filter="url(#blur)"/>
+ <path d="m-58 14 4 2m3 2 4 2m3 2 4 2" stroke="white" stroke-width="1.9" stroke-linecap="round"/>
+</g>
+<!-- Navigator -->
+<g transform="translate(330 142)">
+ <path d="M0-43v-24" stroke="#6b83c6" stroke-width="6" stroke-linecap="round"/>
+ <circle cy="-70" r="11" fill="url(#ball)"/>
+ <path d="M0 65c-25 0-40-8-40-22V29h80v14Q40 65 0 65" fill="url(#edge)"/>
+ <ellipse cy="48" rx="40" ry="17" fill="url(#blueEdge)"/>
+ <ellipse cy="43" rx="40" ry="17" fill="url(#ceramic)"/>
+ <rect x="-87" y="-12" width="174" height="48" rx="20" fill="url(#blueEdge)"/>
+ <rect x="-74" y="-49" width="148" height="109" rx="45" fill="url(#body)" stroke="white" stroke-width="1.4"/>
+ <path d="M-64-11Q-61-45-22-45H26Q56-43 64-18Q51-34 24-35H-29Q-54-34-64-11" fill="white"/>
+ <rect x="-63" y="-24" width="126" height="74" rx="32" fill="#adbde5"/>
+ <rect x="-61" y="-22" width="122" height="70" rx="30" fill="url(#glass)" stroke="#eaf4ff" stroke-width="1.5"/>
+ <path d="M-55 11Q-57-18-30-18H30Q46-17 52-7Q6-8-55 22Z" fill="url(#shine)" opacity=".36"/>
+ <path d="M-23 6v11m46-11v11" stroke="#4d93ff" stroke-width="17" stroke-linecap="round" filter="url(#glow)"/>
+ <path d="M-23 5v12m46-12v12" stroke="#a8f3ff" stroke-width="12" stroke-linecap="round"/>
+ <path d="M-7 24q7 7 14 0" stroke="#a9eeff" stroke-width="3" stroke-linecap="round"/>
+</g>
+<use xlink:href="#spark" transform="translate(426 84) scale(1.15)" fill="#ff7741"/>
+<use xlink:href="#spark" transform="translate(401 66) scale(.54)" fill="#ffad42"/>
+<use xlink:href="#spark" transform="translate(232 102) scale(.8)" fill="#5673ed"/>
+<circle cx="48" cy="223" r="5.2" fill="url(#ball)"/>
+<circle cx="606" cy="196" r="5" fill="url(#orange)"/>
+</svg>

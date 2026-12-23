@@ -1,4 +1,3 @@
-@import url("./shell.css");
 /* Guided requests share the workspace palette. Scope to the host so the
    embedded network runtime can still be used on its own. */
 body[data-screen] #bot[open]{

@@ -1,4 +1,5 @@
 """Check the identity, focus and collision bounds of city pins after camera changes."""
+from map_ui import open_map
 from playwright.sync_api import sync_playwright,expect
 with sync_playwright() as pw:
  b=pw.chromium.launch(channel='chrome')
@@ -6,9 +7,8 @@ with sync_playwright() as pw:
   p=b.new_page(viewport=dict(width=width,height=900),reduced_motion='reduce')
   errors=[]
   p.on('pageerror',lambda e:errors.append(str(e)))
-  p.goto('http://127.0.0.1:8746/')
+  open_map(p)
   q=p.locator
-  expect(q('#map-state')).to_contain_text('Project hubs',timeout=25000)
   q('#wide-view').click()
   q('#finder').fill('Knight21')
   expect(q('#suggested button')).to_have_count(1)

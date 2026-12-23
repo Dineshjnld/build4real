@@ -1,0 +1,254 @@
+/* Personal agent uses the same shell, typography and color tokens as Discover. */
+body.site-view[data-screen][data-theme]>header #my-agent{
+ display:flex;align-items:center;justify-content:center;order:8;gap:7px;
+ background:#095b47;color:white;border-radius:10px;min-height:38px;padding:0 13px;
+ text-decoration:none;font:620 14px/1.2 var(--b-font);letter-spacing:-.015em;white-space:nowrap;margin-left:5px
+}
+body.site-view[data-screen][data-theme]>header #my-agent:hover,
+body.site-view[data-screen][data-theme]>header #my-agent[aria-current]{background:#063c30}
+body.site-view[data-screen][data-theme]>header :is(#my-profile,#ask){
+ width:38px;min-width:38px;height:38px;min-height:38px;padding:0;gap:0;border:1px solid var(--b-line);color:var(--b-ink);
+ background:var(--b-paper);margin-left:4px
+}
+body.site-view[data-screen][data-theme]>header :is(#my-profile,#ask) span{
+ position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden
+}
+body.site-view[data-screen][data-theme]>header :is(#my-profile[aria-current],#my-profile:hover,#ask:hover){background:var(--b-soft);color:var(--b-accent)}
+body.site-view[data-screen][data-theme]>header #my-agent:before{display:none}
+@media(max-width:680px),(min-width:991px) and (max-width:1100px){
+ body.site-view[data-screen][data-theme]>header :is(#my-agent,#my-profile,#ask){
+  min-width:34px;width:34px;height:35px;min-height:35px;border-radius:9px;padding:0;gap:0;margin-left:3px
+ }
+ body.site-view[data-screen][data-theme]>header #my-agent span{position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden}
+}
+@media(max-width:369px){
+ body.site-view[data-screen][data-theme]>header #guide.in-rail{display:none}
+}
+body[data-screen=agent] main .topline .section-heading{display:none!important}
+body[data-screen=agent] main .topline{margin-bottom:10px}
+body[data-screen=agent] main #content{display:block;width:100%;min-width:0}
+body.site-view[data-screen=agent] main .topline #page-description{display:none}
+body.site-view[data-screen=agent] main .topline{min-height:0;margin:0;padding:0 0 18px}
+body[data-screen=agent] #content .own-dashboard{
+ display:grid;grid-template-columns:minmax(0,1.32fr) minmax(380px,1fr);
+ align-items:stretch;--desk-height:clamp(580px,73vh,748px);
+ color:var(--b-ink);background:var(--b-paper);letter-spacing:-.008em;
+ overflow-wrap:anywhere;overflow:hidden;border:1px solid var(--b-line);border-radius:20px;
+ box-shadow:0 4px 9px #21392004,0 12px 40px #22381606;
+ font:465 14px/1.55 var(--b-font);margin-bottom:30px
+}
+body[data-screen=agent] #content .own-dashboard [hidden]{display:none!important}
+body[data-screen=agent] #content .own-dashboard :is(h2,p,strong,small,ol,div,section,form){min-width:0}
+body[data-screen=agent] #content .own-dashboard :is(h2,p,ol,form){margin:0}
+body[data-screen=agent] #content .own-dashboard h2{font:690 22px/1.26 var(--display,var(--b-font));letter-spacing:-.035em;color:var(--b-ink)}
+body[data-screen=agent] #content .own-dashboard p{font:450 14px/1.61 var(--b-font);color:var(--b-muted);white-space:pre-line;max-width:none}
+body[data-screen=agent] #content .own-dashboard :is(input,button,select,a){font:inherit;font-size:14px;min-width:0;box-sizing:border-box}
+body[data-screen=agent] #content .own-dashboard :is(a,button){cursor:pointer}
+body[data-screen=agent] #content .own-dashboard :is(a,button,input,select,summary):focus-visible,
+body.site-view #my-agent:focus-visible{outline:3px solid var(--b-accent);outline-offset:3px}
+body[data-screen=agent] #content .own-dashboard button:disabled{cursor:default;opacity:.58}
+body[data-screen=agent] #content :is(.own-identity,.own-desk){
+ display:flex;flex-direction:column;overflow:hidden;position:relative;padding:0;margin:0;
+ max-width:none;width:100%;height:var(--desk-height);border:0;border-radius:0;background:var(--b-paper)
+}
+body[data-screen=agent] #content .own-identity{border-right:1px solid var(--b-line)}
+body[data-screen=agent] #content .own-stage{flex:1;min-height:0;position:relative}
+body[data-screen=agent] #content :is(.own-details,.own-dock){
+ display:flex;align-items:center;padding:0 clamp(16px,1.85vw,32px);gap:14px;flex:none
+}
+body[data-screen=agent] #content .own-details{min-height:59px;border-bottom:1px solid var(--b-line);justify-content:space-between}
+body[data-screen=agent] #content .own-id{display:flex;gap:6px 12px;align-items:baseline;flex-wrap:wrap}
+body[data-screen=agent] #content .own-details h2{font-size:20px;max-width:20ch;letter-spacing:-.035em;line-height:1.2;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+body[data-screen=agent] #content .own-mode{font-size:13px;color:var(--b-muted)}
+body[data-screen=agent] #content .own-settings{display:flex;gap:14px;flex:none;align-items:center}
+body[data-screen=agent] #content .own-edit:before{content:'';width:13px;height:13px;background:currentColor;mask:url("data:image/svg+xml,%3Csvg viewBox='0 0 24 24' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath fill='none' stroke='black' stroke-width='2' d='M3 21l1-5L17 3q1-1 2 0l2 2q1 1 0 2L8 20zM14 6l4 4'/%3E%3C/svg%3E") center/contain no-repeat}
+body[data-screen=agent] #content .own-name{display:flex;gap:9px;align-items:center;flex:1}
+body[data-screen=agent] #content .own-name input{max-width:260px}
+body[data-screen=agent] #content .own-dock{min-height:80px;padding-block:10px;border-top:1px solid var(--b-line)}
+body[data-screen=agent] #content .own-activity{padding-left:22px;position:relative;margin-right:auto;display:grid;gap:1px}
+body[data-screen=agent] #content .own-activity strong{font:645 15px/1.35 var(--b-font);letter-spacing:-.015em}
+.own-activity:before{position:absolute;content:'';width:9px;height:9px;background:#36a477;border-radius:50%;top:6px;left:0;box-shadow:0 0 0 4px #36a47717}
+.own-activity:is([data-state=review],[data-state=running]):before{background:#ea8627;box-shadow:0 0 0 4px #ea86271c}
+.own-activity:is([data-state=failed],[data-state=declined],[data-state=cancelled]):before{background:#9d9b93;box-shadow:none}
+body[data-screen=agent] #content button.own-pause{width:38px;height:38px;flex:none;border:1px solid var(--b-line);background:none;color:var(--b-ink);display:grid;place-items:center;padding:0;border-radius:50%}
+.own-pause:before{content:'';width:5px;height:13px;border-inline:3px solid currentColor;box-sizing:content-box}
+.own-pause[aria-pressed=true]:before{border:7px solid transparent;border-left:11px solid currentColor;width:0;height:0;transform:translateX(5px)}
+body[data-screen=agent] #content .own-name input,
+body[data-screen=agent] #content .own-dashboard select{
+ background:var(--b-paper);color:var(--b-ink);border:1px solid var(--b-line);border-radius:10px;
+ min-height:42px;padding:7px 10px;font-size:14px
+}
+body[data-screen=agent] #content .own-name input{flex:1 1 112px;width:100%}
+body[data-screen=agent] #content .own-dashboard .own-action,
+body[data-screen=agent] #content .own-dashboard .own-send{
+ display:inline-flex;align-items:center;justify-content:center;gap:6px;text-align:center;padding:8px 15px;border:0;
+ color:#fff;background:#095b47;border-radius:10px;text-decoration:none;min-height:42px;line-height:1.4;font-weight:600
+}
+body[data-screen=agent] #content .own-dashboard :is(.own-action,.own-send):hover{background:#063c30}
+body[data-screen=agent] #content .own-dashboard .own-link{
+ display:inline-flex;align-items:center;gap:4px;background:none;padding:4px 0;min-height:34px;color:var(--b-accent);
+ font-weight:600;font-size:13px;line-height:1.45;text-decoration:none;border:none;box-shadow:none;text-align:left
+}
+body[data-screen=agent] #content .own-link:hover{text-decoration:underline;text-underline-offset:3px}
+body[data-screen=agent] #content .own-tabs{
+ display:flex;justify-content:flex-start;align-items:stretch;gap:clamp(15px,2vw,32px);padding-inline:clamp(16px,2vw,34px);
+ border-bottom:1px solid var(--b-line)
+}
+body[data-screen=agent] #content .own-tabs .own-tab{
+ display:inline-flex;align-items:center;gap:5px;background:none;position:relative;min-height:58px;padding:4px 0;
+ font:600 14px/1.4 var(--b-font);color:var(--b-muted);text-decoration:none;text-align:center
+}
+body[data-screen=agent] #content .own-tabs .own-tab:is(:hover,[aria-current]){color:var(--b-accent)}
+.own-tab[aria-current]:after{content:"";position:absolute;inset:auto 0 -1px;height:3px;background:var(--b-accent);border-radius:4px}
+.own-counter{padding:0 5px;min-width:18px;border-radius:10px;background:#095b47;font-size:12px;color:white;text-align:center}
+body[data-screen=agent] #content .own-pane{padding:clamp(18px,2vw,32px);overflow:auto;min-height:0;scrollbar-width:thin;flex:1}
+body[data-screen=agent] #content .own-chat{display:flex;flex-direction:column;gap:14px}
+body[data-screen=agent] #content .own-feed{overflow-y:auto;overscroll-behavior:contain;flex:1;min-height:0;scrollbar-width:thin;padding:3px}
+body[data-screen=agent] #content .own-hello{display:grid;gap:10px;align-content:center;min-height:100%;padding:4px 0}
+body[data-screen=agent] #content .own-hello h2{font-size:clamp(24px,2.05vw,33px);letter-spacing:-.045em;line-height:1.13}
+body[data-screen=agent] #content .own-hello p{font-size:15px;max-width:45ch;line-height:1.5}
+body[data-screen=agent] #content .own-starters{display:grid;margin-top:12px}
+body[data-screen=agent] #content .own-starter{
+ display:flex;align-items:center;gap:14px;text-align:left;padding:15px 3px;min-width:0;
+ border:0;border-radius:0;border-top:1px solid var(--b-line);background:none;white-space:normal;
+ height:auto;color:var(--b-ink);line-height:1.4;box-shadow:none
+}
+body[data-screen=agent] #content .own-starter span{display:grid;gap:3px;flex:1}
+body[data-screen=agent] #content .own-starter:before{
+ content:"";width:38px;height:38px;border-radius:11px;flex:none;background:#ffdfc5 url(search.svg) center/21px no-repeat
+}
+body[data-screen=agent] #content .own-starter[data-run=referral]:before{background-color:#c4f1e3;background-image:url(nav-referrals.svg)}
+body[data-screen=agent] #content .own-starter[data-run=project]:before{background-color:#dce8fa;background-image:url(folders.svg)}
+body[data-screen=agent] #content .own-starter i.own-chevron{display:block;flex:none;width:18px;height:18px;min-width:0;min-height:0;background:var(--b-muted);mask:url(arrow-right.svg) center/contain no-repeat;padding:0;transition:transform .18s}
+body[data-screen=agent] #content .own-starter:hover i{transform:translateX(3px)}
+body[data-screen=agent] #content .own-dashboard small{color:var(--b-muted);font-size:13px;line-height:1.42}
+body[data-screen=agent] #content .own-starter strong{font:645 16px/1.28 var(--b-font);letter-spacing:-.025em}
+body[data-screen=agent] #content .own-suggestions:empty{display:none}
+body[data-screen=agent] #content .own-suggestions,.own-links,.own-chat-foot,.own-log-head{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+body[data-screen=agent] #content .own-hint{
+ background:var(--b-paper);color:var(--b-muted);border:1px solid var(--b-line);padding:6px 12px;height:auto;
+ border-radius:18px;min-height:34px;font-weight:570;font-size:13px
+}
+body[data-screen=agent] #content :is(.own-hint,.own-starter):hover{border-color:var(--b-accent);color:var(--b-accent);background:var(--b-soft)}
+body[data-screen=agent] #content .own-composer{
+ display:flex;gap:9px;align-items:center;padding:7px;border:1px solid var(--b-line);background:var(--b-paper);border-radius:14px;
+ box-shadow:0 4px 12px #2d366e0b
+}
+body[data-screen=agent] #content .own-composer:focus-within{border-color:var(--b-accent);box-shadow:0 0 0 3px var(--b-soft)}
+body[data-screen=agent] #content .own-composer input{
+ display:block;width:100%;max-width:none;flex:1;min-width:0;font-size:16px;padding:8px;color:var(--b-ink);outline:0;border:0;background:none;box-shadow:none
+}
+body[data-screen=agent] #content .own-dashboard input::placeholder{color:var(--b-muted)}
+body[data-screen=agent] #content .own-composer button.own-send{width:42px;min-width:42px;height:42px;padding:0;font-size:23px;line-height:1}
+.own-chat-foot,.own-log-head{justify-content:space-between}
+body[data-screen=agent] #content .own-chat-foot{font-size:12px;color:var(--b-muted);margin:-9px 0 -12px}
+.own-status:empty{display:none}
+body[data-screen=agent] #content .own-question{
+ width:fit-content;max-width:88%;margin:16px 0 15px auto;padding:10px 16px;background:#095b47;color:#fff;border-radius:16px 16px 4px 16px
+}
+body[data-screen=agent] #content .own-reply{
+ max-width:94%;width:fit-content;padding:14px 16px;background:var(--b-surface);border-radius:5px 15px 15px;
+}
+body[data-screen=agent] #content .own-reply p{color:var(--b-ink)}
+.own-by{display:block;color:var(--b-accent);font-size:13px;margin-bottom:5px}
+.own-job{display:grid;gap:3px;padding-top:10px;margin-top:10px;border-top:1px solid var(--b-line)}
+.own-links{gap:4px 16px}
+body[data-screen=agent] #content .own-group{
+ padding-block:22px;border-top:1px solid var(--b-line)
+}
+body[data-screen=agent] #content .own-group:first-child{padding-top:0;border:0}
+body[data-screen=agent] #content .own-group h2{font-size:19px;margin-bottom:9px}
+body[data-screen=agent] #content .own-room{margin-top:10px;border-radius:14px;background:var(--b-surface);padding:15px}
+body[data-screen=agent] #content .own-room details{padding:5px 0}
+body[data-screen=agent] #content .own-room summary{cursor:pointer;font-weight:600;color:var(--b-accent);min-height:32px;padding-top:4px}
+body[data-screen=agent] #content .own-room details p{padding:4px 0 9px}
+body[data-screen=agent] #content .own-note{font-size:13px;margin:14px 0 18px}
+body[data-screen=agent] #content .own-events{list-style:none;padding:0;margin:0 0 12px}
+body[data-screen=agent] #content .own-events li{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:0;border-top:1px solid var(--b-line);padding:14px 0}
+body[data-screen=agent] #content .own-events li>div{flex:1 1 180px}
+body[data-screen=agent] #content .own-events li small{display:block;margin:3px 0 0}
+body[data-screen=agent] #content .own-events li .own-link{padding:0;min-height:30px;font-size:14px}
+body[data-screen=agent] #content .own-events time{font-size:12px;color:var(--b-muted);font-variant-numeric:tabular-nums}
+body[data-screen=agent] #content .own-events [data-status]{font-weight:620;font-size:12px;color:var(--b-accent);background:var(--b-soft);padding:4px 8px;border-radius:8px}
+body[data-screen=agent] #content .own-events [data-status=Failed]{color:#a6231d;background:#ffe3df}
+body[data-screen=agent] #content .own-log-head select{width:auto;min-width:154px}
+body[data-screen=agent] #content .own-dashboard p.own-note{font-size:13px;margin:14px 0 18px}
+body[data-screen=agent] #content .own-dashboard :is(.own-events,.own-job,.own-room,.own-practice) strong,
+body[data-screen=agent] #content .own-dashboard .own-by{font:640 15px/1.45 var(--b-font);letter-spacing:-.016em;color:var(--b-ink)}
+body[data-screen=agent] #content .own-dashboard .own-by{font-size:13px;color:var(--b-accent)}
+body[data-screen=agent] #content .own-dashboard .own-link[hidden],
+body[data-screen=agent] #content .own-dashboard .own-action[hidden]{display:none}
+body[data-screen=agent] #content .own-practice{padding:15px 0}
+body[data-screen=agent] #content .own-run-head{display:flex;align-items:center;justify-content:space-between;min-height:32px}
+body[data-screen=agent] #content .own-run-head strong{font:675 20px/1.2 var(--b-font);letter-spacing:-.034em}
+body[data-screen=agent] #content .own-thread{margin-top:14px}
+body[data-screen=agent] #content .own-turn{border-left:1px solid var(--b-line);margin-left:6px;padding:0 0 17px 20px;position:relative}
+body[data-screen=agent] #content .own-turn:before{content:'';width:10px;height:10px;border-radius:50%;background:#b8db43;position:absolute;left:-5.5px;top:5px;box-shadow:0 0 0 4px var(--b-paper)}
+body[data-screen=agent] #content .own-turn[data-from=scout]:before{background:#fa914a}
+body[data-screen=agent] #content .own-turn[data-from=referrer]:before{background:#44c8ad}
+body[data-screen=agent] #content .own-turn[data-from=reviewer]:before{background:#77aff0}
+body[data-screen=agent] #content :is(.own-turn,.own-draft)>strong{display:block;font:630 14px/1.45 var(--b-font);margin-bottom:4px}
+body[data-screen=agent] #content .own-draft{padding:16px;background:var(--b-soft);border-radius:12px}
+body[data-screen=agent] #content .own-draft blockquote{color:var(--b-ink);margin:12px 0;padding-left:13px;border-left:2px solid var(--b-accent);white-space:pre-line;font-size:14px}
+body[data-screen=agent] #content .own-turn p{color:var(--b-ink)}
+body[data-screen=agent] #content .own-turn small{display:block;margin-top:5px}
+body[data-screen=agent] #content .own-run>.own-links{padding-top:8px;border-top:1px solid var(--b-line)}
+@media(max-width:1050px){
+ body[data-screen=agent] #content .own-dashboard{grid-template-columns:minmax(0,1.15fr) minmax(345px,1fr)}
+ body[data-screen=agent] #content .own-mode{display:none}
+ body[data-screen=agent] #content .own-starter{padding-block:12px}
+}
+@media(max-width:800px){
+ body[data-screen=agent] #content .own-dashboard{display:block;border-radius:15px}
+ body[data-screen=agent] #content .own-identity{height:auto;border:0;border-bottom:1px solid var(--b-line)}
+ body[data-screen=agent] #content .own-desk{height:auto}
+ body[data-screen=agent] #content .own-stage{flex:none;height:clamp(266px,75vw,390px)}
+ body[data-screen=agent] #content .own-details{min-height:51px}
+ body[data-screen=agent] #content .own-dock{min-height:64px}
+ body[data-screen=agent] #content .own-pane{overflow:visible;padding:16px}
+ body[data-screen=agent] #content .own-tabs{justify-content:space-between;padding-inline:20px}
+ body[data-screen=agent] #content .own-tabs .own-tab{min-height:46px;font-size:14px}
+ body[data-screen=agent] #content .own-hello{gap:7px}
+ body[data-screen=agent] #content .own-hello p{font-size:14px}
+ body[data-screen=agent] #content .own-feed{flex:auto;max-height:462px}
+ body[data-screen=agent] #content .own-feed:has(.own-run){height:380px}
+ body[data-screen=agent] #content .own-starters{margin-top:6px}
+ body[data-screen=agent] #content .own-starter{padding-block:11px;gap:10px}
+ body[data-screen=agent] #content .own-starter strong{font-size:15px}
+ body[data-screen=agent] #content .own-dashboard small{font-size:12px}
+ body[data-screen=agent] #content .own-name input{font-size:16px}
+ body[data-screen=agent] #content .own-chat{gap:9px}
+ body[data-screen=agent] #content .own-chat-foot{margin:0;gap:4px;font-size:12px}
+ body[data-screen=agent] #content .own-composer input::placeholder{font-size:13px}
+ body[data-screen=agent] #content .own-reply{max-width:100%;padding:12px}
+ body[data-screen=agent] #content .own-events li>div{flex-basis:100%}
+}
+@media(max-width:410px){
+ body[data-screen=agent] #content .own-settings{gap:9px}
+ body[data-screen=agent] #content .own-details h2{font-size:17px}
+ body[data-screen=agent] #content :is(.own-details,.own-dock){gap:9px;padding-inline:12px}
+ body[data-screen=agent] #content .own-dock button.own-action{padding-inline:9px;white-space:nowrap}
+ body[data-screen=agent] #content .own-activity{padding-left:16px}
+}
+@media(prefers-reduced-motion:reduce){
+ body[data-screen=agent] #content .own-starter i.own-chevron{transition:none}
+}
+
+body[data-screen=agent] #content .own-plan-head{display:flex;align-items:center;justify-content:space-between;gap:4px 12px;flex-wrap:wrap;margin-bottom:10px}
+body[data-screen=agent] #content .own-plan-form{display:flex;gap:12px;align-items:flex-end;margin:18px 0 23px;flex-wrap:wrap}
+body[data-screen=agent] #content .own-plan-form label{display:grid;gap:5px;min-width:90px;flex:1;color:var(--b-muted);font:580 13px/1.4 var(--b-font)}
+body[data-screen=agent] #content .own-plan-form select{width:100%}
+body[data-screen=agent] #content .own-plan-form button{min-width:99px}
+body[data-screen=agent] #content .own-plan-log .own-turn p:first-of-type{color:var(--b-muted)}
+body[data-screen=agent] #content .own-plan-log .own-turn p+p{margin:4px 0 0}
+body[data-screen=agent] #content .own-plan-log+.own-links{padding:10px 0 0;border-top:1px solid var(--b-line);justify-content:space-between}
+@media(max-width:1024px){
+ body[data-screen=agent] #content .own-tabs{gap:6px;justify-content:space-between;padding-inline:12px}
+ body[data-screen=agent] #content .own-tabs .own-tab{font-size:13px}
+ body[data-screen=agent] #content .own-plan-form{gap:8px}
+ body[data-screen=agent] #content .own-plan-form button{min-width:86px;padding-inline:10px}
+}
+@media(max-width:360px){
+ body[data-screen=agent] #content .own-tabs .own-tab{font-size:12px}
+ body[data-screen=agent] #content .own-tabs{padding-inline:9px}
+}

@@ -8,10 +8,10 @@ await mkdir(out,{recursive:true})
 const files=[
  'bridge/action-bridge.html','bridge/agent-manifest.json','agent-mcp.json',
  '.well-known/nsdeploy-agent.json','.well-known/nsdeploy.json',
- 'links.json','build4real.network.json','COGNIZANT-LICENSE.txt','app.js','atlas.js','board.js',
+ 'links.json','build4real.network.json','COGNIZANT-LICENSE.txt','runtime/README.md','app.js','atlas.js','board.js',
  'fit.js','fit.wasm','site-actions.js','station.js','style.css','workspace.js','workspace.css'
 ]
-const types=new Set(['.css','.js','.mjs','.geojson','.json','.svg','.txt','.woff2','.wasm'])
+const types=new Set(['.css','.js','.mjs','.geojson','.json','.svg','.webp','.txt','.woff2','.wasm'])
 async function collect(folder){
  for(const entry of await readdir(join(src,folder),{withFileTypes:true})){
   if(entry.name.startsWith('.')||entry.isSymbolicLink())continue

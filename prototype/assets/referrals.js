@@ -10,7 +10,7 @@ function action(text,run,cls){
  item.type='button';item.onclick=run
  return item
 }
-export function opportunityModes(root,jobs,toggle,rows,card,refer){
+export function opportunityModes(root,jobs,toggle,rows,card,refer,saved){
  const nav=el('div',null,'ref-modes')
  for(const [name,state] of [['Competitions & events',false],['Jobs · '+rows.length,true]]){
   const b=action(name,()=>toggle(state))
@@ -22,25 +22,28 @@ export function opportunityModes(root,jobs,toggle,rows,card,refer){
  const box=el('section',null,'ref-jobs'),query=el('input'),list=el('div'),count=el('small',null,'job-summary')
  count.setAttribute('role','status')
  query.type='search';query.placeholder='Search jobs by title, company, city or skill'
+ query.value=saved.query||''
  query.setAttribute('aria-label',query.placeholder)
  const scout=el('div',null,'job-scout'),heading=el('div'),options=el('div',null,'scout-options')
  heading.append(el('strong','Job scout'),el('span','Pick skills to see where they appear together.'))
- const freq=new Map(),selected=new Set()
+ const freq=new Map()
  for(const r of rows)for(const skill of new Set(r.skills))freq.set(skill,(freq.get(skill)||0)+1)
  const skills=[...freq.keys()].sort((a,b)=>freq.get(b)-freq.get(a)).slice(0,7)
+ const selected=new Set(saved.skills?.filter(skill=>skills.includes(skill)))
  for(const skill of skills){
   const b=action(skill,()=>{
    if(selected.has(skill))selected.delete(skill)
    else selected.add(skill)
    b.setAttribute('aria-pressed',String(selected.has(skill)))
-   limit=12;render()
+   saved.skills=[...selected]
+   limit=12;render(true)
   })
-  b.setAttribute('aria-pressed','false')
+  b.setAttribute('aria-pressed',String(selected.has(skill)))
   options.append(b)
  }
  scout.append(heading,query,options)
  let limit=12
- function render(){
+ function render(changed=false){
   const start=performance.now(),seen=new Map()
   const hits=[]
   for(const role of rows){
@@ -55,7 +58,7 @@ export function opportunityModes(root,jobs,toggle,rows,card,refer){
   hits.sort((a,b)=>a.sample-b.sample||b.matched.length-a.matched.length||a.order-b.order)
   const companies=new Set(hits.map(h=>h.role.company)).size
   count.textContent=hits.length+' '+(hits.length===1?'role':'roles')+' · '+companies+' '+(companies===1?'employer':'employers')+(selected.size?' · Ranked by listed skills':'')+' · Samples last'
-  if(selected.size)window.dispatchEvent(new CustomEvent('b4r:telemetry',{detail:{name:'Job scout',status:'Completed',duration:performance.now()-start,detail:rows.length+' roles checked · '+hits.length+' results'}}))
+  if(changed&&selected.size)window.dispatchEvent(new CustomEvent('b4r:telemetry',{detail:{name:'Job scout',status:'Completed',duration:performance.now()-start,detail:rows.length+' roles checked · '+hits.length+' results'}}))
   list.replaceChildren()
   for(const {role,matched} of hits.slice(0,limit)){
    const row=card(role)
@@ -72,7 +75,7 @@ export function opportunityModes(root,jobs,toggle,rows,card,refer){
   if(!hits.length)list.append(el('p','No matches. Try a different skill or city.'))
   if(hits.length>limit)list.append(action('Show more jobs',()=>{limit+=12;render()}))
  }
- query.oninput=()=>{limit=12;render()}
+ query.oninput=()=>{saved.query=query.value;limit=12;render(true)}
  box.append(scout,count,list);root.append(box);render()
 }
 const stamp=value=>value?new Date(value).toLocaleString():null

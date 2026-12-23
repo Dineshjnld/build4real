@@ -24,6 +24,7 @@ with sync_playwright() as pw:
   uid=r.get(url).json()['startup']['id']
   assert review('approve',uid)==[uid]
   p.goto(home+'/?profile-test#startups')
+  p.locator('#country').select_option('GB')
   p.locator('#hiring-search').fill('accessible maps '+name)
   p.locator('#content .company-actions button').click()
   for term in ('Hybrid','Cartography','example.org','Building accessible maps','Community submission'):

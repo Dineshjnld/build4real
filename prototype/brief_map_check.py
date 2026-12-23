@@ -1,3 +1,4 @@
+from map_ui import open_map, expect_map_overview
 from playwright.sync_api import sync_playwright,expect
 with sync_playwright() as pw:
  b=pw.chromium.launch(channel='chrome')
@@ -6,8 +7,7 @@ with sync_playwright() as pw:
   errors=[];calls=[]
   p.on('pageerror',lambda e:errors.append(str(e)))
   p.on('request',lambda r:calls.append(r.url) if r.url.endswith('shortlist') else None)
-  p.goto('http://127.0.0.1:8746/')
-  expect(p.locator('#map-state')).to_contain_text('Project hubs',timeout=25000)
+  open_map(p)
   p.locator('#brief-open').click()
   p.locator('#brief-geography summary').click()
   picker=p.locator('#brief-city')
@@ -38,7 +38,7 @@ with sync_playwright() as pw:
   p.locator('#watch-save').click()
   p.keyboard.press('Escape')
   expect(p.locator('#brief-atlas canvas')).to_have_count(0)
-  expect(p.locator('#map-state')).to_contain_text('Project hubs')
+  expect_map_overview(p)
   assert not errors and not calls,(errors,calls)
   p.close()
  b.close()

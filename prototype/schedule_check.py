@@ -1,3 +1,4 @@
+from map_ui import open_map
 from playwright.sync_api import sync_playwright,expect
 from datetime import datetime,timezone
 stamp=datetime.now(timezone.utc).isoformat()
@@ -9,8 +10,7 @@ with sync_playwright() as pw:
  for zone,width in [('Asia/Kolkata',375),('America/New_York',1440)]:
   p=b.new_page(viewport=dict(width=width,height=920),timezone_id=zone,reduced_motion='reduce')
   p.route('**/assets/events.json',lambda route:route.fulfill(json=dict(checked=stamp,events=events,unavailable=[])))
-  p.goto('http://127.0.0.1:8746/')
-  expect(p.locator('#map-state')).to_contain_text('Project hubs',timeout=25000)
+  open_map(p)
   p.locator('#agents button').nth(1).click()
   p.locator('#contest-plan summary').click()
   expect(p.locator('#contest-zone')).to_contain_text(zone)

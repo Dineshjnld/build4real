@@ -1,6 +1,6 @@
 // Browser state is per tab. Do not add prompts, API keys or evidence to telemetry.
 export const labRoutes={
- mission:['Mission control','Select an agent to inspect its connections, then trace a run below.'],
+ mission:['Agents & observability','Inspect agent communication, handoffs and run history in this tab.'],
  studio:['Agent studio','Choose a step to edit its inputs. Run the flow to review a shortlist.'],
  playground:['Playground','Prepare a request, inspect its context and review it before sending.'],
  knowledge:['Knowledge','Index text in this tab and inspect the tools your agents can use.']
@@ -57,13 +57,9 @@ const ask=(text='')=>{
  $('ask').click()
 }
 function navigate(hash){location.hash=hash}
-export function installShell(snapshot){
+export function installShell(snapshot,viewLinks,searchAll){
  const dialog=$('lab-palette'),input=dialog.querySelector('input'),list=dialog.querySelector('.lab-results')
  const heading=dialog.querySelector('strong')
- $('lab-search').setAttribute('aria-label','Search Build4Real')
- const more=button('All views',()=>launch('switch'),'rail-all')
- more.setAttribute('aria-haspopup','dialog')
- $('primary-links').append(more)
  let mode
  function render(){
   list.replaceChildren()
@@ -79,11 +75,12 @@ export function installShell(snapshot){
    item('Open mission control','Activity',()=>navigate('#mission'))
    return
   }
-  for(const a of $('primary-links').querySelectorAll('a')){
-   if(a.textContent.toLowerCase().includes(q))item(a.textContent,a.hash.slice(1) in labRoutes?'Agent tools':'Workspace',()=>navigate(a.hash))
+  for(const a of viewLinks){
+   if(a.textContent.toLowerCase().includes(q))item(a.textContent,a.hasAttribute('aria-current')?'Current view':a.hash.slice(1) in labRoutes?'Agent tools':'Explore',()=>navigate(a.hash))
   }
   if(q&&mode==='search'){
    const {directory,roles,openCompany}=snapshot()
+   item('Search for “'+input.value.trim()+'”','Discover',()=>searchAll(input.value.trim()))
    for(const s of directory.filter(s=>(s.name+' '+s.city).toLowerCase().includes(q)).slice(0,6))
     item(s.name,s.city,()=>openCompany(s))
    for(const r of roles.filter(r=>(r.role+' '+r.company+' '+r.city).toLowerCase().includes(q)).slice(0,6)){
@@ -94,8 +91,8 @@ export function installShell(snapshot){
   if(!list.childElementCount)list.append(element('p','No matching views or indexed listings.'))
  }
  function launch(kind){
-  mode=kind
-  heading.textContent={activity:'Recent activity',search:'Search Build4Real',switch:'Switch view'}[kind]
+  mode=kind;dialog.dataset.mode=mode
+  heading.textContent=kind==='activity'?'Recent activity':'Search Build4Real'
   input.hidden=kind!=='search';input.value=''
   render();dialog.showModal()
   if(!input.hidden)input.focus()
@@ -108,16 +105,22 @@ export function installShell(snapshot){
   if(['ArrowDown','ArrowUp'].includes(e.key)){
    e.preventDefault()
    const n=buttons.indexOf(document.activeElement)
-   buttons[(n+(e.key==='ArrowDown'?1:-1)+buttons.length)%buttons.length].focus()
+   const next=n+(e.key==='ArrowDown'?1:-1)
+   if(!input.hidden&&n>=0&&(next<0||next===buttons.length))input.focus()
+   else buttons[n<0&&next<0?buttons.length-1:(next+buttons.length)%buttons.length].focus()
   }
  })
  input.oninput=render
- $('lab-switch').onclick=()=>launch('switch')
+ dialog.addEventListener('click',event=>{
+  if(event.target!==dialog)return
+  const rect=dialog.getBoundingClientRect()
+  if(event.clientX<rect.left||event.clientX>rect.right||event.clientY<rect.top||event.clientY>rect.bottom)dialog.close()
+ })
  $('lab-search').onclick=()=>launch('search')
  $('lab-feed').onclick=()=>{$('lab-feed').removeAttribute('data-unread');launch('activity')}
  $('lab-theme').onclick=()=>$('workspace-theme').click()
  document.addEventListener('keydown',e=>{
-  if(e.defaultPrevented||e.repeat||!(e.ctrlKey||e.metaKey)||e.key.toLowerCase()!=='k'||document.querySelector('dialog[open]'))return
+  if(e.defaultPrevented||e.isComposing||e.repeat||e.shiftKey||e.altKey||!(e.ctrlKey||e.metaKey)||e.key.toLowerCase()!=='k'||document.querySelector('dialog[open]'))return
   e.preventDefault();launch('search')
  })
 }

@@ -1,5 +1,101 @@
 # Local verification
 
+## Public frontend checks
+
+Run these commands from the repository root with Python Playwright and its browser engines installed.
+
+```sh
+node tools/build-public.mjs
+python tools/check-public.py --providers
+python tools/check-public.py --visuals
+python tools/check-collaboration.py
+```
+
+The collaboration walkthrough checks the skill matcher, message categories, agent exchanges, profile, project and builder views, keyboard focus and phone navigation in Chromium. It runs on the static export by default. Use `python tools/check-collaboration.py http://127.0.0.1:8746` for a guest session in the local app. Both modes check the fictional project discussion and leave accounts and live conversations untouched. The guest check also blocks the workspace API to verify that sample matching, the network and tab-local activity still work.
+
+The provider checks intercept catalog requests locally. The visual checks serve the exported app on a temporary loopback port and run Chromium, Firefox and WebKit in sequence. Append an engine name to limit the run, for example `python tools/check-public.py --visuals chromium`.
+
+Each browser checks Discover in grid and list view at 21 viewport sizes, then four additional routes at four sizes. The interaction checks cover a city search, details, empty results, and retry after a blocked directory request. Review screenshots and per-engine error reports in `output/playwright/`. The layout checks flag overflow, clipped controls, overlapping toolbars and small targets. Inspect the images for typography, visual balance and image quality.
+
+Run `prototype/layout_matrix_check.py`, `prototype/accessibility_check.py` and `prototype/discover_ui_check.py` separately with the local app running for the complete route matrix, automated accessibility checks, and WebGL fallback tests.
+
+## Personal agent checks
+
+Run `npm --prefix prototype test` for the read-only conversation rules, allowed event fields, membership and team response tests. After the static build, `python tools/check-personal-agent.py --public` checks the guest experience, including the fictional draft, in headless Chromium.
+
+For the full app, run the following from the repository root on a local development instance. These checks create temporary fictional profiles and, for the two-person scenarios, post only between those test profiles. The scripts remove their profiles in cleanup. Run them sequentially on a busy machine.
+
+```sh
+python tools/check-personal-agent.py
+python tools/check-team-agents.py
+python tools/check-referral-agents.py
+```
+
+The checks cover name assignment, job explanations, log isolation, team membership and transcript review, a cancelled preview, explicit consent for one saved answer and the referrer’s resulting view. The public walkthrough now includes My agent as its fifteenth route. The counts below describe the earlier collaboration redesign.
+
+## Collaboration redesign checks
+
+The public Chromium walkthrough passed all 14 routes at 1366×768 and 390×844. The separate Discover and directory visual run passed 58 layout checks. The local guest and static walkthroughs covered a practice application, reviewer discussion, agent scenarios, inbox tabs, mobile navigation and light and dark layouts. The guest run also verified a simulated workspace outage.
+
+These results cover selected workflows. The older 90-script run recorded 47 passes, 31 failures and 12 timeouts. The full set, authenticated conversations between two people and live model calls remain unverified for this revision.
+
+## Earlier navigation and interaction audit — 21 December 2026
+
+Tested the full app on `http://127.0.0.1:8746/` and a local HTTP server serving the rebuilt `dist`. The navigation checks follow the actual links and test which control is under the pointer. The layout matrix visits each view directly to check breakpoints separately.
+
+| Area | Result |
+| --- | --- |
+| Navigation | All 12 destinations passed at 1366×768 and 390×844 in Chromium, Firefox and WebKit. Tested More, arrow keys, Escape, outside click, focus return, theme switching, Back, Forward, reload and changes across the 990/991 px breakpoint. |
+| Layout | Chromium: 12 views × 21 viewport sizes (320–1920 px wide), 252 checks. No reported page overflow, toolbar collisions, clipped controls or undersized checked buttons at the end of the run. |
+| Accessibility | 34 automated axe scans in Chrome: 12 views plus More, city picker, agent activity, Ask AI and dark Workspace at two widths. No automated violations reported. Manual review is still needed for contrast, ARIA attributes, and whether the city picker's visible labels match their accessible names. |
+| Discover and map | Desktop and phone: rotate, zoom, change city, search by alias, handle no results, compare, bookmark, sort, paginate, keep multiple cities, open company details and move to the map. A 320 px run with the search service and WebGL both unavailable passed using the worker and lists. Also checked shortlist, city comparison, radius changes, grid paging and source evidence. |
+| Opportunities | Tested calendar date and month controls, expanded details, filters, empty results, job skill matching, retained searches across tab changes and referral handoff. |
+| Workspace, projects and referrals | Temporary fictional profiles exercised publication, application, review, revision, team updates, public credit, builder listing opt-in and withdrawal, screening, private drafts, both approvals, note withdrawal and permission changes. Temporary profiles were cleaned up. All eight scout tabs were exercised at desktop and phone sizes. |
+| Agent tools | Mission Control graph selection and history, Studio node edits, invalid flow feedback, keyboard movement, undo/redo, approval and cancellation, Knowledge file indexing and removal, and Playground draft handoff passed. |
+| Public export | `python -X utf8 -u tools/check-public.py --providers` exited 0. All 12 destinations passed at 1366 and 390 px. The run also verified browser search, saving a company, city selection, referral practice and all seven mocked provider catalogs. An earlier run timed out waiting for the provider picker. |
+
+**Defects reproduced and fixed:** Workspace and the four agent pages changed the top bar into a left rail. Three command-picker shortcuts went to the wrong tabs. Selected graph nodes and calendar dates lost contrast. A Mission Control action clipped at 641 px. Resizing a job preview triggered a WebKit observer loop. History navigation stranded open dialogs. Keyboard focus escaped the expanded map. Job and event searches were discarded on tab changes, hiring totals changed across result categories, and the country filter hid newly created projects without hubs.
+
+### Reproduce from the repository root
+
+Use the running full app, Python Playwright with the three browser engines and Chrome, and a local axe-core installation (`B4R_AXE` can point to `axe.min.js`).
+
+```powershell
+python prototype/shell_check.py chromium
+python prototype/shell_check.py firefox
+python prototype/shell_check.py webkit --device desktop
+python prototype/shell_check.py webkit --device phone
+python prototype/layout_matrix_check.py --engine chromium --tag menu-audit
+python prototype/accessibility_check.py
+python prototype/discover_ui_check.py
+python prototype/scout_panel_check.py
+python prototype/startup_index_check.py
+python prototype/agenda_check.py
+python prototype/shortcuts_check.py
+python prototype/guide_check.py
+python prototype/role_queue_check.py
+python prototype/quick_find_check.py --engine chrome
+python prototype/mission_check.py
+python prototype/access_ui_check.py
+python prototype/community_check.py
+python prototype/teammates_check.py
+python prototype/screening_ui_check.py
+python tools/check-lab.py
+python tools/check-discovery-flow.py
+python tools/check-assistant.py
+python tools/check-job-cards.py
+python tools/check-introductions.py
+python tools/check-demo-network.py 8746
+node tools/build-public.mjs
+python tools/check-public.py --providers
+```
+
+`npm test` from `prototype` covers the search engine and task matcher. Local reports: `research/menu-audit-matrix-chromium.json` and `research/layout-accessibility.json`. Screenshots from this run are in `output/qa/` (`more-menu-*`, `workspace-nav-*`, `studio-nav-*`, `cities-globe-*`, `cities-zoom-*`). Generated artifacts are local and ignored by Git.
+
+Scope: browser automation and visual inspection on Windows with emulated screen sizes. Speech and model services used mocks. Physical devices, screen-reader sessions, hardware passkey ceremonies, live paid model responses and the deployed site were outside this run.
+
+## Earlier release checks
+
 Build with node tools/build-public.mjs before testing the browser export. The results below are local observations, with the published Render site checked separately.
 
 | Check | Scope and result |

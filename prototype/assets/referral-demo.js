@@ -52,6 +52,9 @@ export async function exchange(seeker,offers){
  row.state=row.answer?'Review draft':'Missing evidence'
  return row
 }
+export function sampleIntroduction(i){
+ return exchange(seekers[i],employees)
+}
 let records=[],selected=0,pending
 function metric(name,status='Completed'){
  window.dispatchEvent(new CustomEvent('b4r:telemetry',{detail:{name:'Demo · '+name,status,detail:'Fictional referral network'}}))

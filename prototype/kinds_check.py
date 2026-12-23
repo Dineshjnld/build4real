@@ -1,5 +1,6 @@
 from datetime import datetime,timezone,timedelta
 now=datetime.now(timezone.utc)
+from map_ui import open_map
 from playwright.sync_api import sync_playwright,expect
 with sync_playwright() as pw:
  b=pw.chromium.launch(channel='chrome')
@@ -16,8 +17,7 @@ with sync_playwright() as pw:
   rows=[dict(city='Online',category=k,name=name,organizer='Fixture',url='https://example.org/'+k,deadline=(now+timedelta(hours=12)).isoformat()) for k,name in [('Competition','Code contest'),('Hackathon','AI weekend'),('Meetup','Networking')]]
   p.route('**/api/opportunities',lambda r:r.fulfill(json=rows))
   p.route('**/assets/events.json',lambda r:r.fulfill(json={'checked':now.isoformat(),'events':[],'unavailable':[]}))
-  p.goto('http://127.0.0.1:8746/')
-  expect(q('#map-state')).to_contain_text('Project hubs',timeout=30000)
+  open_map(p)
   q('#ask').click()
   q('#ns-input').fill('Find online hackathons and competitions in the next 2 days')
   expect(q('#ns-send')).to_have_text('Search locally')

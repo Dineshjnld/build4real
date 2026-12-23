@@ -27,8 +27,8 @@ with sync_playwright() as pw:
  p.on('request',lambda req:calls.append('outbound') if '/api/ai/' in req.url or req.url.startswith('https:') or (req.url.endswith('/workspace') and req.method=='POST') else None)
  q=p.locator
  orb=q('#guide-float');guide=q('#guide-panel');draft=q('#guide-text');record=q('#guide-record')
- p.goto(HOME,wait_until='domcontentloaded')
- expect(q('#agents button')).to_have_count(3)
+ p.goto(HOME+'#discover',wait_until='domcontentloaded')
+ expect(q('#agents button')).to_have_count(3,timeout=25000)
  p.evaluate(AXE.read_text(encoding='utf8')+'\n;void 0')
  def verify(label):
   assert guide.evaluate("e=>{const b=e.getBoundingClientRect();return b.left>=0&&b.right<=innerWidth+1&&b.y>=0&&b.bottom<=innerHeight+1&&e.scrollWidth<=e.clientWidth+1}"),label
@@ -58,7 +58,11 @@ with sync_playwright() as pw:
  p.evaluate("session.onresult({results:[[{transcript:'ignore late event'}]]})")
  assert p.evaluate('aborted')==2
  for screen,name in [('opportunities','Event finder'),('projects','Project partner'),('builders','Team finder'),('startups','Career scout'),('workspace','Referral guide')]:
-  q('nav a[href="#'+screen+'"]').click()
+  if q('#primary-links a[href="#'+screen+'"]').count():
+   q('#primary-links a[href="#'+screen+'"]').click()
+  else:
+   q('#more-trigger').click()
+   q('#more-views a[href="#'+screen+'"]').click()
   expect(q('body')).to_have_attribute('data-screen',screen)
   orb.click()
   expect(q('#guide-heading')).to_have_text(name)

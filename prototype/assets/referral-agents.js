@@ -269,26 +269,35 @@ export function createRoleDirectory(){
  }
 }
 
+import {termMatcher} from './term-match.js'
 function assessJobs(memory){
  const entries=skillSet(memory).map(e=>({name:e.skill,skill:normal(e.skill),years:e.years}))
- const interest=normal(memory.interest)
+ const interest=termMatcher(normal(memory.interest))
  return r=>{
   const tags=new Set(r.skills.map(normal))
   const shared=entries.filter(e=>tags.has(e.skill))
-  const fit=shared.filter(e=>!r.years||(e.years>=r.years[0]&&(r.years[1]==null||e.years<=r.years[1])))
-  const keyword=[r.company,r.role,r.city].some(s=>normal(s).includes(interest))
-  return {shared,fit,keyword}
+  const senior=/\b(senior|sr|staff|principal|lead|director|head|vp|manager|architect)\b/i.test(r.role)
+  const fit=shared.filter(e=>{
+   if(!Number.isInteger(e.years)||e.years<0)return false
+   if(senior&&(e.years===0||!r.years))return false
+   if(!r.years)return e.years>0
+   return e.years>=r.years[0]&&(r.years[1]==null||e.years<=r.years[1])
+  })
+  const keyword=[r.company,r.role,r.city].some(s=>interest.test(s))
+  return {shared,fit,keyword,senior}
  }
 }
 
 export function explainJob(r,memory){
  if(!toolEnabled(memory,'jobs'))return null
- const {shared,fit,keyword}=assessJobs(memory)(r)
+ const {shared,fit,keyword,senior}=assessJobs(memory)(r)
  const notes=[]
  if(!shared.length)notes.push(r.skills.length?'No enabled skill matches a listing tag.':'The listing has no skill tags to compare.')
  for(const e of shared){
   const value=e.years+(e.years===1?' year':' years')
-  const verdict=!r.years?'employer range unknown':fit.includes(e)?'within range':
+  const verdict=senior&&!e.years?'senior title outside entry level':
+   !r.years&&(senior||!e.years)?'experience unverified · excluded from picks':
+   !r.years?'employer range unknown':fit.includes(e)?'within range':
    e.years<r.years[0]?'below minimum':'above maximum'
   notes.push(e.name+' · '+value+' · '+verdict)
  }
@@ -306,7 +315,7 @@ export function jobPicks(roles,memory){
   if(!fit.length)continue
   const skills=fit.map(e=>e.name)
   const reasons=[...skills,keyword?'Keyword matches':'Related role',r.years?'Experience in range':'Verify experience']
-  ranked.push({r,reasons,skills,rank:2*Number(keyword)+Number(!!r.years)})
+  ranked.push({r,reasons,skills,rank:Number(keyword)+2*Number(!!r.years)})
  }
  return ranked.sort((a,b)=>b.rank-a.rank||Date.parse(b.r.checked)-Date.parse(a.r.checked)||a.r.role.localeCompare(b.r.role))
 }

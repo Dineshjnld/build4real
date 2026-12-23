@@ -1,3 +1,4 @@
+from map_ui import open_map
 from playwright.sync_api import sync_playwright,expect
 with sync_playwright() as pw:
  b=pw.chromium.launch(channel='chrome')
@@ -5,9 +6,8 @@ with sync_playwright() as pw:
   p=b.new_page(viewport=dict(width=width,height=900),reduced_motion='reduce')
   errors=[]
   p.on('pageerror',lambda e:errors.append(str(e)))
-  p.goto('http://127.0.0.1:8746/')
+  open_map(p)
   q=p.locator
-  expect(q('#map-state')).to_contain_text('Project hubs',timeout=25000)
   q('#cards-view').click()
   q('#hiring-now').click()
   for term,n in [('Go',0),('SQL',0),('mongo db',1),('postgres',1),('Remote',3)]:

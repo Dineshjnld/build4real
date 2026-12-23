@@ -109,8 +109,8 @@ export function accountControls(themeButton,join){
  trigger.setAttribute('aria-label','Account and security')
  trigger.title='Account and security'
  trigger.setAttribute('aria-haspopup','dialog')
- trigger.innerHTML=shield+'<span>Account</span>'
- themeButton.before(trigger)
+ trigger.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="7.5" r="4"/><path d="M4.5 20v-1a5 5 0 0 1 5-5h5a5 5 0 0 1 5 5v1"/></svg>'
+ themeButton.after(trigger)
  const dialog=document.createElement('dialog')
  dialog.id='account-panel'
  dialog.setAttribute('aria-labelledby','ac-title')

@@ -4,6 +4,14 @@ See [startup map coverage and refresh instructions](Startup-coverage.md).
 
 Open the [field guide](http://127.0.0.1:8746/assets/start.html) after starting the local app. See the [design system and verification guide](Design-guide.md) and [capability audit](PRODUCT-AUDIT.md). Use Ctrl + . or Command + . for the global shortcuts dialog.
 
+## Discover search
+
+[Discover](http://127.0.0.1:8746/#home) is the starting view. Press `/` to search, use the arrow keys and Enter for suggestions, or select a city. Under **All cities**, use the list or the **3D globe** to choose a city. Drag to rotate, use the zoom buttons, or use the left and right arrow keys and Enter. The list works without WebGL. The detailed [Map](http://127.0.0.1:8746/#discover) retains its original URL.
+
+`python run_local.py` starts `search-server.mjs` when Node.js is available. To add the index to an already running app, run `npm run search` from `prototype`. The [health endpoint](http://127.0.0.1:8749/healthz) shows the snapshot age and record count. The service reads public snapshots, openings, employer and event submissions approved for the directory, and the public referral catalog. It keeps the index in memory. A search never reads workspace profiles, screening answers or private preferences. Static builds load the same engine in `assets/explore-worker.js` with sample projects and public files only.
+
+Search uses deterministic word matching, aliases, city names, format, time and experience constraints. For example, `Python or Java engineer jobs` requires **engineer** and either language. `Companies hiring Python and SQL` requires both skills on the same posting. Results prioritize title and skill matches, with a small preference for listings that state their requirements. Open a result to inspect its source and match explanation. A correction is offered as a new search. Empty results keep the request intact. Run `npm test` to check the query engine and task matcher.
+
 ## Full local app
 
 Creating or deleting a demo profile resets the current tab’s Ask AI conversation, execution trace and guide drafts. If an answer is still running, the page reloads to prevent later output from crossing into the next session. This cannot recall messages already sent to a provider.
@@ -18,7 +26,7 @@ If a referral question has no saved answer for the selected project, choose **Ad
 
 In Workspace with job matching enabled, search for a role and expand **Check my match**. The panel explains which enabled skills met the experience range and whether your keyword affected ranking. Missing experience ranges require employer confirmation. A job pick does not establish referral eligibility.
 
-Use the sidebar button or **Ctrl + Backslash** on desktop to switch to icons. On phones the same button hides the navigation row. Open the floating guide for editable suggestions and optional voice. See [Guide controls and performance measurements](Guide-and-performance.md) for the six page guides, related skill searches and what stays local.
+Use **More** to open Workspace, Startups, Builders or any agent tool. Navigation stays across the top on desktop. On phones the navigation bar is at the bottom, **Map** is under **More**, and the button beside the logo toggles the bar. Open the guide for editable suggestions and optional voice. See [Guide controls and performance measurements](Guide-and-performance.md) for the six page guides, related skill searches and what stays local.
 
 In **Discover**, focus a discovery agent to highlight matching visible city pins and open **View checks** for the scope. In **Ask AI**, try “Compare Kakinada and Nellore” or “Watch jobs in Kakinada and Nellore”. The local map preview accepts up to five indexed cities. Only a confirmed [schedule](Scheduled-checks.md) starts recurring checks. Use **Back to Ask AI** to return to the draft.
 

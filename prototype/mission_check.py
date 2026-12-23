@@ -1,5 +1,6 @@
 """Scout UI checks with an isolated, short-lived fictional profile and no model calls."""
 from pathlib import Path
+import json
 from playwright.sync_api import sync_playwright,expect
 from screening_ui_check import api, HOME
 from layout_matrix_check import CHECK
@@ -7,6 +8,7 @@ from design_check import SCAN, AXE, HASH
 import hashlib
 
 folder=Path(__file__).resolve().parents[1]/'research'/'agent-workspace'
+declared=json.loads(Path(__file__).with_name('build4real.network.json').read_text(encoding='utf8'))['tools']
 folder.mkdir(exist_ok=True)
 secret='Built a Python service to validate weather station readings.'
 with sync_playwright() as pw:
@@ -43,9 +45,15 @@ with sync_playwright() as pw:
      expect(q('.candidate-space')).to_contain_text(secret)
      expect(q('.candidate-space')).to_contain_text('SQL')
     elif name=='messages':
-     expect(q('.network-tree button')).to_have_count(5)
+     expect(q('.network-tree button')).to_have_count(len(declared))
+     assert set(q('.network-tree button').evaluate_all('nodes => nodes.map(n=>n.dataset.agent)'))=={t['name'] for t in declared}
      q('[data-agent="directory_scout"]').click()
      expect(q('.network-route p')).to_contain_text('Directory search')
+     for specialist,tool,scope in [('referral_guide','website_read_referral_example','candidate notes or messages'),
+                                    ('project_lead','website_read_project_brief','first task and review criteria')]:
+      branch=q('.network-branch').filter(has=q(f'[data-agent="{specialist}"]'))
+      branch.locator(f'[data-agent="{tool}"]').click()
+      expect(q('.network-route p')).to_contain_text(scope)
     elif name=='evals':
      expect(q('.evaluation')).to_have_count(4)
      expect(q('[data-result=fail]')).to_have_count(0)

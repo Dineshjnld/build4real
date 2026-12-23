@@ -1,3 +1,4 @@
+// Modified by Build4Real to require explicit consent and validate network origin, front agent and public reads.
 // Changed by agentic-web. See README.md in this folder for what changed.
 // engine.js — top-level orchestration: load a published network from an origin,
 // compile it (HOCON -> filter chain -> validate -> AgentNetwork), and run it. Owns
@@ -41,7 +42,7 @@ function sameRouter(left, right) {
 export async function isPublishedMockRouter(router, fetchImpl = fetch) {
   try {
     const url = new URL(router);
-    const response = await fetchImpl(`${url.origin}/agent-manifest.json`, { cache: "no-store", credentials: "omit" });
+    const response = await fetchImpl(`${url.origin}/agent-manifest.json`, { cache: "no-store", credentials: "omit", redirect: "error", signal: AbortSignal.timeout(10000) });
     if (!response.ok) return false;
     const manifest = await response.json();
     const declared = manifest?.llm_router || {};
@@ -128,7 +129,7 @@ export class Engine {
     this.consentTail = Promise.resolve(); // one visitor dialog at a time (askVisitor)
     this.onConsent = null; // UI hook: async (info) => "allow"|"always"|"decline"
     this.onLinkRequired = null; // UI hook: async ({reference,...}) => peer URL|null
-    this.runtimeAllowedPeers = new Set(); // user-entered, validated link origins
+    this.runtimeAllowedPeers = new Set(); // origins of links the publisher bound in links.json
     this.streamSequence = 0;
     this.actions = new ActionRegistry();
     this.actionPresentations = new Map();
@@ -181,14 +182,14 @@ export class Engine {
   }
 
   // Ask the user to approve contacting another hosted network. Remembers
-  // "always" per origin; defaults to allow when no UI hook is attached (headless).
+  // "always" per origin; defaults to deny when no UI hook is attached (headless).
   async requestConsent(info, composition = null) {
     return this.askVisitor(async () => {
       if (this.consent.get(info.peerOrigin) === "always") return "allow";
-      if (typeof this.onConsent !== "function") return "allow";
+      if (typeof this.onConsent !== "function") return "decline";
       const decision = await this.onConsent(info);
       if (decision === "always") { this.consent.set(info.peerOrigin, "always"); return "allow"; }
-      return decision || "allow";
+      return decision === "allow" ? "allow" : "decline";
     }, composition);
   }
 
@@ -245,6 +246,7 @@ export class Engine {
 
   async _compile(base, manifest, entry, { isTop = false } = {}) {
     const hoconUrl = resolveUrl(base, entry.hocon);
+    if (new URL(hoconUrl).origin !== new URL(base).origin) throw new Error("Network definition needs separate origin approval.");
     const text = await fetchText(hoconUrl);
     const config = parseHocon(text);
     const publishedLinks = await this._loadPublishedLinks(base, entry.name || entry.hocon);
@@ -254,6 +256,7 @@ export class Engine {
     // are non-fatal and surfaced in the trace/UI.) This applies to the top network
     // AND to every fetched-and-run peer network compiled below.
     const validation = validateNetwork(network);
+    if (entry.front_man && entry.front_man !== network.findFrontMan()) throw new Error("Manifest front agent does not match the network.");
     if (validation.errors && validation.errors.length) {
       throw new Error(`Network '${network.name}' (${hostOf(base)}) failed validation: ${validation.errors.join("; ")}`);
     }
@@ -297,7 +300,7 @@ export class Engine {
 
   async _loadPublishedLinks(base, networkName) {
     try {
-      const resp = await fetch(resolveUrl(base, "/links.json"), { cache: "no-store", credentials: "omit" });
+      const resp = await fetch(resolveUrl(base, "/links.json"), { cache: "no-store", credentials: "omit", redirect: "error", signal: AbortSignal.timeout(10000) });
       if (!resp.ok) return {};
       const doc = await resp.json();
       return doc?.networks?.[networkName] || {};
@@ -313,6 +316,10 @@ export class Engine {
   _storedLink(base, networkName, reference) {
     try { return localStorage.getItem(this._linkKey(base, networkName, reference)) || ""; }
     catch { return ""; }
+  }
+
+  _forgetLink(base, networkName, reference) {
+    try { localStorage.removeItem(this._linkKey(base, networkName, reference)); } catch {}
   }
 
   async _persistLink(base, networkName, reference, target) {
@@ -357,7 +364,8 @@ export class Engine {
     return `${origin}/${entry.name}`;
   }
 
-  async resolveLink(reference, network, base, parentSpan, composition = null) {
+  async resolveLink(reference, network, base, parentSpan, composition = null, manifest = null) {
+    const published = network.config.links?.[reference] || null; // links.json as compiled; setLink() never changes it
     let target = network.getLink(reference) || this._storedLink(base, network.name, reference);
     let needsValidation = false;
     if (!target) {
@@ -373,6 +381,23 @@ export class Engine {
       if (!target) return null;
       needsValidation = true;
     }
+    // A link the visitor typed or saved earlier must pass the asking network's policy before the site is contacted.
+    let publishedOrigin = null;
+    try { publishedOrigin = published && new URL(published, `${base}/`).origin; } catch {}
+    const isPublished = !!publishedOrigin && publishedOrigin === normOrigin(String(target).trim());
+    if (!isPublished) {
+      let origin = null;
+      try { origin = new URL(String(target).trim()).origin; } catch {}
+      if (origin) {
+        try {
+          this._assertAllowedPeer(origin, manifest);
+        } catch (err) {
+          // A saved link the policy now refuses is dropped, so the next message asks for a link again.
+          if (!needsValidation) this._forgetLink(base, network.name, reference);
+          throw err;
+        }
+      }
+    }
     let normalized = target;
     if (needsValidation) {
       // Entering a URL is the developer's explicit request to contact that site
@@ -385,7 +410,7 @@ export class Engine {
         throw new Error(`Stored link '${reference}' is not a valid http(s) URL.`);
       }
     }
-    this.runtimeAllowedPeers.add(new URL(normalized).origin);
+    if (isPublished) this.runtimeAllowedPeers.add(new URL(normalized).origin);
     network.setLink(reference, normalized);
     await this._persistLink(base, network.name, reference, normalized);
     this.trace.note("link", {
@@ -418,7 +443,7 @@ export class Engine {
       onAnswerDelta: isTop ? (t) => self.onAnswerDelta?.(t) : undefined,
       resolveRemote: (ref, callChain, parentSpan) => self.resolveRemote(ref, callChain || chain, parentSpan, manifest, base),
       resolveMcp: (ref, parentSpan) => self.resolveMcp(ref, parentSpan, slyData, manifest),
-      resolveLink: (ref, parentSpan) => self.resolveLink(ref, network, base, parentSpan, composition),
+      resolveLink: (ref, parentSpan) => self.resolveLink(ref, network, base, parentSpan, composition, manifest),
       requestConsent: (info) => self.requestConsent(info, composition),
       confirmWebsiteActions: (items) => self.askVisitor(() => self.onActionConfirm(items), composition),
       // LangChain.js AgentRunner intrinsic (neuro-san-web owns the loop)

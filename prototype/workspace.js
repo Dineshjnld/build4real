@@ -1,11 +1,18 @@
+import {mountPersonalAgent,setAgentOwner} from './assets/personal-agent.js'
+import {referralExchange} from './assets/referral-exchange.js'
+import {installMatch,showMessages,showProfile} from './assets/conversations.js'
 import {confirmReferral} from './assets/referral-stream.js'
 import {startupCatalog,combineCompanies,linkLabel,leadTerms,showEvidence,sourceLibrary,paged} from './assets/startup-catalog.js'
 import {companyIcon,indexedIcon} from './assets/company-icon.js'
 const browserSearch=location.protocol==='https:'
 import {publicDemo,samples,directoryPlaces,browserBrief} from './assets/public-demo.js'
 import {installShortcuts} from './assets/workbench.js'
+import {selectView,viewLinks} from './assets/navigation.js'
 import {approvedBoardJob,directoryMatcher,loadTerms,original,curated,observeDirectory,clearDirectoryPreview} from './site-actions.js'
-import {km,withinViewport} from './assets/geo.js'
+import {km,withinViewport,nation} from './assets/geo.js'
+import {cityPhoto} from './assets/place-labels.js'
+import {bookmark} from './assets/plan.js'
+import {installExplorer} from './assets/explore.js'
 import {accountControls,watchAccount,checkAccount,changedAccount} from './assets/account.js'
 import {quickFind} from './assets/quick-find.js'
 import {openingViews} from './assets/opening-view.js'
@@ -33,6 +40,10 @@ function newHub(){
 }
 const memberHub=newHub()
 let referralScope=null,jobsView=new URLSearchParams(location.search).get('view')==='jobs'
+// Keep each tab's public filters when switching modes. Never carry drafts
+// across a profile change or put search terms into the URL.
+let opportunityState={jobs:{},events:{}}
+window.addEventListener('b4r:clear-drafts',()=>{opportunityState={jobs:{},events:{}}})
 function referralsFor(company,city){
  practice=false;Object.assign(memberHub,newHub());referralScope={company,city}
  for(const dialog of document.querySelectorAll('dialog[open]'))dialog.close()
@@ -99,11 +110,6 @@ $('area-scan').onclick=()=>{
  displayRoles(agentLists[0],'Selected area · Closest city centres first.')
 }
 const countries=fetch('/assets/countries.json').then(r=>r.json()).catch(()=>({}))
-const codes={Amsterdam:'NL',Berlin:'DE','Buenos Aires':'AR',Cairo:'EG','Cape Town':'ZA',Dubai:'AE',Jakarta:'ID',Lagos:'NG',London:'GB',Manila:'PH','Mexico City':'MX','New York':'US',Paris:'FR','San Francisco':'US',Singapore:'SG',Sydney:'AU','São Paulo':'BR',Tokyo:'JP',Toronto:'CA'}
-function nation(label){
- if(!label)return ''
- return codes[label]||label.match(/, ([A-Z]{2}) · \d+$/)?.[1]||'IN'
-}
 function inCountry(city){
  return city==='Online'?$('include-online').checked:!country||nation(city)===country
 }
@@ -166,17 +172,30 @@ function monogram(company){
  badge.dataset.tint=String(Array.from(company).reduce((n,c)=>(n*31+c.codePointAt(0))%4,0))
  return badge
 }
+function companyMark(s){
+ const mark=monogram(s.name)
+ return s.sector==='Employer job board'||s.checked?indexedIcon(s.name,mark):companyIcon(s,mark)
+}
+function companyLocation(s){
+ const area=s.district?.area||s.lead?.area
+ if(!area)return s.city
+ return area.toLowerCase().includes(s.city.toLowerCase())?area:area+' · '+s.city
+}
+function saveCompany(s){
+ const detail=[s.city,s.sector,s.directoryOnly?'Directory lead · Unverified':''].filter(Boolean).join(' · ')
+ return bookmark({kind:'company',title:s.name,detail,city:s.city,url:s.careers})
+}
 function button(label,click,primary=false){
  const b=node('button',label,primary?'primary':'')
  b.type='button';b.onclick=click;return b
 }
-async function request(payload,full=false){
+async function request(payload,full=false,timeout=15000){
  if(publicDemo){
   if(payload)throw Error('The public demo is read-only.')
   return samples()
  }
- const url=!full&&!payload&&!['workspace','referrals','mission','studio'].includes(screen)?endpoint+'?community_only=true':endpoint
- const r=await fetch(url,payload?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)}:{cache:'no-store',signal:AbortSignal.timeout(15000)})
+ const url=!full&&!payload&&!['workspace','referrals','messages','agent','mission','studio'].includes(screen)?endpoint+'?community_only=true':endpoint
+ const r=await fetch(url,payload?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)}:{cache:'no-store',signal:AbortSignal.timeout(timeout)})
  if(!r.ok)throw Error((await r.json().catch(()=>({}))).error||'Start the Rust workspace server to use community features.')
  if(payload&&['start','delete'].includes(payload.op)){
   window.dispatchEvent(new Event('b4r:clear-drafts'))
@@ -185,8 +204,8 @@ async function request(payload,full=false){
  return r.json()
 }
 async function act(payload,message='Updated.'){
- try{await request(payload);await refresh(message)}
- catch(e){await refresh(e.message)}
+ try{await request(payload);await refresh(message);return true}
+ catch(e){await refresh(e.message);return false}
 }
 function placePicker(select,initial){
  const panel=node('details',null,'place-picker')
@@ -332,54 +351,206 @@ function openingLink(p){
  link.href=new URL('/#projects/'+p.id,location.origin)
  return link
 }
+function teamLink(label,href){
+ const link=node('a',label,'team-link')
+ link.href=href
+ return link
+}
+function projectMark(p){
+ const mark=node('span',null,'project-mark')
+ mark.setAttribute('aria-hidden','true')
+ if(p.project)mark.dataset.project=p.project
+ return mark
+}
+function builderAvatar(alias){
+ const initials=alias.trim().split(/\s+/).slice(0,2).map(part=>Array.from(part)[0]).join('').toUpperCase()
+ const avatar=node('span',initials,'builder-avatar')
+ avatar.setAttribute('aria-hidden','true')
+ avatar.dataset.tone=alias.codePointAt(0)%5
+ return avatar
+}
+function projectBuilders(p,label){
+ const link=teamLink(label,'#builders')
+ link.onclick=event=>{
+  if(!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey)matchingProject=p.id
+ }
+ return link
+}
+function sampleApplication(p){
+ const draft=node('details',null,'sample-application')
+ const field=node('textarea')
+ field.rows=4
+ field.maxLength=400
+ field.autocomplete='off'
+ field.placeholder='I would start by…'
+ const label=node('label','How would you approach the first task?')
+ label.append(field)
+ const hint=line('This is a read-only example. Your draft stays on this page and disappears when you leave.')
+ const status=line('')
+ status.setAttribute('role','status')
+ const copy=button('Copy draft',async()=>{
+  try{
+   await navigator.clipboard.writeText(field.value.trim())
+   status.textContent='Draft copied. Nothing was sent.'
+  }catch{
+   field.select()
+   status.textContent='Use Copy in your browser to copy the selected draft.'
+  }
+ })
+ copy.disabled=true
+ field.oninput=()=>{copy.disabled=!field.value.trim();status.textContent=''}
+ draft.append(node('summary','Practice applying to '+p.project),hint,label,copy,status)
+ return draft
+}
+let selectedProject=''
+function viewProject(p){
+ selectedProject=p.id
+ location.hash='projects'
+}
+// Practice openings use only the bundled fictional board and never read a member session.
+function exampleDiscussion(brief,p){
+ const updates={
+  1:['Which date should we show for a swap at 00:15 in Tokyo?','Use the garden’s local date. Please include one test just before midnight and one just after.'],
+  2:['I linked each label to its search field. How should I test the result?','Tab through the filters with a screen reader. Each field should announce its label once.'],
+  3:['Should one missing plot ID stop the whole import?','Skip that row, keep the valid observations and show the row number in the warning.'],
+  4:['Should the importer assume kilometres if the unit is missing?','Please flag the row instead. Test both miles and kilometres before rounding to metres.'],
+  5:['I hid the controls in print view. Can you check the supply list?','The items look good. Check a two-page list in black and white before submitting it.'],
+  6:['Does “Pine Loop” count as a duplicate of “pine loop”?','Yes. Include both names in the same test file and report one duplicate.']
+ }
+ const exchange=updates[p.id]
+ if(!exchange)return
+ const chat=node('section',null,'example-discussion')
+ chat.append(node('h3','Sample team discussion'),line('After acceptance · Fictional messages'))
+ for(const [i,note] of exchange.entries()){
+  const bubble=node('div')
+  bubble.append(node('strong',i?p.owner+' · Reviewer':'Sam · Contributor'),para(note))
+  chat.append(bubble)
+ }
+ brief.append(chat)
+}
+function sampleOpening(){
+ return screen==='projects'&&/^#projects\/example-\d+$/.test(location.hash)
+}
 function openingPage(root,id){
  const back=node('a','← All projects','opening-link')
  back.href='#projects'
  root.append(back)
- const p=data.projects.find(row=>row.id===id&&row.stage==='open')
+ const example=sampleOpening()
+ const p=example?samples().projects.find(row=>'example-'+row.id===id):data.projects.find(row=>row.id===id&&row.stage==='open')
  if(!p){
   root.append(para('This opening is unavailable. It may have closed or been withdrawn.'))
   return
  }
  const panel=node('article',null,'opening-page')
- panel.append(line([p.hub||'No hub listed',p.skill,p.minutes+' min'].join(' · ')),
-  node('h2',p.name),para(p.brief),node('h3','First task'),para(p.task),
-  node('h3','Review criteria'),para(p.done),line('Reviewer · '+p.owner))
- if(publicDemo)panel.append(para('Fictional project for trying the task matcher.'))
- else if(!p.mine&&!p.requests.length){
+ const brief=node('div',null,'opening-brief'),aside=node('section',null,'opening-team')
+ const identity=node('div',null,'team-identity'),project=node('div')
+ project.append(node('strong',p.name),line([p.hub||'No hub listed',p.skill,p.minutes+' min'].join(' · ')))
+ identity.append(projectMark(p),project)
+ brief.append(identity,node('span','First task','task-caption'),node('h2',p.task),para(p.brief),node('h3','Review criteria'),para(p.done))
+ const reviewer=node('div',null,'team-identity'),person=node('div')
+ person.append(line(p.mine?'Reviewer · You':'Reviewer'),node('strong',p.owner))
+ reviewer.append(builderAvatar(p.owner),person)
+ aside.append(reviewer)
+ if(example){
+  exampleDiscussion(brief,p)
+  aside.append(para(p.owner+' reviews '+p.skill+' contributions to '+p.project+'.'),
+   para('Try a private application draft. No account is needed and nothing will be sent.'),
+   sampleApplication(p),teamLink('Find builders','#builders'))
+ }else if(publicDemo){
+  aside.append(projectBuilders(p,'View '+p.owner+'’s sample profile'),
+   para('In the full app, the reviewer reads your application privately. Once accepted, you can exchange updates and submit work for review.'),
+   sampleApplication(p))
+ }else if(!p.mine&&!p.requests.length){
   if(data.profile?.skills&&matchProjects(data.profile,[p]).length)
-   panel.append(para('Matches your listed skill · '+p.skill))
-  panel.append(button('Apply to join',()=>apply(p),true))
- }else panel.append(button(p.mine?'Manage in Workspace':'View my application',()=>location.hash='workspace',true))
+   aside.append(node('p','Matches your listed skill · '+p.skill,'matched-skills'))
+  aside.append(para('Only you and '+p.owner+' can see your application. Once accepted, use Team discussion to plan the work and share updates.'),
+   button('Apply to join',()=>apply(p),true))
+ }else if(p.mine){
+  const pending=p.requests.filter(r=>r.state==='pending').length
+  aside.append(para(pending?pending+' pending '+(pending===1?'application':'applications')+'. Accept one builder to start a private team discussion.':'Share this opening so builders can apply with a private note.'),
+   button(pending?'Review applications':'Manage project',()=>viewProject(p),true),projectBuilders(p,'Find builders'))
+ }else{
+  aside.append(para(p.requests[0].state==='pending'?'Your application is awaiting review. Team discussion opens when the reviewer accepts.':'You have already applied to this project.'),
+   button('View my application',()=>viewProject(p),true))
+ }
  const share=node('details')
  const field=node('input')
  field.readOnly=true
- field.value=openingLink(p).href
+ field.value=example?location.href:openingLink(p).href
  field.setAttribute('aria-label','Opening link')
- const status=line(publicDemo?'Sample project link':'Local demo links work only on this computer. Each browser uses its own session.')
+ const status=line(publicDemo||example?'Only the sample project is shared.':browserSearch?'Anyone with access to this demo can open the brief.':'Local demo links work only on this computer. Each browser uses its own session.')
  status.setAttribute('role','status')
  const copy=button('Copy link',async()=>{
   try{
    await navigator.clipboard.writeText(field.value)
-   status.textContent=publicDemo?'Link copied.':'Local link copied. It works only on this computer.'
+   status.textContent=publicDemo||browserSearch?'Link copied.':'Local link copied. It works only on this computer.'
   }catch{
    field.select()
-   status.textContent='Select Copy in your browser to copy the local link.'
+   status.textContent='Select Copy in your browser to copy the opening link.'
   }
  })
  share.append(node('summary','Share opening'),field,copy,status)
- panel.append(share)
+ aside.append(share)
+ panel.append(brief,aside)
  root.append(panel)
+}
+function discussionAction(p){
+ // Only the session-authorized team room knows which threads are available.
+ const room=$('content').querySelector('.team-room')
+ const picker=room?.querySelector('select')
+ if(!picker||!Array.from(picker.options).some(o=>o.value===p.id))return
+ return button('Open discussion',()=>{
+  if(picker.value!==p.id){
+   if(picker.disabled){
+    $('feedback').textContent='Finish or clear your current team update before switching discussions.'
+    room.querySelector('textarea')?.focus()
+    return
+   }
+   picker.value=p.id
+   picker.dispatchEvent(new Event('change'))
+  }
+  const input=room.querySelector('textarea')||picker
+  room.scrollIntoView({block:'center'})
+  input.focus({preventScroll:true})
+ })
 }
 function card(p){
  const box=node('article'),controls=node('div',null,'buttons')
  const payload={id:p.id,revision:p.revision}
  const doIt=(op,more={})=>act({...payload,op,...more})
- box.append(line(p.stage+' · '+p.skill+' · '+p.minutes+' min'),node('h2',p.name),para(p.brief),node('h3',p.task),para(p.done),line('Reviewer · '+p.owner))
+ const directory=screen==='projects'
+ if(directory){
+  box.className='team-card project-card'
+  const identity=node('div',null,'team-identity')
+  const name=node('div'),meta=node('div',null,'project-meta')
+  meta.append(node('span',p.skill,'project-skill'),node('span',p.minutes+' min','project-time'))
+  name.append(node('strong',publicDemo?p.project:p.name),meta)
+  const stage=node('span',publicDemo?'Sample':p.stage,'project-stage')
+  stage.dataset.stage=p.stage
+  identity.append(projectMark(p),name,stage)
+  const review=node('div',null,'project-review')
+  review.append(node('strong','Review criteria'),para(p.done))
+  box.append(identity,node('h2',p.task),para(p.brief),review)
+ }else{
+  box.append(line(p.stage+' · '+p.skill+' · '+p.minutes+' min'),node('h2',p.name),para(p.brief),node('h3',p.task),para(p.done),line('Reviewer · '+p.owner))
+ }
  const member=p.requests.find(r=>r.state==='accepted')
  if(p.credit)box.append(para('Contributor · '+p.credit))
- if(p.hub)box.append(para('Project hub · '+p.hub))
- if(p.stage==='open')controls.append(openingLink(p))
+ if(!directory&&p.hub)box.append(para('Project hub · '+p.hub))
+ if(directory){
+  const details=node('div',null,'project-people')
+  const reviewer=node('span',null,'project-reviewer')
+  if(publicDemo)reviewer.append(projectBuilders(p,'Reviewer · '+p.owner))
+  else reviewer.textContent='Reviewer · '+p.owner
+  details.append(reviewer)
+  if(p.hub)details.append(node('span','Project hub · '+p.hub,'project-location'))
+  controls.append(details)
+ }
+ if(p.stage==='open'){
+  const link=openingLink(p)
+  if(directory)link.setAttribute('aria-label','Opening details for '+p.task+' in '+p.name)
+  controls.append(link)
+ }
  if(p.mine&&p.hub)controls.append(button('Remove project hub',()=>doIt('hub',{hub:null})))
  if(p.mine&&!p.hub&&p.stage==='open')controls.append(button('Add project hub',async()=>{
   const options=Object.keys(await cities).filter(c=>!c.includes(' · '))
@@ -408,9 +579,11 @@ function card(p){
   if(r.evidence)item.append(node('b','Work submitted'),para(r.evidence))
   box.append(item)
  }
- for(const u of p.updates)box.append(para(u.alias+' · '+u.note))
+ const discussion=directory&&member&&discussionAction(p)
+ if(discussion)controls.append(discussion)
+ else for(const u of p.updates)box.append(para(u.alias+' · '+u.note))
  if(member&&['active','review'].includes(p.stage)){
-  controls.append(button('Post update',()=>form('Team update','Visible to you and your teammate. The thread is deleted when either profile is removed.',[['note','Progress or blocker','area',500]],{...payload,op:'update'},'Post update')))
+  if(!discussion)controls.append(button('Post update',()=>form('Team update','Visible to you and your teammate. The thread is deleted when either profile is removed.',[['note','Progress or blocker','area',500]],{...payload,op:'update'},'Post update')))
   if(!p.mine&&p.stage==='active')controls.append(button('Submit work',()=>form('Submit work','The owner reviews this against the first task.',[['evidence','Evidence of completed work','area',500]],{...payload,op:'submit'},'Send for review'),true))
   if(p.mine&&p.stage==='review')controls.append(button('Request changes',()=>doIt('revise')),button('Approve and ship',()=>{if(confirm('Mark this project shipped? The evidence stays private.'))doIt('ship')},true))
  }
@@ -429,7 +602,8 @@ function resolveWatch(intent,index){
  return {...intent,watch:{...watch,...(watch.cities?{cities:places}:{city:places[0]})}}
 }
 const themeButton=$('workspace-theme')
-const accountButton=accountControls(themeButton,()=>join())
+const accountButton=accountControls($('lab-theme'),()=>join())
+$('lab-theme').before(themeButton)
 let applyOpening=true,leadSection='',viewOwner
 const setOpeningProfile=openingViews(async payload=>{
  const profile=data?.profile
@@ -470,10 +644,12 @@ function useDarkWorkspace(enabled){
  document.body.classList.toggle('night-workspace',enabled)
  document.body.dataset.theme=enabled?'dark':'light'
  $('appearance').textContent=enabled?'Switch to light theme':'Switch to dark theme'
+ $('lab-theme').title=$('appearance').textContent
+ $('lab-theme').setAttribute('aria-label',$('appearance').textContent)
  themeButton.setAttribute('aria-pressed',String(enabled))
 }
-installShortcuts()
-try{useDarkWorkspace(localStorage.getItem('b4r.workspace.theme')==='dark')}catch{}
+installShortcuts(viewLinks)
+try{useDarkWorkspace(localStorage.getItem('b4r.workspace.theme')==='dark')}catch{useDarkWorkspace(false)}
 themeButton.onclick=()=>{
  useDarkWorkspace(!document.body.classList.contains('night-workspace'))
  try{localStorage.setItem('b4r.workspace.theme',themeButton.ariaPressed==='true'?'dark':'light')}catch{}
@@ -516,6 +692,7 @@ function referralDesk(manual=null,hub=null,snapshot=data){
  const years=(value=0)=>['years','Years of experience','number',80,value]
  const select=(key,label,items)=>[key,label,'select',0,items]
  function show(name,query=''){
+  if(screen==='messages'&&!hub){draw();return}
   if(hub){
    hub.tab=name==='My offers'?'offers':name==='Inbox'?'requests':'matches'
    if(hub.tab==='offers')hub.provider=true
@@ -733,6 +910,7 @@ function referralDesk(manual=null,hub=null,snapshot=data){
  const sharedCount=disclosures.filter(t=>t.decision==='share').length
  const current=deskView||(threads.length?'Inbox':'Matches')
  const plan=hub?null:deskPlan()
+ if(screen==='messages'&&!hub){renderThreads(threads);return panel}
  if(hub){
   const scope=hub.scope
   const within=o=>!scope||o?.job.split(' · ')[0]===scope.company&&o.job.endsWith(' · '+scope.city)
@@ -1089,9 +1267,16 @@ function referralDesk(manual=null,hub=null,snapshot=data){
  if(pending&&current!=='Inbox')actions.append(button('Review inbox',()=>show('Inbox'),true))
  const tabs=node('div',null,'reftabs')
  for(const [label,count] of [['Matches',matches.length],['Inbox',threads.length],['My offers',mine.length]]){
-  const b=button((label==='Matches'?(m?'Referrals':'Explore'):label)+' ',()=>show(label))
+  const b=button((label==='Matches'?(m?'Referral offers':'Explore'):label)+' ',()=>show(label))
   b.append(node('span',String(label==='Matches'&&!m?index.length:count)))
   b.setAttribute('aria-pressed',String(label===current));tabs.append(b)
+ }
+ if(m&&rankingOn){
+  const jobs=button('Job picks ',()=>show('Matches','My job picks'))
+  jobs.append(node('span',String(picks.length)))
+  jobs.setAttribute('aria-pressed',String(plan?.filter==='picks'))
+  if(plan?.filter==='picks')tabs.firstChild.setAttribute('aria-pressed','false')
+  tabs.prepend(jobs)
  }
  const tools=node('div',null,'ref-tools')
  tools.append(tabs,actions)
@@ -1301,7 +1486,7 @@ function referralDesk(manual=null,hub=null,snapshot=data){
   if(!m||m.paused)row('Matching is off','Set up or resume matching to see suggested jobs.')
   else if(!rankingOn)row('Job matching is off','You can still search public listings.').append(button('Manage tools',manageAccess))
   else{
-   row(picks.length+' suggested '+(picks.length===1?'job':'jobs'),'Checked '+index.length+' indexed roles for '+skillSet(m).map(s=>s.skill).join(', ')+'. Keyword matches come first. Verify unknown experience requirements with the employer.'+feedWarning)
+   row(picks.length+' suggested '+(picks.length===1?'job':'jobs'),'Based on '+skillSet(m).map(s=>s.skill).join(', ')+'. Listed experience ranges come first. A job pick does not imply a referral offer.'+feedWarning)
    listRoles(picks,({r,reasons})=>roleRow(r,reasons))
   }
  }else if(plan?.filter==='roles'){
@@ -1342,7 +1527,7 @@ function referralDesk(manual=null,hub=null,snapshot=data){
    if(m&&!restricted&&!referralsOn)row('Referral checks are off','Your existing introductions stay in the inbox.').append(button('Manage tools',manageAccess))
    else if(m&&!restricted)row('No matching referrals yet','You can review related openings while you wait for an offer.')
    if(m&&picks.length){
-    for(const pick of picks.slice(0,3))roleRow(pick.r,pick.reasons)
+    panel.append(button('Browse '+picks.length+' job picks',()=>show('Matches','My job picks')))
    }else if(!m&&index.length){
     const recent=[...index].sort((a,b)=>Date.parse(b.checked)-Date.parse(a.checked))
     const companies=new Set()
@@ -1356,7 +1541,14 @@ function referralDesk(manual=null,hub=null,snapshot=data){
     if(!data.profile){
      desk.classList.add('review-desk')
      for(const r of unique.slice(0,8))queueRole(r)
-     new ResizeObserver(placePreview).observe(desk)
+     // Moving the preview changes the desk's own height. Only move on a
+     // breakpoint crossing, after the current layout notification has ended.
+     let stacked=narrow.matches
+     new ResizeObserver(()=>{
+      if(stacked===narrow.matches)return
+      stacked=narrow.matches
+      requestAnimationFrame(()=>{if(desk.isConnected)placePreview()})
+     }).observe(desk)
     }else for(const r of unique.slice(0,3))roleRow(r)
    }
    row('Explore sample roles','These examples show the skills you can match on. Check openings with each employer.')
@@ -1389,6 +1581,11 @@ function referralDesk(manual=null,hub=null,snapshot=data){
    const o=byOffer.get(t.offer)
    const stage=!active(t)&&!t.peer?'Listing or eligibility changed':waiting(t)?(t.provider?'Waiting for a reply':'Question received'):t.peer?'Connected with '+t.peer:t.mine?'Waiting for the other member':t.theirs?'Other member approved':'Review requested'
    const item=row(o?.job||'Referral request',(t.provider?'Incoming':'Outgoing')+' · '+stage)
+   if(screen==='messages'&&focusThread===t.id){
+    focusThread=null
+    item.tabIndex=-1
+    requestAnimationFrame(()=>{if(item.isConnected){item.scrollIntoView({block:'start'});item.focus({preventScroll:true})}})
+   }
    item.append(roleSource(o))
    if(t.removed)item.append(line('The applicant withdrew this project and its notes.'))
    if(!active(t)&&!t.peer){
@@ -1413,12 +1610,7 @@ function referralDesk(manual=null,hub=null,snapshot=data){
     steps.append(step)
    }
    item.append(steps)
-   if(hub&&!t.removed){
-    const audit=node('div',null,'rh-exchange')
-    audit.append(node('strong','Seeker agent · Project shared'),line((o?.skill||'Project')+' · '+refYears(t.years)+' reported · Minimum '+refYears(o.minimum)),para(t.answer))
-    item.append(audit)
-   }else if(!t.removed)item.append(line((o?.skill||'Project')+' · '+refYears(t.years)+' experience · Self-reported'),para(t.answer))
-   if(!t.removed&&o?.topic)item.append(questionCard(t,o))
+   if(!t.removed)item.append(referralExchange(t,o,snapshot.profile,o?.topic?questionCard(t,o):null))
    const controls=node('div',null,'buttons')
    if(t.peer){
     item.append(outcome(t,o.job))
@@ -1432,23 +1624,10 @@ function referralDesk(manual=null,hub=null,snapshot=data){
   return button('Withdraw answer',()=>form('Withdraw this answer?',(o?.job||'Referral request')+' · Your note will disappear from this request. The provider may already have seen it. Both approvals and your conversation will stay in place.',[consent('Withdraw only this answer. Keep my private note.')],{op:'revoke_answer',id:t.id,revision:m.revision},'Withdraw answer',()=>show('Inbox',query)))
  }
  function questionCard(t,o){
-  const card=node('section',null,'evidence-preview')
-  card.append(line('Provider agent · '+new Date(t.created).toLocaleString()),node('strong',questions[o.topic]))
-  if(t.decision){
-   card.append(line('Applicant agent · '+new Date(t.answeredAt).toLocaleString()))
-   if(t.decision==='share'){
-    card.append(para(t.evidence),line('Shared with permission · Self-reported project note'))
-    if(!t.provider)card.append(withdrawAnswer(t,o))
-   }
-   else if(t.decision==='withdrawn')card.append(para('Answer withdrawn by the applicant.'))
-   else card.append(para('Question skipped. No note was shared.'))
-   return card
-  }
+  const card=node('section',null,'rx-consent')
+  if(t.decision==='share'&&!t.provider){card.append(withdrawAnswer(t,o));return card}
   const task=challenge(o,t)
-  if(!task){
-   card.append(para('The applicant can share a saved answer or skip. You can review the introduction after they respond.'))
-   return card
-  }
+  if(!task)return null
   const hint=para('Your agent can look up the matching note from your project. Only you will see the draft.')
   hint.setAttribute('role','status')
   const actions=node('div',null,'buttons')
@@ -1646,8 +1825,9 @@ function eventCard(e,layout='full'){
  if(e.cached)card.append(line('Cached · Last confirmed '+formatDate(e.checked)))
  const timing=node('div',null,'event-timing')
  for(const el of [...card.children])if(el!==info)timing.append(el)
- if(!compact){card.append(timing,link);return card}
  const day=eventDay(e)
+ const save=bookmark({kind:'event',title:e.name,detail:[e.category,e.city,eventDate(day)].join(' · '),city:e.city,url:e.url})
+ if(!compact){card.append(timing,link,save);return card}
  const date=new Date(day+'T12:00:00Z')
  const short=options=>date.toLocaleDateString('en-GB',{timeZone:'UTC',...options})
  const when=node('time')
@@ -1667,7 +1847,7 @@ function eventCard(e,layout='full'){
  if(layout==='preview'){
   when.textContent=action+' '+short({day:'numeric',month:'short'})
   const head=node('div',null,'entry-top')
-  head.append(kind,when)
+  head.append(kind,when,save)
   card.replaceChildren(head,title,organizer,details,link)
  }else{
   when.append(node('span',short({month:'short'})),node('strong',short({day:'numeric'})))
@@ -1677,7 +1857,8 @@ function eventCard(e,layout='full'){
   const label=node('span',action+' '+(e.kind==='start'?new Date(e.starts).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'}):relative),'entry-action')
   organizer.prepend(kind,' · ')
   info.append(title,organizer)
-  card.replaceChildren(when,info,label,link,details)
+  if(days===0)card.classList.add('due-today')
+  card.replaceChildren(when,info,label,link,save,details)
  }
  return card
 }
@@ -1871,7 +2052,9 @@ async function submitEvent(){
 function eventDay(event){
  const raw=event.kind==='start'?event.starts:event.deadline
  if(/^\d{4}-\d{2}-\d{2}$/.test(raw))return raw
- const d=new Date(raw)
+ return localDay(new Date(raw))
+}
+function localDay(d){
  return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')
 }
 function datesForEvents(list){
@@ -1885,7 +2068,8 @@ function datesForEvents(list){
  if(!dates.has(state.day))state.day=''
  const months=[...new Set([...dates.keys()].sort().map(day=>day.slice(0,7)))]
  if(!months.includes(state.month))state.month=months[0]||''
- const signature=JSON.stringify([state.month,[...dates]])
+ const today=localDay(new Date())
+ const signature=JSON.stringify([state.month,today,[...dates]])
  if(state.signature!==signature){
   state.signature=signature
   calendar.replaceChildren()
@@ -1915,13 +2099,14 @@ function datesForEvents(list){
    for(let i=1;i<=length;i++){
     const day=state.month+'-'+String(i).padStart(2,'0')
     const total=dates.get(day)
-    if(!total){grid.append(node('span',String(i)));continue}
-    const b=button(String(i),()=>{state.day=state.day===day?'':day;filterEvents()})
+    const b=total?button(String(i),()=>{state.day=state.day===day?'':day;filterEvents()}):node('span',String(i))
+    if(day===today)b.setAttribute('aria-current','date')
+    grid.append(b)
+    if(!total)continue
     b.dataset.day=day
     b.dataset.count=total
     b.title=eventDate(day)+' · '+total+(total===1?' event':' events')
     b.setAttribute('aria-label',b.title)
-    grid.append(b)
    }
    calendar.append(head,grid,node('p','Deadlines and contest starts','month-key'))
   }
@@ -1937,6 +2122,8 @@ function filterEvents(){
  const kind=$('event-category').value,city=$('event-city').value,q=$('event-search').value.trim().toLowerCase()
  const source=$('event-source').value
  const list=datesForEvents(activeEvents().filter(e=>(!source||e.source===source)&&(!kind||e.category===kind)&&(!city||e.city===city)&&[e.name,e.organizer,e.category,e.city,...(e.themes||[])].join(' ').toLowerCase().includes(q)))
+ const {day,month}=$('event-dates').dataset
+ Object.assign(opportunityState.events,{kind,city,source,query:$('event-search').value,day,month})
  const signature=JSON.stringify(list)
  if($('events').rendered!==signature){
   $('events').replaceChildren(...list.map(e=>eventCard(e,'agenda')))
@@ -1946,14 +2133,18 @@ function filterEvents(){
  $('event-stamp').textContent=[scheduleStamp?'Checked '+scheduleStamp:'',eventError?'Community listings unavailable.':'',eventWarning].filter(Boolean).join(' · ')
 }
 function drawEvents(root){
+ const saved=opportunityState.events
  const controls=node('div',null,'event-filters')
  for(const [id,label,options] of [['event-category','All categories',categories],['event-city','All locations',['Online',...new Set(activeEvents().map(e=>e.city).filter(c=>c!=='Online'))]]]){
   const select=node('select');select.id=id;select.setAttribute('aria-label',label)
   select.append(new Option(label,''),...options.map(o=>new Option(o,o)))
+  const value=id==='event-city'?saved.city:saved.kind
+  if(options.includes(value))select.value=value
   select.onchange=filterEvents;controls.append(select)
  }
  const source=node('select');source.id='event-source';source.setAttribute('aria-label','Event source')
  source.append(new Option('All sources',''),new Option('Devpost','Devpost'),new Option('Codeforces','Codeforces'))
+ source.value=saved.source||''
  source.onchange=filterEvents
  const sync=button('Check sources',async()=>{
   sync.disabled=true;sync.textContent='Checking…'
@@ -1968,10 +2159,12 @@ function drawEvents(root){
  })
  controls.append(source)
  const search=node('input');search.id='event-search';search.type='search';search.placeholder='Title, organizer or theme'
+ search.value=saved.query||''
  search.setAttribute('aria-label',search.placeholder);search.oninput=filterEvents;controls.prepend(search)
  const count=para('');count.id='event-count';count.setAttribute('role','status')
  const cards=node('div');cards.id='events'
  const dates=node('div');dates.id='event-dates'
+ dates.dataset.day=saved.day||'';dates.dataset.month=saved.month||''
  dates.setAttribute('role','group')
  dates.setAttribute('aria-label','Filter by deadline or contest start date')
  const list=node('div',null,'agenda-list'),aside=node('aside',null,'agenda-side')
@@ -1981,9 +2174,11 @@ function drawEvents(root){
  reset.id='reset-day';count.tabIndex=-1
  const toggle=button('Calendar',()=>{
   const open=aside.classList.toggle('month-open')
+  saved.open=open
   toggle.setAttribute('aria-expanded',String(open))
  })
- toggle.id='open-month';toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-controls','event-dates')
+ aside.classList.toggle('month-open',!!saved.open)
+ toggle.id='open-month';toggle.setAttribute('aria-expanded',String(!!saved.open));toggle.setAttribute('aria-controls','event-dates')
  status.append(count,reset,toggle)
  list.append(cards)
  const refresh=node('div',null,'agenda-refresh');refresh.append(stamp)
@@ -1992,16 +2187,39 @@ function drawEvents(root){
  root.append(controls,status,aside,list,refresh);filterEvents()
 }
 let matchingProject=''
+function builderOpenings(builder,selected){
+ const list=node('div',null,'builder-openings')
+ const openings=data.projects.filter(p=>p.stage==='open')
+ // Only the fictional board gives each reviewer a unique, fixed name.
+ // A shared profile's skills can suggest tasks, never a person's identity.
+ const tasks=publicDemo?openings.filter(p=>p.owner===builder.alias):
+  selected?[selected]:openings.filter(p=>matchBuilders([builder],p.skill,'').length)
+ if(!tasks.length){
+  list.append(para('No openings match these skills yet.'),teamLink('Browse projects','#projects'))
+  return list
+ }
+ list.append(node('strong',publicDemo?'Reviews these tasks':selected?'Your opening':'Open tasks for these skills'))
+ for(const task of tasks.slice(0,3)){
+  const link=openingLink(task)
+  link.textContent=task.task
+  link.append(line(task.minutes+' min'))
+  list.append(link)
+ }
+ if(tasks.length>3)list.append(teamLink('All projects','#projects'))
+ return list
+}
 function builderFinder(root,cards){
  const tools=node('section',null,'builder-finder')
- const projects=data.projects.filter(p=>p.mine&&p.stage==='open')
+ const projects=data.projects.filter(p=>(publicDemo||p.mine)&&p.stage==='open')
  const project=node('select'),query=node('input'),when=node('input')
- project.append(new Option('Choose an open project',''),...projects.map(p=>new Option(p.name,p.id)))
- project.disabled=!projects.length
+ project.append(new Option(publicDemo?'All tasks':'Choose an open project',''),...projects.map(p=>new Option(publicDemo?p.task:p.name,p.id)))
  const status=para('')
  status.setAttribute('role','status')
  const fields=node('div')
- for(const [title,control,hint] of [['Your project',project],['Skills',query,'React, Python'],['Availability contains',when,'Weekends']]){
+ const search=[['Skills',query,'React, Python']]
+ if(projects.length)search.unshift([publicDemo?'Sample task':'Your project',project])
+ if(!publicDemo)search.push(['Availability contains',when,'Weekends'])
+ for(const [title,control,hint] of search){
   const label=node('label',title)
   if(hint){control.type='search';control.placeholder=hint;control.maxLength=100}
   label.append(control)
@@ -2009,18 +2227,36 @@ function builderFinder(root,cards){
  }
  function update(){
   cards.replaceChildren()
+  const selected=projects.find(p=>p.id===project.value)
   const rows=matchBuilders(data.builders,query.value,when.value)
-  status.textContent=rows.length+' of '+data.builders.length+' shared profiles'
-  if(!rows.length)status.textContent+=data.builders.length?' · Try another skill or clear availability.':' · Edit your workspace profile to opt in.'
+  status.textContent=rows.length+' of '+data.builders.length+(publicDemo?' sample reviewers':' shared profiles')
+  if(!rows.length&&data.builders.length)status.textContent+=publicDemo?' · Try Python, React or Rust.':' · Try another skill or clear availability.'
   if(!rows.length&&!data.builders.length){
-   const link=node('a','Open workspace →')
-   link.href='#workspace'
-   status.append(link)
+   status.textContent='No shared profiles yet. Add your skills and opt in to appear here.'
   }
   for(const {builder,matched} of rows){
-   const row=node('article')
-   row.append(node('h2',builder.alias),para(builder.skills),line(builder.availability))
+   const row=node('article',null,'team-card builder-card')
+   const identity=node('div',null,'team-identity')
+   const name=node('div')
+   name.append(node('h2',builder.alias),line(builder.availability||'Availability not listed'))
+   identity.append(builderAvatar(builder.alias),name)
+   row.append(identity)
+   const skills=node('ul',null,'builder-skills')
+   skills.setAttribute('aria-label','Skills')
+   for(const skill of builder.skills.split(/[,;|\n]+/).map(s=>s.trim()).filter(Boolean)){
+    skills.append(node('li',skill))
+   }
+   if(skills.children.length)row.append(skills)
    if(matched.length)row.append(node('p','Matched skills · '+matched.join(', '),'matched-skills'))
+   if(publicDemo||selected)row.append(builderOpenings(builder,selected))
+   else{
+    const more=node('details',null,'builder-matches')
+    more.append(node('summary','Find related projects'))
+    more.ontoggle=()=>{
+     if(more.open&&more.children.length===1&&more.isConnected)more.append(builderOpenings(builder))
+    }
+    row.append(more)
+   }
    cards.append(row)
   }
  }
@@ -2032,7 +2268,14 @@ function builderFinder(root,cards){
  }
  project.value=matchingProject
  matchingProject=''
- tools.append(node('h2','Find teammates'),fields,line('List skills with commas. Profiles with more matching skills appear first. Availability searches the words builders shared.'),status)
+ const intro=node('section',null,'team-guide')
+ const about=node('div')
+ about.append(node('h2','Find teammates'),para(publicDemo?
+  'Choose a sample task to see its reviewer, or pick a task below to practice applying.':
+  'Filter by skills or availability. Share an opening to invite applications. Private discussion starts once you accept a builder.'))
+ intro.append(about,teamLink('Browse projects','#projects'),teamLink('Your profile','#profile'))
+ tools.append(intro,fields,status)
+ if(!publicDemo&&!data.builders.length)tools.append(teamLink('Meet a sample reviewer','#projects/example-1'))
  root.append(tools)
  project.onchange()
 }
@@ -2048,7 +2291,44 @@ function suggestedProjects(root){
  panel.append(cards)
  root.append(panel)
 }
+function projectDirectory(root,list,cards){
+ const target=selectedProject
+ selectedProject=''
+ if(!list.length&&data.projects.length){
+  const empty=node('section',null,'team-guide')
+  empty.append(para('No projects match your location filters.'),button('Show all locations',()=>{
+   $('include-online').checked=true
+   $('country').value=''
+   $('country').dispatchEvent(new Event('change'))
+  }))
+  root.append(empty)
+  return
+ }
+ const guide=node('section',null,'team-guide')
+ const description=node('div')
+ description.append(node('h2',publicDemo?'Explore a first task':'Working together'),
+  para(publicDemo?'Meet a sample reviewer and practice applying. No messages are sent.':
+   'Apply with a private note. Once accepted, share team updates and submit work for review.'))
+ guide.append(description,teamLink(publicDemo?'Meet reviewers':'Find builders','#builders'),teamLink('Your profile','#profile'))
+ root.append(guide)
+ for(const p of list){
+  const item=card(p)
+  cards.append(item)
+  if(p.id===target){
+   item.tabIndex=-1
+   requestAnimationFrame(()=>{
+    if(item.isConnected){
+     item.scrollIntoView({block:'center'})
+     item.focus({preventScroll:true})
+    }
+   })
+  }
+ }
+}
+let personalView=null,focusThread=null
+function closePersonal(){personalView?.close();personalView=null}
 function draw(){
+ closePersonal()
  const root=$('content'),cards=node('div',null,'cards')
  closeLab()
  root.replaceChildren()
@@ -2056,7 +2336,18 @@ function draw(){
   mountLab(root,screen,{data,roles:publicJobs().display,events:activeEvents(),projects:data.projects||[],publicDemo})
   return
  }
- if(screen==='workspace')applyPreference()
+ if(screen==='agent'){
+  personalView=mountPersonalAgent(root,data,{join,act,onRemount:next=>{personalView=next},refer:referralsFor,roles:()=>publicJobs().index,
+   review:t=>{focusThread=t.id;location.hash='messages/referrals'},
+   ask:()=>$('ask').click()})
+  return
+ }
+ if(screen==='messages')return showMessages(root,data,{act,referrals:()=>referralDesk()})
+ if(screen==='profile')return showProfile(root,data,{profile,join,account:()=>accountButton.click()})
+ if(screen==='workspace'){
+  applyPreference()
+  if(location.hash==='#workspace/projects')leadSection='projects'
+ }
  if(screen==='projects'&&location.hash.startsWith('#projects/'))return openingPage(root,location.hash.slice(10))
  if(screen==='projects'&&!publicDemo&&data.profile)teamRoom(root,data,act)
  if(screen==='referrals'){
@@ -2074,7 +2365,12 @@ function draw(){
   return
  }
  if(screen==='opportunities'){
-  opportunityModes(root,jobsView,value=>{jobsView=value;draw()},publicJobs().display.filter(r=>inCountry(r.city)).sort((a,b)=>Number(sampleRole(a))-Number(sampleRole(b))||Number(!!a.cached)-Number(!!b.cached)||(Date.parse(b.checked)||0)-(Date.parse(a.checked)||0)),roleCard,referralsFor)
+  const rows=publicJobs().display.filter(r=>inCountry(r.city)).sort((a,b)=>Number(sampleRole(a))-Number(sampleRole(b))||Number(!!a.cached)-Number(!!b.cached)||(Date.parse(b.checked)||0)-(Date.parse(a.checked)||0))
+  opportunityModes(root,jobsView,value=>{
+   if(value===jobsView)return
+   jobsView=value;draw()
+   root.querySelector('.ref-modes [aria-pressed=true]').focus({preventScroll:true})
+  },rows,roleCard,referralsFor,opportunityState.jobs)
   if(!jobsView)drawEvents(root)
   return
  }
@@ -2104,6 +2400,9 @@ function draw(){
    root.prepend(group)
   }
   root.append(referralDesk())
+  if(/^#workspace\/(messages|runs|profile|access)$/.test(location.hash)){
+   root.querySelector('.scout-switch [data-view="'+location.hash.split('/')[1]+'"]')?.click()
+  }
   if(leadSection!=='projects')suggestedProjects(root)
   if(data.profile&&leadSection!=='startup')root.append(startupPanel())
   if(leadSection==='projects')return
@@ -2140,8 +2439,9 @@ function draw(){
    results.sort((a,b)=>(b.openings.length-b.examples)-(a.openings.length-a.examples))
    paged(cards,results,({s,openings,examples})=>{
     const item=node('article',null,'employer-card'),header=node('div',null,'employer-id')
-    header.append(companyIcon(s,monogram(s.name)),node('h2',s.name),line([s.city,s.district?.area,s.work_mode].filter(Boolean).join(' · ')))
-    item.append(header,para(s.sector||new URL(s.careers).hostname))
+    const location=[companyLocation(s),s.work_mode,s.sector||new URL(s.careers).hostname]
+    header.append(companyMark(s),node('h2',s.name),line(location.filter(Boolean).join(' · ')))
+    const activity=node('div',null,'company-openings')
     if(openings.length){
      const details=node('details',null,'job-links')
      details.open=!!term
@@ -2151,14 +2451,17 @@ function draw(){
       link.href=r.url;link.target='_blank';link.rel='noopener noreferrer'
       details.append(link,line([r.mode,r.years?experienceLabel(r.years):'Check requirements',...r.skills.slice(0,5)].filter(Boolean).join(' · ')))
      }
-     item.append(details,line(roleStatus(openings.find(r=>!sampleRole(r))||openings[0])))
+     activity.append(details,line(roleStatus(openings.find(r=>!sampleRole(r))||openings[0])))
     }
-    if(!openings.length&&s.checked)item.append(line('Career page checked '+checkedDate(s)+' · No roles indexed'))
-    item.append(companyActions(s))
-    if(s.directoryOnly)item.append(line('Directory lead · '+s.lead.observed))
+    if(!openings.length&&s.checked)activity.append(line('Career page checked '+checkedDate(s)+' · No roles indexed'))
+    if(s.directoryOnly)activity.append(line('Directory lead · '+s.lead.observed))
+    const actions=companyActions(s)
+    actions.append(saveCompany(s))
+    item.append(header,activity,actions)
     return item
    })
-   stats.textContent=results.length+' company locations · '+roleTotal(count,samples)+feedWarning
+   directorySummary(stats,results.length,count,samples)
+   if(feedWarning)stats.append(feedWarning)
    if(!cards.children.length)cards.append(para('No matches. Try another location or keyword.'))
   }
   search.oninput=evidence.onchange=select.onchange
@@ -2179,18 +2482,30 @@ function draw(){
   })
   const filters=node('div',null,'event-filters');filters.append(search,select,evidence)
   if(!publicDemo&&!browserSearch)filters.append(sync)
-  root.append(filters,stats,sourceLibrary(),cards)
+  const overview=node('div',null,'directory-overview')
+  overview.append(stats,sourceLibrary())
+  root.append(filters,overview,cards)
   if(data.startup)root.append(startupPanel())
   return
  }
  if(screen==='builders'){
   builderFinder(root,cards)
  }else{
-  const list=data.projects.filter(p=>screen==='workspace'?p.mine||p.requests.length:inCountry(p.hub))
-  for(const p of list)cards.append(card(p))
+  // A city is optional at publication. Owners and applicants must still be
+  // able to manage their projects or add a hub with a country filter active.
+  const list=data.projects.filter(p=>p.mine||p.requests.length||(screen==='projects'&&inCountry(p.hub)))
+  if(screen==='projects'&&country&&list.some(p=>!inCountry(p.hub))){
+   root.append(node('p','Your own projects and applications are shown across all locations.','project-scope'))
+  }
+  if(screen==='projects'){
+   projectDirectory(root,list,cards)
+   if(!list.length&&data.projects.length)return
+  }else for(const p of list)cards.append(card(p))
   if(!list.length&&screen==='projects'){
    const empty=node('section',null,'project-start')
-   empty.append(node('h2','Start a team project'),para('No open briefs here yet. Describe one task a teammate could finish, the skills needed and the time it takes.'),button('Find teammates',()=>location.hash='builders'),button('Read the field guide',()=>location.href='/assets/start.html'))
+   const invitation=node('div',null,'project-invitation')
+   invitation.append(node('h2','Start a team project'),para('No open briefs here yet. Describe one task a teammate could finish, the skills needed and the time it takes.'),button('Find teammates',()=>location.hash='builders',true),button('See a sample project',()=>location.hash='projects/example-1'))
+   empty.append(invitation)
    const guide=node('ol',null,'brief-guide')
    for(const [label,description] of [['Scope','Choose one deliverable and a time estimate.'],['Invite','Share the opening and review interested builders.'],['Ship','Agree on a handoff and update the project stage.']]){
     const step=node('li')
@@ -2213,7 +2528,8 @@ function disconnectInbox(){
  syncBadge.hidden=true
 }
 function connectInbox(){
- if(!['workspace','referrals'].includes(screen)||!data?.referrals||document.hidden){disconnectInbox();return}
+ const inChat=screen==='messages'&&!!document.querySelector('.inbox-menu [href="#messages/referrals"][aria-current]')
+ if((!['workspace','referrals','agent'].includes(screen)&&!inChat)||!data?.referrals||document.hidden){disconnectInbox();return}
  if(inboxConnection)return
  let timer,loading=false,dirty=false,stopped=false
  const state=(message,online=false)=>{
@@ -2255,7 +2571,8 @@ function connectInbox(){
     return
    }
    if(JSON.stringify(next)!==JSON.stringify(current.referrals)){
-    if(screen==='referrals'){current.referrals=next;draw();state('Live inbox',true);return}
+    if(screen==='agent'){current.referrals=next;personalView?.sync();return}
+    if(screen==='referrals'||screen==='messages'){current.referrals=next;draw();state('Live inbox',true);return}
     const desk=$('content').querySelector('.refdesk')
     if(desk){
      const selected=document.activeElement
@@ -2314,16 +2631,49 @@ async function refresh(message=''){
  $('feedback').textContent='Loading…'
  $('content').setAttribute('aria-busy','true')
  try{
-  const [next]=await Promise.all([request(),screen==='startups'?Promise.all([loadDirectory(),roleData]):screen==='opportunities'||Object.hasOwn(labRoutes,screen)?Promise.all([loadEvents(),roleData]):['workspace','referrals'].includes(screen)?roleData.then(()=>Date.now()-lastFetched>60000?updateRoles():null):null])
+  if(sampleOpening()){
+   $('content').replaceChildren()
+   openingPage($('content'),location.hash.slice(10))
+   $('feedback').textContent=''
+   return
+  }
+  // Per-tab activity remains available even if the workspace service is offline.
+  if(screen==='messages'&&location.hash==='#messages/agents'){
+   $('content').replaceChildren()
+   showMessages($('content'),{},{})
+   $('feedback').textContent=''
+   return
+  }
+  const timeout=screen==='mission'?4000:screen==='messages'?6500:15000
+  const [next]=await Promise.all([request(null,false,timeout),screen==='startups'?Promise.all([loadDirectory(),roleData]):screen==='opportunities'||Object.hasOwn(labRoutes,screen)?Promise.all([loadEvents(),roleData]):['workspace','referrals','messages','agent'].includes(screen)?roleData.then(()=>Date.now()-lastFetched>60000?updateRoles():null):null])
   if(n!==loadNumber)return
   data=next
   watchAccount(next.profile)
+  setAgentOwner(next.profile)
   if(screen!=='discover')draw()
   $('new').disabled=false
   $('feedback').dataset.ok=String(message==='Saved.'||message==='Opening view saved.')
   $('feedback').textContent=message
   connectInbox()
- }catch(e){if(n===loadNumber){disconnectInbox();$('content').replaceChildren();$('feedback').textContent=e.message}}
+ }catch(e){
+  if(n!==loadNumber)return
+  disconnectInbox()
+  closeLab()
+  const root=$('content')
+  root.replaceChildren()
+  $('feedback').textContent=''
+  if(screen==='agent'){
+   closePersonal()
+   personalView=mountPersonalAgent(root,{offline:true},{ask:()=>$('ask').click(),retry:()=>refresh()})
+  }else if(screen==='mission'){
+   mountLab(root,'mission',{data:{},roles:publicJobs().display,events:activeEvents(),publicDemo})
+  }else if(screen==='messages'){
+   showMessages(root,{unavailable:true},{retry:()=>refresh()})
+  }else{
+   $('feedback').textContent=e.name==='TimeoutError'?'The workspace took too long to respond.':e.message
+   root.append(button('Try again',()=>refresh(),true))
+  }
+ }
  finally{if(n===loadNumber)$('content').removeAttribute('aria-busy')}
 }
 let openings=[],feedVersion=0,cityFilter='',searchedCity=''
@@ -2400,8 +2750,6 @@ function employerMark(r){
 }
 function roleCard(r){
  const card=node('article',null,'opportunity job-tile')
- const brands={'DoorDash India':0,'Accordion India':1,'GitLab':0,'Redwood Software':2,'Envoy Global':3,'Zenoti':4,'Stripe':2,'MongoDB':1,'Groww':1,'Cohere Health':4,'Twilio':0,'Elastic':3,'Druva':3}
- card.dataset.hue=String(brands[r.company]??Array.from(r.company).reduce((v,c)=>(v*31+c.codePointAt(0))%5,0))
  const identity=node('div',null,'job-id'),label=node('div')
  label.append(node('strong',r.company),node('small',[r.city,r.mode].filter(Boolean).join(' · ')))
  identity.append(employerMark(r),label)
@@ -2415,7 +2763,7 @@ function roleCard(r){
  if(tags.childElementCount)card.append(tags)
  const extra=node('details',null,'job-details')
  const summary=node('summary',r.skills.length>3?'Details (+'+(r.skills.length-3)+' skills)':'Details')
- summary.setAttribute('aria-label','Details for '+r.role+' at '+r.company)
+ summary.setAttribute('aria-description',r.role+' at '+r.company)
  const facts=node('dl')
  const date=r.deadline?new Date(r.deadline):null
  for(const [key,value] of [
@@ -2433,8 +2781,9 @@ function roleCard(r){
  }
  const footer=node('footer',null,'job-foot')
  footer.append(link)
- card.append(extra,footer)
- summary.append(node('span',sampleRole(r)?'Sample · Unverified':roleStatus(r),'job-source'))
+ const detail=[r.company,r.city,roleStatus(r)].join(' · ')
+ card.append(extra,footer,bookmark({kind:'job',title:r.role,detail,city:r.city,url:r.url}))
+ summary.append(' ',node('span',sampleRole(r)?'Sample · Unverified':roleStatus(r),'job-source'))
  return card
 }
 function displayRoles(rows,summary){
@@ -2477,7 +2826,7 @@ function companyActions(s,withMark=false){
   const roles=findEmployer(s).jobs.filter(r=>!sampleRole(r))
   const label=node('div',null,'company-identity')
   label.append(careerLink(s),line(roles.length?roles.length+' indexed '+(roles.length===1?'role':'roles'):s.directoryOnly?'Directory lead':'Check career page'))
-  row.append(companyIcon(s,monogram(s.name)),label,show)
+  row.append(companyMark(s),label,show)
   return row
  }
  row.append(careerLink(s),show)
@@ -2509,7 +2858,7 @@ function showCompanyGroup(rows,title,zoom){
   paged(root,matches,s=>{
    const row=button('',()=>showCompany(s))
    const area=s.district?.area||s.lead?.area||s.city
-   row.append(companyIcon(s,monogram(s.name)),node('strong',s.name),line([area,s.sector?.replace(/,\s*/g,', ')].filter(Boolean).join(' · ')))
+   row.append(companyMark(s),node('strong',s.name),line([area,s.sector?.replace(/,\s*/g,', ')].filter(Boolean).join(' · ')))
    return row
   },24)
  }
@@ -2526,7 +2875,9 @@ function showCompany(s){
   s.sector==='Employer job board'?'Employer job board':'Curated career link'
  $('company-name').textContent=s.name
  info.replaceChildren(line([s.city,s.sector,s.work_mode].filter(Boolean).join(' · ')),para(source))
- info.append(button('Explore referrals',()=>referralsFor(s.name,s.city)))
+ const actions=node('div',null,'profile-actions')
+ actions.append(button('Explore referrals',()=>referralsFor(s.name,s.city)))
+ info.append(actions)
  if(s.summary)info.append(para(s.summary))
  if(s.district){
   const d=s.district
@@ -2578,7 +2929,7 @@ function showCompany(s){
  if(Object.hasOwn(coordinates,s.city)){
   const jump=mapCityButton(s.city)
   jump.addEventListener('click',()=>{dialog.close();$('company-group').close()},{capture:true})
-  info.append(jump)
+  actions.append(jump)
  }
  if(!dialog.open)dialog.showModal()
 }
@@ -2603,15 +2954,15 @@ $('browse-kind').onchange=()=>{
  $('career-pages').ariaPressed='false'
  $('finder').value=''
  $('hiring-now').ariaPressed='false'
- $('browse-roles').textContent=kind==='projects'?'Explore projects ↗':kind?'Explore events ↗':'Explore roles ↗'
+ $('browse-roles').textContent=kind==='projects'?'View projects':kind?'View events':'View jobs'
  eventType=''
  cityFilter=''
  applyFinder()
 }
 function filtering(){return !!$('finder').value.trim()||$('hiring-now').ariaPressed==='true'||$('career-pages').ariaPressed==='true'}
-const narrowFinder=matchMedia('(max-width:356px)')
+const narrowFinder=matchMedia('(max-width:365px), (min-width:761px) and (max-width:1100px)')
 function updateFinderHint(){
- $('finder').placeholder=narrowFinder.matches?'Role or company':'Company, role, skill or area'
+ $('finder').placeholder=narrowFinder.matches?'Search companies or roles':'Search by company, role, skill or city'
 }
 narrowFinder.addEventListener('change',updateFinderHint)
 updateFinderHint()
@@ -2624,17 +2975,29 @@ function viewCards(grid){
  $('cards-view').ariaPressed=String(grid)
  if(!grid)window.dispatchEvent(new Event('resize'))
 }
+let outsideMap=[]
 function expandMap(on){
+ if($('map-work').classList.contains('wide')===on)return
  $('map-work').classList.toggle('wide',on)
+ const anchor=on?$('browse-tools'):$('page-description')
+ anchor.after($('browse-meta'))
  $('wide-view').ariaPressed=String(on)
  $('wide-view').querySelector('span').textContent=on?'↙ Exit':'⛶ Expand'
  $('wide-view').title=on?'Exit expanded view':'Expand'
  $('wide-view').setAttribute('aria-label',$('wide-view').title)
+ if(on){
+  outsideMap=[...document.querySelectorAll('#skip-main,body>header,main>.lab-ribbon,.topline,#filter-panel,#discover>:not(#map-work,dialog)')].filter(el=>!el.inert)
+  for(const el of outsideMap)el.inert=true
+ }else{
+  for(const el of outsideMap)el.inert=false
+  outsideMap=[]
+ }
+ $('wide-view').focus({preventScroll:true})
  window.dispatchEvent(new Event('resize'))
 }
 $('wide-view').onclick=()=>expandMap(!$('map-work').classList.contains('wide'))
 window.addEventListener('keydown',e=>{
- if(e.key==='Escape'&&!document.querySelector('dialog[open]')&&$('map-work').classList.contains('wide'))expandMap(false)
+ if(!e.defaultPrevented&&e.key==='Escape'&&!document.querySelector('dialog[open]')&&$('map-work').classList.contains('wide'))expandMap(false)
 })
 window.addEventListener('hashchange',()=>expandMap(false))
 $('browse-roles').onclick=()=>{
@@ -2650,6 +3013,7 @@ function applyFinder(){
  $('company-grid').inert=false
  if(!$('india-panel').hidden)toggleIndia(false)
  if(searchedCity)clearCity()
+ scoutMode('matches')
  showOpenings()
 }
 let finderTimer
@@ -2657,6 +3021,18 @@ $('finder').oninput=()=>{
  clearTimeout(finderTimer)
  $('company-grid').inert=true
  finderTimer=setTimeout(applyFinder,160)
+}
+$('finder').onkeydown=event=>{
+ if(event.key!=='Enter'||event.isComposing||discoverLoading||!$('finder').value.trim())return
+ event.preventDefault()
+ if(finderTimer)applyFinder()
+ if(gridItems.length===1)showCompany(gridItems[0].s)
+ else if(gridItems.length)showGrid()
+}
+function showGrid(){
+ viewCards(true)
+ $('cards-view').focus()
+ $('map-work').scrollIntoView({block:'nearest'})
 }
 $('hiring-now').onclick=()=>{
  $('hiring-now').ariaPressed=String($('hiring-now').ariaPressed!=='true')
@@ -2668,7 +3044,8 @@ $('career-pages').onclick=()=>{
 }
 $('finder-reset').onclick=()=>{
  $('career-pages').ariaPressed='false'
- if(browseKind()){clearCity();return}
+ if(browseKind()||area||searchedCity||cityFilter)clearCity()
+ if(browseKind()){$('browse-kind').focus();return}
  $('finder').value=''
  $('hiring-now').ariaPressed='false'
  applyFinder()
@@ -2697,19 +3074,30 @@ function renderOpportunities(){
  })
  $('company-grid').replaceChildren(...(cards.length?cards:[para('No matching '+label+'s. Try another city or adjust your filters.')]))
 }
+function directorySummary(root,total,indexed,samples){
+ const separator=()=>node('span',' · ','count-gap')
+ root.replaceChildren(node('strong',total),' ',node('span','company ','count-detail'),total===1?'location':'locations',
+  separator(),node('strong',indexed),' ',node('span','indexed ','count-detail'),indexed===1?'role':'roles')
+ if(samples)root.append(separator(),node('strong',samples),samples===1?' sample':' samples')
+}
+function rankCompanies(items){
+ return items.map(({s,jobs})=>({s,jobs,roles:jobs.filter(r=>!sampleRole(r)).length}))
+  .sort((a,b)=>b.roles-a.roles||byDistance(a.s,b.s)||a.s.name.localeCompare(b.s.name))
+}
 function renderDirectory(items){
  const matched=items.flatMap(x=>x.jobs),examples=matched.filter(sampleRole).length
- $('finder-count').textContent=items.length+(items.length===1?' company location':' company locations')+' · '+roleTotal(matched.length-examples,examples)+(filtering()?' · Company results only':'')
- $('finder-reset').textContent='Clear search'
+ directorySummary($('finder-count'),items.length,matched.length-examples,examples)
+ if(filtering())$('finder-count').append(node('span',' · Company results only','count-detail'))
+ $('finder-reset').textContent=filtering()?'Clear search':area?'Clear area':'All cities'
  if(directoryNotice)$('finder-count').textContent=directoryNotice
- $('finder-reset').hidden=!filtering()
+ $('finder-reset').hidden=!(filtering()||area||searchedCity||cityFilter)
  gridItems=items
  if($('company-grid').hidden)return
- paged($('company-grid'),items,({s,jobs})=>{
-  const card=node('article'),head=node('div',null,'employer-head')
-  const badge=node('span',s.name.split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase())
-  badge.style.background=['#1845a3','#006857','#593d98','#934130'][s.name.charCodeAt(0)%4]
-  head.append(companyIcon(s,badge),node('strong',s.name))
+ paged($('company-grid'),rankCompanies(items),({s,jobs,roles})=>{
+  const card=node('article',null,'company-tile'),head=node('div',null,'employer-head')
+  const label=node('div')
+  label.append(node('h3',s.name),line(companyLocation(s)))
+  head.append(companyMark(s),label)
   const actions=node('div',null,'buttons')
   actions.append(button('Details',()=>showCompany(s)),button(companyPoint(s)?'Show on map':'Show city',()=>{
    viewCards(false)
@@ -2732,7 +3120,8 @@ function renderDirectory(items){
    $('map-work').scrollIntoView({block:'start'})
   }))
   const first=jobs.find(r=>!sampleRole(r))||jobs[0]
-  card.append(head,line([s.district?.area||s.lead?.area,s.city,s.sector].filter(Boolean).join(' · ')),node('p',first?(sampleRole(first)?'Sample · ':'')+first.role+(jobs.length>1?' + '+(jobs.length-1)+' more':''):s.directoryOnly?'Directory lead · No verified roles':'No indexed roles',first&&!sampleRole(first)?'has-jobs':''),actions)
+  const status=roles?roleTotal(roles):jobs.length?'Sample role':s.directoryOnly?'Directory lead · Unverified':'No indexed roles'
+  card.append(head,node('small',status,roles?'has-jobs':'listing-status'),para(first?first.role:s.sector||new URL(s.careers).hostname),actions,saveCompany(s))
   return card
  })
  if(!items.length)$('company-grid').append(para('No matching companies. Try a broader search or change the map filters.'))
@@ -2966,7 +3355,10 @@ function scoutMode(mode,reveal=false){
  $('compare-picker').open=mode==='compare'
  $('comparison').hidden=mode!=='compare'
  panel.scrollTop=0
- if(reveal&&compactMap.matches)panel.scrollIntoView({block:'nearest'})
+ if(reveal&&compactMap.matches){
+  const target=mode==='matches'&&innerHeight>610?document.querySelector('.explorer .geo'):panel
+  target.scrollIntoView({block:'start'})
+ }
 }
 for(const mode of ['matches','location','compare']){
  $('scout-'+mode).onclick=()=>scoutMode(mode)
@@ -3026,6 +3418,8 @@ function renderScout(visible,counts){
  $('scout-scope').hidden=!active
  const radius=area?.radius
  $('scope-name').textContent=area?.place?.name||city||'Current map area'
+ const photo=cityPhoto(city)
+ if(photo)$('scope-name').prepend(photo)
  const distances=$('scope-distance')
  distances.hidden=!radius
  if(radius){
@@ -3046,7 +3440,7 @@ function renderScout(visible,counts){
   visible.filter(x=>!city||x.s.city===city)
  const picks=$('scout-picks')
  picks.replaceChildren()
- picks.hidden=!active||!companies.length
+ picks.hidden=!(active||filtering())||!companies.length
  const n=companies.length
  const breakdown=$('pin-breakdown')
  breakdown.replaceChildren()
@@ -3062,26 +3456,59 @@ function renderScout(visible,counts){
   (radius?' Approximate areas or city centres.':'')
  if(directoryNotice&&!browseKind())$('scope-note').textContent=directoryNotice
  if(!picks.hidden){
-  const ranked=companies.map(x=>({s:x.s,roles:x.jobs.filter(r=>!sampleRole(r)).length}))
-  ranked.sort((a,b)=>b.roles-a.roles||byDistance(a.s,b.s)||a.s.name.localeCompare(b.s.name))
-  picks.append(node('h3','Companies in this area'))
+  const ranked=rankCompanies(companies)
+  picks.append(node('h3',active?'Companies in this area':'Matching companies'))
   for(const {s,roles} of ranked.slice(0,4)){
    const row=button('',()=>showCompany(s))
-   row.append(companyIcon(s,monogram(s.name)))
-   row.append(node('strong',s.name),line(roles?roles+(roles===1?' job':' jobs'):s.city))
+   row.setAttribute('aria-haspopup','dialog')
+   const label=node('strong',s.name)
+   if(!city)label.append(line(s.city))
+   row.append(companyMark(s),label)
+   if(roles)row.append(line(roles+(roles===1?' job':' jobs')))
    picks.append(row)
   }
-  if(n>4)picks.append(button('See all '+n.toLocaleString('en-IN')+' companies',()=>{
-   viewCards(true)
-   $('cards-view').focus()
-  }))
+  if(n>4)picks.append(button('See all '+n.toLocaleString('en-IN')+' companies',showGrid))
+ }
+ renderMapMessage(counts,companies.length,active)
+}
+function renderMapMessage(counts,companyCount,active){
+ const host=$('map-message'),kind=browseKind()
+ const show=(heading,copy,label,run)=>{
+  host.replaceChildren(node('h3',heading),para(copy),button(label,run,true))
+  host.hidden=false
+ }
+ host.hidden=true
+ if($('atlas').hidden){
+  show('Interactive map unavailable','You can still browse the listings and explore cities with Map scout.','Browse grid',showGrid)
+ }else if(!counts.size&&!active&&($('layer-demo').disabled||!$('layer-demo').checked)){
+  if(kind){
+   const rows=agentLists[kind==='projects'?2:1]
+   const label=kind==='projects'?'projects':'events'
+   if(rows.length)show('No map pins for these '+label,'The grid includes online listings and places without coordinates.','Browse '+label,showGrid)
+   else show('No matching '+label,'Try another listing type or change the location.','Show all listings',()=>{
+    $('browse-kind').value='';$('browse-kind').onchange();$('browse-kind').focus()
+   })
+  }else if(filtering()&&!companyCount){
+   show('No matching companies','Try another city, company name or skill.','Clear search',()=>$('finder-reset').click())
+  }else if($('filter-button').classList.contains('filtered')){
+   show('No locations in these layers','Change the filters to see more places.','Edit filters',()=>$('scan-filter').click())
+  }else if(country){
+   show('No locations in the directory here','Pick a point on the map or explore all locations.','Search worldwide',()=>{
+    $('country').value='';changeCountry();$('country').focus()
+   })
+   host.append(button('Use map',()=>{
+    host.hidden=true
+    $('atlas').querySelector('canvas')?.focus({preventScroll:true})
+   }))
+  }
  }
 }
+$('atlas').addEventListener('atlasready',()=>{if($('atlas').hidden)showOpenings()})
 $('city-order').onchange=()=>showOpenings()
 function cityRanking(counts,roleCounts,samples,showRoles){
  const list=$('suggested'),sort=$('city-order')
  $('city-sort').hidden=!counts.size
- $('city-total').textContent=counts.size+(counts.size===1?' city':' cities')
+ $('city-total').textContent=counts.size
  sort.options[0].disabled=!showRoles
  if(!showRoles&&sort.value==='roles')sort.value='listings'
  const byRoles=sort.value==='roles',alphabetical=sort.value==='name'
@@ -3097,7 +3524,9 @@ function cityRanking(counts,roleCounts,samples,showRoles){
   const [first,second]=cities
   const total=first.jobs+second.jobs
   const pair=[first.city,second.city]
-  insight.replaceChildren(node('span',pair.join(' and ')+' lead with '+total.toLocaleString('en-IN')+' indexed roles combined.'),node('strong','Compare these cities'))
+  insight.textContent='Compare '+pair.join(' and ')
+  insight.title=total.toLocaleString('en-IN')+' indexed roles across both cities'
+  insight.setAttribute('aria-description',insight.title)
   insight.onclick=()=>{
    scoutMode('compare')
    compareLocations(pair)
@@ -3118,6 +3547,8 @@ function cityRanking(counts,roleCounts,samples,showRoles){
   const meter=node('meter')
   meter.setAttribute('aria-hidden','true')
   meter.min=0;meter.max=highest;meter.value=score
+  const photo=cityPhoto(city)
+  if(photo)row.append(photo)
   row.append(name,meter,line(value))
   if(byRoles)name.append(line(total.toLocaleString('en-IN')+(total===1?' listing':' listings')))
   if(city===(searchedCity||cityFilter))row.setAttribute('aria-current','location')
@@ -3129,7 +3560,9 @@ function cityRanking(counts,roleCounts,samples,showRoles){
  }))
  list.scrollTop=0
 }
+let discoverLoading=true,discoverVisit=0
 function showOpenings(){
+ if(discoverLoading&&screen==='discover')return
  updateReferralSearch()
  $('global-range').hidden=!(area?.place?.key||searchedCity&&coordinates[searchedCity])
  $('global-range').querySelector('button').textContent=area?.place?.key?'Update radius':'Find nearby'
@@ -3290,41 +3723,75 @@ document.addEventListener('visibilitychange',()=>{
  if(!document.hidden&&screen==='discover')loadOpenings(true)
  if(!document.hidden&&['discover','startups'].includes(screen))loadDirectory(true)
 })
+if('scrollRestoration' in history)history.scrollRestoration='manual'
+const showExplorer=installExplorer({demo:publicDemo,refer:referralsFor,cityPoints:cities,
+ async map(city){
+  if(!coordinates[city])await loadDirectory()
+  if(screen==='home')mapCityButton(city).click()
+ },
+ async profile(row){
+  if(!directory.length)await loadDirectory()
+  if(screen!=='home')return
+  const company=directory.find(s=>s.name===row.company&&s.city===row.city&&s.careers===row.url)
+  if(company)showCompany(company)
+  else{
+   await goToHash('#startups')
+   await workspaceReady
+   if(screen==='startups'&&$('hiring-search')){
+    $('hiring-search').value=row.company;$('hiring-search').oninput()
+   }
+  }
+ }
+})
+const showMatch=installMatch({request:()=>request(null,false,5000),logRun})
 function navigate(){
+ const visit=++discoverVisit
+ closePersonal()
  closeLab()
- if($('desk-map').open)$('desk-map').close('navigate')
+ // A browser Back/Forward action can leave the old route's modal in the top
+ // layer. Close it before building the destination or running its handoff.
+ for(const dialog of document.querySelectorAll('dialog[open]'))dialog.close('navigate')
  disconnectInbox()
  setOpeningProfile(null)
  applyOpening=true
  leadSection=''
  deskQuery=''
- screen=['projects','referrals','workspace','builders','startups','opportunities',...Object.keys(labRoutes)].includes(location.hash.slice(1))?location.hash.slice(1):'discover'
+ const hash=location.hash.slice(1)||'home'
+ const route=/^(?:workspace\/(?:messages|runs|projects|profile|access)|agent\/(?:exchanges|plan|log)|messages\/(?:referrals|team|agents)|home\/match)$/.test(hash)?hash.split('/')[0]:hash
+ screen=['home','agent','messages','profile','projects','referrals','workspace','builders','startups','opportunities',...Object.keys(labRoutes)].includes(route)?route:'discover'
+ if(hash!=='messages/referrals')focusThread=null
  if(screen!=='workspace')deskView=null
  if(screen!=='referrals')referralScope=null
- $('new').hidden=publicDemo||screen==='referrals'||Object.hasOwn(labRoutes,screen)
+ $('new').hidden=publicDemo||['referrals','profile','messages','agent'].includes(screen)||Object.hasOwn(labRoutes,screen)
  const toolbar=$('heading').parentElement
  themeButton.hidden=screen!=='workspace'
- accountButton.hidden=publicDemo||screen!=='workspace'
+ $('lab-theme').hidden=!themeButton.hidden
+ accountButton.hidden=publicDemo
  $('reload').title='Refresh'
  $('reload').setAttribute('aria-label','Refresh')
  if(screen!=='discover')document.querySelector('.topline').append(toolbar)
  else $('community').prepend(toolbar)
  const opening=location.hash.startsWith('#projects/')
  if(opening)screen='projects'
- $('geography').hidden=opening||['workspace','builders','referrals',...Object.keys(labRoutes)].includes(screen)
+ $('geography').hidden=opening||['workspace','builders','referrals','messages','agent','profile',...Object.keys(labRoutes)].includes(screen)
+ toolbar.hidden=sampleOpening()
+ if(toolbar.hidden)$('new').hidden=true
  $('new').textContent=screen==='opportunities'?'Share opportunity':screen==='startups'?'List a startup':'Post project'
+ $('new').title=$('new').textContent
  $('new').onclick=screen==='opportunities'?submitEvent:screen==='startups'?submitStartup:create
- document.querySelectorAll('nav a').forEach(a=>{if(a.hash==='#'+screen)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')})
- if(matchMedia('(max-width:990px)').matches){
-  const nav=$('primary-links'),selected=nav.querySelector('[aria-current]')
-  if(selected)nav.scrollLeft=selected.offsetLeft-nav.offsetLeft-(nav.clientWidth-selected.offsetWidth)/2
- }
- $('community').hidden=screen==='discover';$('discover').hidden=!$('community').hidden
- $('heading').textContent={referrals:'Referrals',projects:'Team projects',workspace:'Workspace',builders:'Builders',startups:'Startup careers',opportunities:'Opportunities'}[screen]||''
+ $('community').hidden=screen==='discover'||screen==='home'
+ $('discover').hidden=screen!=='discover'
+ $('home').hidden=screen!=='home'
+ $('skip-main').href=screen==='home'?'#home-title':'#page-name'
+ $('heading').textContent={agent:'Agent room',messages:'Messages',profile:'My profile',referrals:'Referrals',projects:'Team projects',workspace:'Workspace',builders:'Builders',startups:'Startup careers',opportunities:'Opportunities'}[screen]||''
  if(Object.hasOwn(labRoutes,screen))$('heading').textContent=labRoutes[screen][0]
- $('page-name').textContent=$('heading').textContent||'Opportunity map'
+ $('page-name').textContent=screen==='home'?'Discover':$('heading').textContent||'Opportunity map'
  $('brief-open').hidden=screen!=='discover'
  $('page-description').textContent={
+  home:'Find jobs, projects and teammates.',
+  agent:'Search jobs, coordinate with teammates and review referral requests.',
+  messages:'Team discussions, referral chats and agent communication.',
+  profile:'Manage your skills, visibility and project applications.',
   discover:'Explore teams, open roles and events around the world.',
   opportunities:'Find a role by skill or city, or choose an event by deadline.',
   referrals:'Your agent checks the fit. You decide what to share and who to meet.',
@@ -3343,27 +3810,56 @@ function navigate(){
  }
  if(browserSearch&&!publicDemo){$('feed-monitor').hidden=true;$('page-description').textContent+=' Temporary demo · Use fictional data only. Changes may disappear on restart.'}
  if(opening){
-  $('page-name').textContent='Project opening'
-  $('page-description').textContent='Review the task and time estimate before applying.'
+  $('page-name').textContent=sampleOpening()?'Sample project':'Project opening'
+  $('page-description').textContent=sampleOpening()?'Explore a first task and a fictional team discussion.':'Review the task and time estimate before applying.'
  }
  $('location-control').parentElement.hidden=$('geography').hidden
  document.querySelector('.filter-flex').hidden=screen!=='discover'
  $('filter-panel').hidden=true;$('filter-button').setAttribute('aria-expanded','false')
  document.body.dataset.screen=screen
+ document.title=$('page-name').textContent+' · Build4Real'
+ selectView(screen)
+ updateFilterState()
  document.body.toggleAttribute('data-lab',Object.hasOwn(labRoutes,screen))
- $('lab-switch').firstChild.textContent=['studio','mission','knowledge','playground'].includes(document.body.dataset.screen) ? 'Agent tools ' : 'All views '
- $('lab-crumb').textContent=$('page-name').textContent
- document.body.classList.remove('menu-open')
- $('menu').setAttribute('aria-expanded','false')
+ const selected=viewLinks.find(link=>link.hasAttribute('aria-current'))
+ $('lab-crumb').textContent=opening?'Project opening':selected?.textContent||$('page-name').textContent
  $('content').replaceChildren()
+ window.scrollTo({top:0,behavior:'instant'})
+ $('community').scrollTop=0
+ $('content').scrollTop=0
  data=null
+ showExplorer(screen==='home')
+ if(hash==='home/match')showMatch()
+ if(screen==='home'){
+  ++feedVersion;++loadNumber
+  $('content').removeAttribute('aria-busy')
+  return
+ }
  if(screen!=='discover'){
   ++feedVersion
   syncCommunity([])
   $('opening-list').replaceChildren()
   $('openings').hidden=true
   workspaceReady=refresh()
- }else{++loadNumber;startMap();window.dispatchEvent(new Event('resize'));loadOpenings();loadDirectory();loadEvents()}
+ }else{
+  ++loadNumber
+  discoverLoading=!directory.length
+  if(discoverLoading){
+   $('scope-note').textContent='Loading companies and openings…'
+   $('agents').replaceChildren(line('Checking roles, events and projects…'))
+   $('suggested').replaceChildren(line('Loading cities…'))
+   $('agents').setAttribute('aria-busy','true')
+   agentSignature=''
+  }
+  startMap();window.dispatchEvent(new Event('resize'))
+  Promise.allSettled([loadOpenings(),loadDirectory(),loadEvents()]).then(results=>{
+   if(visit!==discoverVisit||screen!=='discover')return
+   discoverLoading=false
+   $('agents').removeAttribute('aria-busy')
+   if(results.some(r=>r.status==='rejected'))directoryNotice='Some listings are unavailable. Refresh to retry.'
+   showOpenings()
+  })
+ }
 }
 $('reload').onclick=()=>refresh()
 $('new').onclick=create
@@ -3387,6 +3883,7 @@ async function changeCountry(){
  if(publicDemo)$('country-info').textContent='Directory cities only'
  $('india-toggle').hidden=browserSearch||publicDemo||!!country&&country!=='IN'
  $('layer-demo').disabled=!!country
+ updateFilterState()
  for(const el of document.querySelectorAll('.partner,#count,#count+span,#status,.split'))el.hidden=!!country
  if(publicDemo||browserSearch)document.querySelector('.partner').hidden=true
  toggleIndia(!browserSearch&&!publicDemo&&country==='IN')
@@ -3770,6 +4267,7 @@ $('show-scan').onclick=()=>{
  toggle.textContent=detail.hidden?'View checks':'Hide checks'
 }
 $('scan-filter').onclick=()=>{
+ expandMap(false)
  if($('filter-panel').hidden)$('filter-button').click()
  $('skill').focus()
 }
@@ -3926,7 +4424,35 @@ $('filter-button').onclick=()=>{
  const panel=$('filter-panel')
  panel.hidden=!panel.hidden;$('filter-button').setAttribute('aria-expanded',String(!panel.hidden))
 }
-$('menu').onclick=()=>$('menu').setAttribute('aria-expanded',String(document.body.classList.toggle('menu-open')))
+function updateFilterState(){
+ const controls=$('filter-panel').querySelectorAll('input[type=checkbox]:enabled')
+ const active=Array.from(controls).some(el=>!el.closest('[hidden].filter-flex,label[hidden]')&&el.checked!==el.defaultChecked)||
+  (screen==='discover'&&($('skill').selectedIndex>0||$('time').value!=='120'))
+ $('filter-button').classList.toggle('filtered',active)
+ $('filter-button').setAttribute('aria-label',active?'Filters, active':'Filters')
+ $('filter-reset').disabled=!active
+}
+$('filter-panel').addEventListener('change',updateFilterState,true)
+$('reset').addEventListener('click',()=>queueMicrotask(updateFilterState))
+$('filter-reset').onclick=()=>{
+ const controls=[$('include-online')]
+ if(screen==='discover')controls.push($('skill'),$('time'),...$('layers').querySelectorAll('input:enabled'))
+ for(const field of controls){
+  const checkbox=field.type==='checkbox'
+  const key=checkbox?'checked':'value'
+  const value=checkbox?field.defaultChecked:(field.querySelector('[selected]')||field.options[0]).value
+  if(field[key]===value)continue
+  field[key]=value
+  field.dispatchEvent(new Event('change',{bubbles:true}))
+ }
+ $('filter-done').focus()
+}
+$('filter-done').onclick=()=>{
+ $('filter-panel').hidden=true
+ $('filter-button').setAttribute('aria-expanded','false')
+ $('filter-button').focus()
+}
+$('filter-panel').onkeydown=e=>{if(e.key==='Escape')$('filter-done').click()}
 window.addEventListener('hashchange',navigate)
 function projectCard(r,dialog){
  const card=node('article')
@@ -4436,7 +4962,7 @@ function mapCityButton(city){
    $('city-query').value=city
    $('city-form').requestSubmit()
    $('map-work').scrollIntoView({block:'start'})
-   $('city-query').focus({preventScroll:true})
+   $('scout-matches').focus({preventScroll:true})
   })
 }
 observeDirectory(names=>{
@@ -4762,7 +5288,10 @@ try{
  refreshWatches()
 }catch{watches=[];saveWatches()}
 setInterval(()=>{if(watches.some(w=>w.expires<=Date.now()))refreshWatches()},30000)
-installShell(()=>({directory,roles,events,openCompany:showCompany}))
+installShell(()=>({directory,roles:publicJobs().index,openCompany:showCompany}),viewLinks,async text=>{
+ await goToHash('#home')
+ if(screen==='home')showExplorer.search(text)
+})
 navigate()
 let localReady=true,astraReady=true,probeTimer,probing=false
 const modes=Array.from($('planner').options).map(option=>[option,option.textContent])

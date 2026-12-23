@@ -1,8 +1,8 @@
 import {tasks,match,review,update,enableBatch} from './board.js'
-import './assets/navigation.js'
 import {watchChatUsage} from './assets/agent-view.js'
 import {readStation,peer} from './station.js'
 import {syncMap} from './atlas.js'
+import {openPlan,updatePlanCount,clearBookmarks} from './assets/plan.js'
 function element(tag,text,cls='',id=''){
  const node=document.createElement(tag)
  node.textContent=text
@@ -101,7 +101,7 @@ function render(message=''){
  syncMap(rows,t,id=>{if(!busy){selected=id;render();el('panel').focus()}})
  el('status').textContent=message
  el('count').textContent=rows.length+' open task'+(rows.length===1?'':'s')
- el('show').querySelector('span').textContent='My plan ('+saved.size+')'
+ updatePlanCount(saved.size)
  el('list').replaceChildren(...rows.map(x=>{
   const b=document.createElement('button')
   b.setAttribute('aria-pressed',x===t)
@@ -123,8 +123,8 @@ function render(message=''){
  if(!t.partner)el('claim').onclick=()=>{update(id,false);saved.delete(id);render('Someone claimed “'+t.title+'”. '+(rows.length>1?'The next available task is selected.':'No other matching task is open.'))}
 }
 for(const k of ['skill','time'])el(k).onchange=()=>{selected=null;render()}
-el('reset').onclick=()=>{clearStation();tasks.forEach(x=>update(x.id,true));saved.clear();el('skill').selectedIndex=0;el('time').value=120;selected=null;render('Local demo reset.');connectionUI()}
-el('show').onclick=()=>{el('saved').replaceChildren(...tasks.filter(t=>saved.has(t.id)).map(t=>{const p=document.createElement('p');p.textContent=t.title+' — '+t.done;return p}));if(!saved.size)el('saved').textContent='Choose an open task and save it here.';el('plan').showModal()}
+el('reset').onclick=()=>{clearStation();tasks.forEach(x=>update(x.id,true));saved.clear();clearBookmarks();el('skill').selectedIndex=0;el('time').value=120;selected=null;render('Local demo reset.');connectionUI()}
+el('show').onclick=()=>openPlan(tasks.filter(t=>saved.has(t.id)),id=>{saved.delete(id);render('Removed from your plan.')})
 // Local routes intercept at the parent. Guard the remaining runtime inputs
 // before their target listeners run, including steering while a turn is active.
 function reviewChat(publisher){

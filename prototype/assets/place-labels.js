@@ -1,4 +1,15 @@
 import {longitudeWindows,nearestCopy} from './geo.js'
+// Same-origin thumbnails only; each source and license is in cities/credits.txt.
+const photographs=new Set(['Bengaluru','Chennai','Delhi','Gurugram','Hyderabad','Jaipur','Kakinada','Kolkata','Mumbai','Nellore','Noida','Pune','Tirupati','Vijayawada','Visakhapatnam'])
+export function cityPhoto(city){
+ if(!photographs.has(city))return null
+ const img=new Image(48,40)
+ img.alt='';img.decoding='async';img.loading='lazy'
+ img.onerror=()=>img.remove()
+ img.src=new URL(`cities/${city.toLowerCase()}.webp`,import.meta.url).href
+ return img
+}
+
 // Passive place names use local GeoNames data and never represent listings.
 export function placeLabels(map,box,streetDetail){
  const toggle=document.getElementById('layer-places')
@@ -23,7 +34,7 @@ export function placeLabels(map,box,streetDetail){
  }
  function layout(rows){
   const frame=box.getBoundingClientRect()
-  const blocked=Array.from(box.parentElement.querySelectorAll('.match-pin,.match-pin span:not(.collapsed),.hub-dot,.hub-dot span:not(.collapsed),.hub-cluster,.pin,.map-caption,.maplibregl-ctrl,#map-state,#map-controls,.street-option,#area-scan,.point-marker'),el=>el.getBoundingClientRect())
+   const blocked=Array.from(box.parentElement.querySelectorAll('.match-pin,.match-pin span:not(.collapsed),.hub-dot,.hub-dot span:not(.collapsed),.hub-cluster,.hub-cluster span:not(.collapsed),.pin,.map-caption,.maplibregl-ctrl,#map-state,#map-controls,.street-option,#area-scan,.point-marker'),el=>el.getBoundingClientRect())
    .filter(r=>r.width&&r.height)
   const compact=frame.width<520
   const used=new Set()
@@ -31,7 +42,7 @@ export function placeLabels(map,box,streetDetail){
   for(const [name,lon,lat,pop] of rows){
    if(used.has(name)||name.length>28)continue
    const {x,y}=map.project([map.getRenderWorldCopies()?nearestCopy(lon,map.getCenter().lng):lon,lat])
-   const size=(compact?10:11)+(pop>=1000000?2:pop>=100000?1:0)
+    const size=(compact?10:11)+(pop>=1000000?1:0)
    const font=(pop>=1000000?630:510)+' '+size+'px Inter, sans-serif'
    metrics.font=font
    const width=metrics.measureText(name).width+13
@@ -46,7 +57,7 @@ export function placeLabels(map,box,streetDetail){
    frag.append(el)
    blocked.push({left,right,top,bottom})
    used.add(name)
-   if(used.size>=(compact?14:35))break
+    if(used.size>=(map.getZoom()<5?(compact?6:17):(compact?14:35)))break
   }
   layer.replaceChildren(frag)
  }

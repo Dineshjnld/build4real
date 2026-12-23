@@ -28,6 +28,8 @@ export function advice(kind,state){
 }
 export function mountGuides(context){
  const host=$('guide'),orb=$('guide-float'),panel=$('guide-panel'),note=$('guide-note'),draft=$('guide-text')
+ // The default dock participates in the navigation layout, including short screens.
+ document.querySelector('body > header .tools').before(host)
  const position=$('guide-position'),kind=$('guide-kind'),voice=$('guide-voice'),record=$('guide-record'),speak=$('guide-speak')
  const audio=$('guide-audio'),move=$('guide-move')
  let page='',manual=null,drag=null,recognition=null,utterance=null,ignoreClick=false,lastFocus=null
@@ -45,20 +47,24 @@ export function mountGuides(context){
  const current=()=>kind.value==='auto'?page:kind.value
  function locationForGuide(){
   if(host.hidden||drag)return
-  const wide=innerWidth>=991
-  const rail=document.querySelector('body>header').getBoundingClientRect()
+  const docked=!manual&&position.value==='auto'
+  host.classList.toggle('in-rail',docked)
+  if(docked){
+   host.style.removeProperty('left');host.style.removeProperty('top')
+   host.dataset.side=innerWidth>=991?'left':'right'
+   return
+  }
   const diameter=orb.offsetWidth||52
   const right=innerWidth-diameter-14
-  const top=Math.max(8,innerHeight-diameter-18)
-  const automatic=position.value==='auto'
-  const offset=automatic&&wide&&innerHeight>=680
+  const nav=document.getElementById('primary-links')
+  const bottom=innerWidth<991?nav.offsetHeight:0
+  const top=Math.max(8,innerHeight-diameter-bottom-18)
   const left=position.value==='left'
-  const startX=wide?rail.width+12:12
-  let x=manual?manual.x:offset?Math.round(rail.width>120?20:(rail.width-diameter)/2):left?startX:right
-  let y=manual?manual.y:offset?innerHeight-243:top
+  const x=manual?manual.x:left?12:right
+  let y=manual?manual.y:top
   // Keep a travelling guide away from map zoom, consent and navigation buttons.
   // A deliberate drag always wins. Only settle again when scrolling ends.
-  if(!manual&&!offset&&!isOpen()){
+  if(!manual&&!isOpen()){
    const protectedItems=page==='discover'?'#browse-meta,#map-state,#map-controls,#area-scan,.street-option,.street-panel,.maplibregl-ctrl,.hub-dot,.hub-cluster':
     page==='workspace'?'#inbox-sync,.scout-switch,.agent-status,.disclosure-row .role-fit,.evidence-preview,.desk-prompt,.desk-search,.role-facts,.trace-results,.preview-place':''
    const protect=protectedItems?[...document.querySelectorAll(protectedItems)].map(el=>el.getBoundingClientRect()).filter(r=>r.width&&r.height&&r.top<innerHeight&&r.bottom>0):[]
@@ -66,17 +72,14 @@ export function mountGuides(context){
     &&[5,diameter/2,diameter-5].every(dy=>
      [5,diameter/2,diameter-5].every(dx=>!document.elementsFromPoint(cx+dx,cy+dy).some(el=>
       !host.contains(el)&&el.closest('a,button,input,select,textarea,summary,[role="button"],header,h1,h2,h3,h4,p,small,strong,label,#city-sort,.street-panel,#browse-meta'))))
-   const lanes=automatic?[right,startX,Math.round(right-diameter-12)]:[x]
-   search:for(const cx of lanes)
     for(let cy=top;cy>=12;cy-=diameter+9){
-     if(safe(cx,cy)){x=cx;y=cy;break search}
+     if(safe(x,cy)){y=cy;break}
     }
   }
   const clamp=(n,max)=>Math.max(8,Math.min(n,max))
   host.style.left=clamp(x,right)+'px'
   host.style.top=clamp(y,top)+'px'
   host.dataset.side=x<innerWidth/2?'left':'right'
-  host.classList.toggle('in-rail',!!offset&&!manual)
  }
  function describe(){
   const mode=current()
@@ -171,6 +174,7 @@ export function mountGuides(context){
   if(!drag||e.pointerId!==drag.id||Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<6&&!ignoreClick)return
   ignoreClick=true
   host.classList.add('moving')
+  host.classList.remove('in-rail')
   const x=Math.max(8,Math.min(innerWidth-orb.offsetWidth-8,e.clientX-drag.dx))
   const y=Math.max(8,Math.min(innerHeight-orb.offsetHeight-8,e.clientY-drag.dy))
   host.style.left=x+'px';host.style.top=y+'px'
@@ -282,9 +286,10 @@ export function mountGuides(context){
  }
  function follow(){
   if(isOpen())close(false)
-  page=document.body.dataset.screen||'discover'
+  const screen=document.body.dataset.screen||'discover'
+  page=Object.hasOwn(names,screen)?screen:'workspace'
   describe()
-  host.hidden=position.value==='quiet'
+  host.hidden=position.value==='quiet'||!Object.hasOwn(names,screen)
   locationForGuide()
  }
  window.addEventListener('hashchange',follow)

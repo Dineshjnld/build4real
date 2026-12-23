@@ -1,5 +1,4 @@
-@import url("./companion.css");
-/* Shared application chrome. Only main content shifts, never an open dialog. */
+/* Shared toolbars and the phone navigation toggle. */
 body[data-screen] > header #rail-toggle{
  display:grid;place-items:center;flex:none;min-width:34px;min-height:36px;padding:0;
  margin:0;background:transparent;color:#b8c4dd;border:1px solid #ffffff24;border-radius:9px
@@ -8,8 +7,6 @@ body[data-screen] > header #rail-toggle:hover{background:#ffffff12;color:white;b
 body[data-screen] > header :is(a,button):focus-visible{outline:2px solid #c4caff;outline-offset:2px}
 #rail-toggle .rail-arrow{transform-origin:15px 12px}
 #rail-toggle[aria-expanded=false] .rail-arrow{transform:rotate(180deg)}
-#rail-tip{position:fixed;z-index:10100;pointer-events:none;white-space:pre;background:#17223b;color:white;font:540 13px/1.4 Inter,system-ui,sans-serif;padding:9px 12px;border-radius:8px;box-shadow:0 5px 15px #0b153134}
-#rail-tip:before{position:absolute;content:"";width:9px;height:9px;top:calc(50% - 4px);left:-4px;background:inherit;transform:rotate(45deg)}
 #discover{scroll-margin-top:140px}
 body[data-screen=opportunities] #content{grid-template-columns:minmax(0,1fr);min-width:0}
 #content .cards:has(.opportunity,.employer-card){align-items:stretch}
@@ -22,28 +19,7 @@ body[data-screen=opportunities] #content{grid-template-columns:minmax(0,1fr);min
  body[data-screen]:not([data-screen=workspace]) .topline .section-heading{margin:0}
 }
 @media(min-width:991px){
- body[data-screen]{--rail:228px;--brand-h:38px;--nav-pad:15px}
- body[data-screen] > header{padding:22px var(--nav-pad) 16px;border:none;scrollbar-width:thin;scrollbar-color:#475671 transparent}
- body[data-screen] > header .brand{font-size:19px;gap:8px;letter-spacing:-.045em;padding-left:6px;height:var(--brand-h);align-self:flex-start;min-height:var(--brand-h);white-space:nowrap}
- body[data-screen] > header .brand svg{width:30px;height:30px;flex:none}
- body[data-screen] > header #rail-toggle{position:absolute;right:var(--nav-pad);top:23px;width:34px}
- body[data-screen] > header nav{padding-top:20px;margin:21px 0;gap:5px;border-top-color:#c3d5ff21;flex:0 0 auto}
- body[data-screen] > header nav a,body[data-screen] > header .tools button{margin:0;gap:13px;min-height:45px;padding:11px 13px;letter-spacing:-.012em;font-size:14px;font-weight:535;border-radius:10px}
- body[data-screen] > header nav a:before{width:19px;height:19px}
- body[data-screen] > header nav a[aria-current]{color:#fff;background:#2a3453;box-shadow:inset 0 0 0 1px #9caef51c;font-weight:635}
- body[data-screen] > header nav a[aria-current]:before{color:#bcb9ff}
- body[data-screen] > header nav a[aria-current]:after{left:-6px;right:auto;width:3px;height:22px;border-radius:4px;background:#a59fff;top:calc(50% - 11px)}
- body[data-screen] > header nav a[href="#workspace"]{margin-top:15px}
- body[data-screen] > header .tools{padding-top:15px;gap:6px}
- body[data-screen] > header #ask{background:#5248d8;color:#fff;font-weight:650;box-shadow:inset 0 1px 0 #ffffff42}
- body[data-screen] > header #ask:hover{background:#6256e6}
- body[data-screen].rail-compact{--rail:74px;--nav-pad:12px}
- body[data-screen].rail-compact > header :is(.brand,nav a,.tools button)>span{position:absolute;clip-path:inset(50%);overflow:hidden;width:1px;height:1px;white-space:nowrap;padding:0}
- body[data-screen].rail-compact > header .brand{width:100%;padding:0;justify-content:center}
- body[data-screen].rail-compact > header #rail-toggle{position:static;margin:15px auto 0;width:40px}
- body[data-screen].rail-compact > header nav{margin-top:13px;padding-top:15px}
- body[data-screen].rail-compact > header :is(nav a,.tools button){padding-inline:0;justify-content:center;gap:0;width:100%;min-height:46px}
- body[data-screen].rail-compact > header :is(nav a,.tools button):before{width:21px;height:21px}
+ body[data-screen] > header .brand{white-space:nowrap;flex:none}
  body[data-screen] > main{padding-inline:clamp(20px,2.25vw,42px);max-width:2020px}
  body[data-screen] .topline #page-name{letter-spacing:-.046em;font-size:clamp(25px,2vw,31px);font-weight:700}
  body[data-screen] .topline #page-description{margin:6px 0 0;font-size:13px;line-height:1.5}
@@ -59,18 +35,7 @@ body[data-screen=opportunities] #content{grid-template-columns:minmax(0,1fr);min
  body[data-screen]:not([data-screen=workspace]) .topline>div:first-child{flex:1 1 270px}
 }
 @media(min-width:991px) and (max-width:1180px){
- body[data-screen]:not(.rail-compact){--rail:206px;--nav-pad:11px}
- body[data-screen] > header .brand{padding-left:2px;font-size:18px}
- body[data-screen] > header .brand svg{width:28px}
  body[data-screen] .topline .actions #country{max-width:149px}
-}
-@media(min-width:991px) and (max-height:659px){
- body[data-screen] > header{padding-block:10px}
- body[data-screen] > header #rail-toggle{top:11px}
- body[data-screen] > header nav,body[data-screen].rail-compact > header nav{margin-block:10px;padding-top:10px;gap:3px}
- body[data-screen] > header nav a,body[data-screen].rail-compact > header nav a{min-height:40px;padding-block:8px}
- body[data-screen] > header .tools{padding-top:8px}
- body[data-screen].rail-compact > header #rail-toggle{margin-top:6px}
 }
 @media(max-width:990px){
  body[data-screen] > header #rail-toggle{order:-1;margin:0 9px 0 0;width:36px;min-height:38px}
@@ -91,8 +56,6 @@ body[data-screen=opportunities] #content{grid-template-columns:minmax(0,1fr);min
  body[data-screen] > header #show{justify-content:center;width:34px}
  body[data-screen] > header #show:before{display:block}
 }
-@media(min-width:991px) and (prefers-reduced-motion:no-preference){
- body[data-screen] > header{transition:width .2s cubic-bezier(.2,.65,.28,1),padding-inline .2s;overflow-x:hidden}
- body[data-screen] > main{transition:margin-left .2s cubic-bezier(.2,.65,.28,1)}
+@media(max-width:990px) and (prefers-reduced-motion:no-preference){
  #rail-toggle .rail-arrow{transition:transform .2s}
 }

@@ -1,3 +1,5 @@
+import {networkName,networkNodes,networkBranches,practiceRun} from './mission-traces.js'
+
 // The read-only inspector receives counts and timings. No messages or evidence.
 const part=(tag,cls,value)=>{
  const el=document.createElement(tag)
@@ -97,31 +99,36 @@ let usage=emptyUsage()
 // Whitelist event types and public agent names. Never copy payloads, IDs,
 // prompts, error strings, private notes, origins or provider credentials.
 let transfers=[]
-const channelLabels=new Map([['agent','Agent'],['model_call','Model'],['tool_call','Tool'],['remote_call','Partner'],['run','Chat']])
-const publicNames=new Map([['navigator','Navigator'],['matcher','Matcher'],['directory_scout','Directory scout'],['website_read_open_tasks','Open tasks'],['website_read_directory','Directory search']])
-function recordTransfer(event){
+const channelLabels=new Map([['agent','Agent'],['model_call','Model'],['tool','Tool'],['tool_call','Tool'],['remote_call','Partner'],['run','Chat']])
+function recordTransfer(event,trace){
  if(!['start','end'].includes(event.phase)||!channelLabels.has(event.kind))return
- const name=publicNames.get(event.tool)||publicNames.get(event.agent)||channelLabels.get(event.kind)
+ // Specialist calls have a child agent span. Website reads may have only
+ // a tool span, or a sandbox child. Report one start and end for each.
+ if(event.kind==='tool'&&!event.tool?.startsWith('website_read_'))return
+ if(event.kind==='tool_call'&&trace.spans.get(event.parent)?.tool===event.tool)return
+ const mock=practiceRun(event,trace.spans)
+ const name=networkName(event.tool)||networkName(event.agent)||channelLabels.get(event.kind)
  const state=event.phase==='start'?'Started':event.interrupted?'Stopped':event.status==='ok'?'Completed':'Failed'
  window.dispatchEvent(new CustomEvent('b4r:telemetry',{detail:{
-  name,status:state,duration:event.durationMs,detail:(event.mock?'Scripted ':'')+channelLabels.get(event.kind),
+  name,status:state,duration:event.durationMs,detail:(mock?'Scripted ':'')+channelLabels.get(event.kind),
   input:event.usage?.prompt_tokens,output:event.usage?.completion_tokens
  }}))
  const elapsed=event.phase==='end'&&Number.isFinite(event.durationMs)?timing(event.durationMs):''
- transfers=[{time:Date.now(),name,kind:channelLabels.get(event.kind),state,elapsed,mock:!!event.mock},...transfers.slice(0,39)]
+ const source=mock?'Practice':event.kind==='model_call'?'Provider':''
+ transfers=[{time:Date.now(),name,kind:channelLabels.get(event.kind),state,elapsed,source},...transfers.slice(0,39)]
  const live=document.querySelector('#bot .call-state')
  if(live){
   live.hidden=false
   live.dataset.phase=state
-  live.textContent=[event.mock?'Demo':'',name,state,elapsed].filter(Boolean).join(' · ')
+  live.textContent=[source,name,state,elapsed].filter(Boolean).join(' · ')
  }
  document.querySelectorAll('.runtime-transfers').forEach(renderTransfers)
  document.querySelectorAll('.network-route').forEach(refreshRoutes)
 }
 function refreshRoutes(route){
  for(const b of route.querySelectorAll('[data-agent]')){
-  const last=transfers.find(t=>t.name===publicNames.get(b.dataset.agent))
-  b.querySelector('small').textContent=last?(last.mock?'Demo · ':'')+last.state:'Idle'
+  const last=transfers.find(t=>t.name===networkName(b.dataset.agent))
+  b.querySelector('small').textContent=last?[last.source,last.state].filter(Boolean).join(' · '):'Idle'
   b.classList.toggle('in-flight',last?.state==='Started')
  }
 }
@@ -131,6 +138,7 @@ async function drawNetwork(host){
  const route=part('section','network-route')
  const title=part('h3','','Browser agent network')
  const note=part('p','','Reading the local network…')
+ note.setAttribute('role','status')
  const tree=part('div','network-tree')
  route.append(title,tree,note)
  host.append(route)
@@ -139,27 +147,25 @@ async function drawNetwork(host){
   if(!response.ok)throw Error()
   const {tools}=await response.json()
   if(!route.isConnected)return
-  const specs=new Map(tools.filter(t=>publicNames.has(t.name)).map(t=>[t.name,t]))
-  const next=key=>specs.get(key)?.tools?.filter(n=>specs.has(n))||[]
-  function agent(key){
+  const routes=networkBranches(tools)
+  function agent(key,children=[]){
    const el=control('','',()=>{
     for(const b of tree.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b===el))
-    const outgoing=next(key).map(n=>publicNames.get(n))
-    const help=specs.get(key).function?.description||
-     (key==='website_read_open_tasks'?'Reads public sample tasks by skill and time budget.':'Reads indexed companies, roles and events. No access to candidate notes.')
-    note.textContent=help+(outgoing.length?' Can delegate to '+outgoing.join(' or ')+'.':'')
+    const outgoing=children.map(networkName)
+    const help=networkNodes.get(key).description
+    note.textContent=help+(outgoing.length?' Uses '+outgoing.join(', ')+'.':'')
    })
    el.dataset.agent=key
-   el.append(symbol(specs.get(key).toolbox?'skills':'screen'),part('strong','',publicNames.get(key)),part('small','','Idle'))
+   el.append(symbol(key.startsWith('website_')?'skills':'screen'),part('strong','',networkName(key)),part('small','','Idle'))
    return el
   }
-  if(!specs.has('navigator')||!next('navigator').length)throw Error()
-  tree.append(agent('navigator'))
+  if(!routes.length)throw Error()
+  tree.append(agent('navigator',routes.map(([id])=>id)))
   const branches=part('div','network-branches')
-  for(const name of next('navigator')){
+  for(const [name,children] of routes){
    const branch=part('div','network-branch')
-   branch.append(agent(name))
-   for(const tool of next(name))branch.append(agent(tool))
+   branch.append(agent(name,children))
+   for(const tool of children)branch.append(agent(tool))
    branches.append(branch)
   }
   tree.append(branches)
@@ -172,7 +178,7 @@ function renderTransfers(box){
  if(!transfers.length)box.append(part('p','','No chat traffic yet. Ask AI to search the public directory to see agent and tool calls here.'))
  for(const t of transfers){
   const row=part('div','transfer-row')
-  row.append(part('time','',when(t.time)),part('strong','',t.name),part('span','',t.state+(t.mock?' · Demo':'')),part('small','',t.elapsed||t.kind))
+  row.append(part('time','',when(t.time)),part('strong','',t.name),part('span','',[t.source,t.state].filter(Boolean).join(' · ')),part('small','',t.elapsed||t.kind))
   box.append(row)
  }
 }
@@ -207,7 +213,7 @@ export function watchChatUsage(trace){
  document.querySelector('#bot .bot-head')?.after(live)
  const refresh=()=>document.querySelectorAll('.chat-usage').forEach(renderUsage)
  trace.addEventListener('event',({detail})=>{
-  recordTransfer(detail)
+  recordTransfer(detail,trace)
   if(detail.kind!=='model_call'||detail.phase!=='end')return
   accumulateUsage(usage,detail)
   refresh()
@@ -554,12 +560,15 @@ export function studio({candidateView,evaluations,skillCount,threadCount,sharedC
   list.addEventListener('availability',syncOptions)
   syncOptions()
   map.append(symbol('rank'),part('h3','','Map city search'),list,routing,
-   control('Open city search','inspector-action',()=>{
-    location.hash='discover'
-    document.getElementById('pins-view').click()
-    document.getElementById('scout-location').click()
-    if(!document.getElementById('india-panel').hidden)document.getElementById('india-toggle').click()
-    requestAnimationFrame(()=>document.getElementById('city-query').focus())
+    control('Open city search','inspector-action',()=>{
+     window.addEventListener('hashchange',()=>{
+      if(document.body.dataset.screen!=='discover')return
+      document.getElementById('pins-view').click()
+      document.getElementById('scout-location').click()
+      if(!document.getElementById('india-panel').hidden)document.getElementById('india-toggle').click()
+      document.getElementById('city-query').focus()
+     },{once:true})
+     location.hash='discover'
    }))
   const chat=part('section','model-route')
   const bot=document.getElementById('bot')

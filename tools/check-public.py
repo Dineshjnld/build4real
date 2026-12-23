@@ -10,12 +10,63 @@ import json
 from playwright.sync_api import sync_playwright
 
 
+class PreviewServer(ThreadingHTTPServer):
+    # A cold start requests the page, fonts, module graph and catalog in parallel.
+    request_queue_size = 128
+
+
 class Handler(SimpleHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
     extensions_map = {**SimpleHTTPRequestHandler.extensions_map,
                       ".mjs": "text/javascript", ".js": "text/javascript", ".wasm": "application/wasm"}
 
     def log_message(self, *args):
         pass
+
+    def handle(self):
+        try:
+            super().handle()
+        except (ConnectionAbortedError, ConnectionResetError):
+            # Browser shutdown closes idle HTTP/1.1 connections.
+            self.close_connection = True
+
+    def copyfile(self, source, outputfile):
+        # A simulated visitor may close a provider tab during a background load.
+        try:
+            super().copyfile(source,outputfile)
+        except (BrokenPipeError,ConnectionAbortedError,ConnectionResetError):
+            self.close_connection=True
+
+
+def check_layout_switch(page):
+    grid = page.locator("#explore-grid")
+    compact = page.get_by_role("button", name="List view", exact=True)
+    cards = page.get_by_role("button", name="Grid view", exact=True)
+    titles = grid.locator(".listing-title")
+    labels = titles.all_text_contents()
+    compact.press("Enter")
+    assert compact.get_attribute("aria-pressed") == "true"
+    assert grid.get_attribute("data-layout") == "list"
+    assert labels == titles.all_text_contents()
+    titles.first.press("Enter")
+    page.wait_for_selector("#listing-drawer[open]")
+    page.keyboard.press("Escape")
+    assert titles.first.evaluate("b=>b===document.activeElement")
+    page.reload(wait_until="domcontentloaded")
+    page.wait_for_selector("#explore-grid .listing-title", timeout=30000)
+    assert grid.get_attribute("data-layout") == "list"
+    for width in (320, 390, 768, 1024, 1440):
+        page.set_viewport_size({"width":width, "height":850})
+        assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1"), width
+        assert grid.locator(".listing-card").evaluate_all(
+            "rows=>rows.every(r=>r.scrollWidth<=r.clientWidth+1)"), width
+        assert titles.evaluate_all(
+            "buttons=>buttons.every(b=>b.offsetHeight>=24&&b.offsetWidth>=24)"), width
+    cards.click()
+    assert cards.get_attribute("aria-pressed") == "true"
+    assert compact.get_attribute("aria-pressed") == "false"
+    assert grid.get_attribute("data-layout") == "grid"
+    print("Grid/list, keyboard details, saved layout and five widths passed", flush=True)
 
 
 def check_providers(page):
@@ -84,6 +135,7 @@ def run(base):
         browser = playwright.chromium.launch(args=["--enable-unsafe-swiftshader"])
         page = browser.new_page(viewport={"width": 1366, "height": 768})
         page.set_default_timeout(12000)
+        page.set_default_navigation_timeout(60000)
         page.on("pageerror", lambda error: problems.add(str(error)[:170]))
 
         def record(request):
@@ -100,8 +152,41 @@ def run(base):
         page.on("response", lambda response: problems.add(str(response.status) + " " +
                 urlparse(response.url).path[:100]) if response.status >= 400 and
                 urlparse(response.url).netloc == urlparse(base).netloc else None)
-        page.goto(base + "/#discover", wait_until="domcontentloaded")
+        page.goto(base + "/", wait_until="domcontentloaded")
         page.wait_for_selector("html[data-public-demo]", state="attached")
+        page.wait_for_selector("#explore-grid .listing-card",timeout=30000)
+        assert page.locator('#explore-source').inner_text().startswith('Browser index')
+        assert not page.locator('#atlas canvas').count()
+        check_layout_switch(page)
+        page.locator('.earth-marker[data-place="Hyderabad"]').click()
+        page.wait_for_selector('#explore-criteria button')
+        assert 'Hyderabad' in page.locator('#result-heading').inner_text()
+        page.locator('#explore-reset').click()
+        page.wait_for_selector('#explore-grid:not([aria-busy]) article')
+        page.locator('#all-hubs').click()
+        page.wait_for_selector('#globe-stage:not([aria-busy]) canvas,#globe-note:not(:empty)')
+        page.locator('#hub-query').fill('Bangalore')
+        assert page.locator('#hub-choices button').count()==1
+        page.locator('#hub-query').press('Enter')
+        page.wait_for_selector('#explore-criteria button')
+        assert 'Bengaluru' in page.locator('#explore-criteria').inner_text()
+        page.locator('#explore-reset').click()
+        search=page.locator('#explore-query')
+        search.fill('AI startups in Bangalore')
+        search.press('Enter')
+        page.wait_for_selector('#explore-grid article[data-kind="companies"]')
+        assert 'Bengaluru' in page.locator('#explore-grid article').first.inner_text()
+        page.locator('#explore-grid .listing-title').first.click()
+        assert 'Why this matched' in page.locator('#listing-drawer').inner_text()
+        page.locator('#listing-drawer .save-listing').click()
+        page.keyboard.press('Escape')
+        page.locator('#show').click()
+        assert page.locator('#saved [data-kind=company]').count()==1
+        page.keyboard.press('Escape')
+        print('Home, browser search, city aliases and saved companies passed',flush=True)
+        page.locator('#more-trigger').click()
+        page.locator('#more-views a[href="#discover"]').click()
+        page.wait_for_selector('body[data-screen=discover]')
         page.wait_for_function("document.getElementById('country')?.value === 'IN'")
         if not page.locator("#city-query").is_visible():
             page.locator("#scout-location").click()
@@ -153,11 +238,22 @@ def run(base):
         click("Clear filter")
         for width, height in [(1366, 768), (390, 844)]:
             page.set_viewport_size({"width": width, "height": height})
-            for route in ("discover", "opportunities", "projects", "builders", "startups", "referrals", "workspace"):
-                page.goto(base + "/#" + route, wait_until="domcontentloaded")
+            for route in ("home", "discover", "opportunities", "projects", "builders", "messages", "profile", "agent", "startups", "referrals", "workspace", "mission", "studio", "playground", "knowledge"):
+                primary=page.locator(f'#primary-links a[href="#{route}"],#my-profile[href="#{route}"],#my-agent[href="#{route}"]')
+                if primary.count():
+                    primary.click()
+                else:
+                    page.locator('#more-trigger').click()
+                    page.locator(f'#more-views a[href="#{route}"]').click()
                 page.wait_for_selector('body[data-screen="' + route + '"]', state="attached")
-                if route != "discover":
+                if not page.locator('#more-trigger').is_visible() or page.locator('#more-views').is_visible():
+                    problems.add('Navigation after '+route)
+                if route=='home':
+                    page.wait_for_selector('#explore-grid article')
+                    body=page.locator('#home').inner_text()
+                elif route != "discover":
                     page.wait_for_function("!document.querySelector('#content[aria-busy]')")
+                    page.wait_for_selector({'mission':'.mc-strip','studio':'.wf-node'}.get(route,'#content > *:visible'))
                     body = page.locator("#content").inner_text()
                     if not body.strip():
                         problems.add(route + " " + page.locator("#feedback").inner_text()[:100])
@@ -165,20 +261,28 @@ def run(base):
                     body = page.locator("#discover").inner_text()
                 if page.evaluate("document.documentElement.scrollWidth > innerWidth + 2"):
                     problems.add(f"Overflow at {width} on {route}")
-                print(width, route, len(body), body[:58].replace("\n", " "), flush=True)
+                print(width, route, len(body), ascii(body[:58].replace("\n", " ")), flush=True)
         browser.close()
     if problems:
         raise SystemExit("\n".join(sorted(problems)))
 
 
+def check_preview(base):
+    if "--visuals" in sys.argv:
+        from visual_checks import check_visuals
+        check_visuals(base, sys.argv[sys.argv.index("--visuals") + 1:])
+    else:
+        run(base)
+
+
 if __name__ == "__main__":
     if len(sys.argv) > 1 and not sys.argv[1].startswith("--"):
-        run(sys.argv[1].rstrip("/"))
+        check_preview(sys.argv[1].rstrip("/"))
     else:
         directory = Path(__file__).resolve().parents[1] / "dist"
-        with ThreadingHTTPServer(("127.0.0.1", 0), partial(Handler, directory=directory)) as server:
+        with PreviewServer(("127.0.0.1", 0), partial(Handler, directory=directory)) as server:
             Thread(target=server.serve_forever, daemon=True).start()
             try:
-                run(f"http://127.0.0.1:{server.server_port}")
+                check_preview(f"http://127.0.0.1:{server.server_port}")
             finally:
                 server.shutdown()

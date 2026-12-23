@@ -5,10 +5,12 @@
       "name": "build4real",
       "front_man": "navigator",
       "hocon": "./build4real.network.json",
-      "description": "Discover public employers, indexed roles and events by city, or match a fictional contribution task.",
+      "description": "Find employers, indexed roles or events. Match sample tasks, check a project brief or prepare for a referral question.",
       "sample_queries": [
         "Find a Python task under two hours.",
-        "Which companies are in Nellore?"
+        "Which companies are in Nellore?",
+        "What will the reviewer check for sample task 1?",
+        "Show a sample testing question from a referrer."
       ]
     }
   ],
@@ -29,7 +31,9 @@
     "module": "./site-actions.js",
     "agentTools": [
       "read_open_tasks",
-      "read_directory"
+      "read_directory",
+      "read_referral_example",
+      "read_project_brief"
     ],
     "bridge": "./bridge/action-bridge.html"
   },

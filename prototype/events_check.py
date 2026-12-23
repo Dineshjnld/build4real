@@ -20,6 +20,21 @@ print('PASS dates, expiry, duplicate, invite-only and invalid domain exclusion, 
 with sync_playwright() as pw:
     browser=pw.chromium.launch(channel='chrome')
     page=browser.new_page(viewport={'width':390,'height':890})
+    if '--live' not in sys.argv:
+        # Exercise both provider formats even when the bundled feed is over a day old.
+        from datetime import timedelta
+        checked=datetime.now(timezone.utc)
+        starts=checked+timedelta(days=6)
+        online=dict(city='Online',checked=checked.isoformat())
+        schedule=dict(checked=checked.isoformat(),unavailable=[],events=[
+            dict(online,name='Test round',category='Competition',organizer='Codeforces',
+                 source='Codeforces',kind='start',url='https://codeforces.com/contest/2307',
+                 starts=starts.isoformat(),duration=120),
+            dict(online,name='Test hackathon',category='Hackathon',organizer='Example',
+                 source='Devpost',kind='submission',url='https://example.devpost.com/',
+                 opens=checked.date().isoformat(),deadline=starts.date().isoformat(),
+                 dateOnly=True,themes=['Beginner Friendly'])])
+        page.route('**/assets/events.json',lambda route:route.fulfill(json=schedule))
     page.goto('http://127.0.0.1:8746/#opportunities')
     if '--live' in sys.argv:
         page.get_by_text('Check sources',exact=True).click()
@@ -29,10 +44,12 @@ with sync_playwright() as pw:
     expect(page.locator('#events')).not_to_contain_text('Apply by')
     page.locator('#event-source').select_option('Devpost')
     page.locator('#event-search').fill('beginner friendly')
+    page.locator('#events article summary').first.click()
     expect(page.locator('#events article').first).to_contain_text('Beginner Friendly')
     expect(page.locator('#events article').first).to_contain_text('Submissions')
     assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
-    page.get_by_role('link',name='Discover',exact=True).click()
+    page.locator('#more-trigger').click()
+    page.get_by_role('link',name='Map',exact=True).click()
     page.locator('#agents button').filter(has_text='Event finder').click()
     expect(page.locator('#agent-items')).to_contain_text('Codeforces')
     page.locator('[data-kind=beginner]').click()

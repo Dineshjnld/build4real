@@ -1,0 +1,81 @@
+/* The transcript can sit in the full inbox, a compact referral pane, or Ask. */
+.rx-thread,.rx-activity{
+ --rx-paper:#fff;--rx-soft:#f6f7f2;--rx-line:#dce1da;--rx-ink:#1b2722;
+ --rx-muted:#59606d;--rx-blue:#095b47;--rx-green:#296b54;--rx-rust:#aa3c26;
+ container-type:inline-size;box-sizing:border-box;min-width:0;max-width:100%;
+ color:var(--rx-ink);background:var(--rx-paper);border:1px solid var(--rx-line);
+ border-radius:14px;margin:16px 0;padding:18px;overflow-wrap:anywhere;
+ font-size:14px;line-height:1.5
+}
+[data-theme=dark] :is(.rx-thread,.rx-activity){
+ --rx-paper:#1a1e27;--rx-soft:#222834;--rx-line:#363d4b;--rx-ink:#f3f5fa;
+ --rx-muted:#b4bdcf;--rx-blue:#aabaff;--rx-green:#86dbb9;--rx-rust:#ffac97
+}
+.rx-head,.rx-speaker,.rx-item{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.rx-head{justify-content:space-between}
+body[data-screen] :is(#content,#bot) :is(.rx-thread,.rx-activity) .rx-title{
+ margin:0;color:var(--rx-ink);font-size:16px;line-height:1.32;font-weight:660;letter-spacing:-.02em
+}
+.rx-state{
+ display:inline-flex;align-items:center;gap:6px;padding:4px 9px;line-height:1.4;
+ color:var(--rx-color,var(--rx-muted));font-size:12px;font-weight:600;border-radius:20px;
+ background:color-mix(in srgb,currentColor 9%,var(--rx-paper))
+}
+.rx-state:before{content:"";width:6px;height:6px;flex:none;border-radius:50%;background:currentColor}
+.rx-action{--rx-color:var(--rx-blue)}
+.rx-done{--rx-color:var(--rx-green)}
+.rx-closed{--rx-color:var(--rx-rust)}
+.rx-privacy,.rx-meta,.rx-time,.rx-role{font-size:12px;line-height:1.5;color:var(--rx-muted)}
+.rx-privacy,.rx-activity>.rx-meta{margin-top:7px}
+.rx-thread .rx-log,.rx-activity .rx-list{
+ margin:16px 0 0;padding:0;list-style:none;display:grid;gap:0;min-width:0
+}
+.rx-log .rx-entry{
+ display:grid;position:relative;grid-template-columns:32px minmax(0,1fr);gap:12px;
+ padding:0 0 18px;margin:0;line-height:1.5;--rx-speaker:var(--rx-blue)
+}
+.rx-log .rx-question{--rx-speaker:var(--rx-green)}
+.rx-log .rx-entry:not(:last-child):before{
+ content:"";position:absolute;left:15px;top:36px;bottom:4px;width:1px;background:var(--rx-line)
+}
+.rx-avatar{
+ display:grid;place-items:center;width:32px;height:32px;border-radius:11px;
+ color:var(--rx-speaker);background:color-mix(in srgb,currentColor 11%,var(--rx-paper));font-weight:680
+}
+.rx-copy{min-width:0}
+.rx-speaker{gap:2px 8px}
+.rx-name,.rx-job{font-size:14px;font-weight:660;color:var(--rx-ink)}
+.rx-time{font-variant-numeric:tabular-nums}
+.rx-speaker .rx-time{margin-left:auto}
+.rx-event{font-size:12px;font-weight:600;color:var(--rx-speaker);margin:1px 0 4px}
+.rx-body{font-size:14px;line-height:1.52;white-space:pre-wrap;unicode-bidi:plaintext;color:var(--rx-ink)}
+.rx-copy .rx-meta{margin-top:4px}
+.rx-next{border-top:1px solid var(--rx-line);padding-top:12px}
+.rx-guidance,body[data-screen] :is(#content,#bot) .rx-thread .rx-consent p{
+ margin:0;font-size:13px;line-height:1.5;color:var(--rx-muted)
+}
+.rx-consent+.rx-guidance{margin-top:9px}
+body[data-screen] :is(#content,#bot) .rx-consent .buttons{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0}
+body[data-screen] :is(#content,#bot) .rx-consent button{margin:0;min-height:40px;max-width:100%;white-space:normal}
+body[data-screen] #content .rx-activity .rx-browse{color:var(--rx-blue);font-size:13px;text-underline-offset:3px}
+.rx-list .rx-item{
+ border-top:1px solid var(--rx-line);gap:12px;padding:15px 0;margin:0;text-align:left
+}
+.rx-list .rx-item:last-child{padding-bottom:0}
+.rx-item .rx-copy{flex:1 1 200px}
+body[data-screen] #content .rx-activity .rx-open{
+ min-height:40px;border:1px solid var(--rx-line);border-radius:9px;margin:0;padding:8px 12px;
+ background:var(--rx-paper);color:var(--rx-blue);font-size:13px;line-height:1.5;font-weight:600;
+ cursor:pointer;box-shadow:none;white-space:normal
+}
+body[data-screen] #content .rx-activity .rx-open:hover{background:var(--rx-soft);border-color:var(--rx-blue)}
+.rx-activity :is(button,a):focus-visible,.rx-consent button:focus-visible{
+ outline:3px solid var(--rx-blue);outline-offset:3px
+}
+@container (max-width:385px){
+ .rx-speaker .rx-time{flex-basis:100%;margin-left:0}
+ .rx-log .rx-entry{gap:8px}
+ .rx-item .rx-copy{flex-basis:100%}
+ .rx-consent .buttons button{flex:1 1 100%}
+}
+@media(max-width:560px){.rx-thread,.rx-activity{padding:13px;margin:12px 0}}

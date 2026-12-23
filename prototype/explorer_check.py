@@ -1,3 +1,4 @@
+from map_ui import open_map, expect_map_overview
 from playwright.sync_api import sync_playwright,expect
 with sync_playwright() as pw:
  b=pw.chromium.launch(channel="chrome")
@@ -5,12 +6,12 @@ with sync_playwright() as pw:
   p=b.new_page(viewport=dict(width=w,height=840),reduced_motion="reduce",device_scale_factor=0.65)
   errors=[]
   p.on("pageerror",lambda e: (errors.append(str(e)),print(e,flush=True)))
-  p.goto("http://127.0.0.1:8746/",wait_until="domcontentloaded")
+  open_map(p)
   q=p.locator
-  expect(q("#finder-count")).to_contain_text("companies",timeout=15000)
+  expect(q("#finder-count")).to_contain_text("company locations",timeout=15000)
   q("#wide-view").click()
   expect(q("#suggested")).to_contain_text("Kakinada",timeout=15000)
-  expect(q("#map-state")).to_contain_text("Project hubs",timeout=30000)
+  expect_map_overview(p)
   p.wait_for_timeout(1000)
   p.screenshot(path=f"research/map{w}.png")
   q("#cards-view").click()
@@ -37,7 +38,7 @@ with sync_playwright() as pw:
   q("#watch-save").click()
   p.keyboard.press("Escape")
   q("#finder").fill("xyz000xyz")
-  expect(q("#finder-count")).to_contain_text("0 companies")
+  expect(q("#finder-count")).to_contain_text("0 company locations")
   q("#finder-reset").click()
   expect(q("#watch-list")).to_contain_text("Role search · Flutter")
   expect(q("#watch-status")).to_contain_text("0 new")

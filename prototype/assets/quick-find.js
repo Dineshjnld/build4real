@@ -61,8 +61,8 @@ export function quickFind({search,query,index,lookup,dictionary={},pending,repli
    actions.push({label,category,glyph,badge,detail,action,rows,terms:[label,category,keywords].join(' ').toLowerCase()})
   }
   const follow=command=>()=>submit(command)
-  const tab=i=>()=>{
-   const view=search.closest('.scout-studio')?.querySelectorAll('.scout-switch button')[i]
+  const tab=name=>()=>{
+   const view=search.closest('.scout-studio')?.querySelector(`.scout-switch [data-view="${name}"]`)
    view?.click()
    view?.focus({preventScroll:true})
    view?.scrollIntoView({block:'center'})
@@ -74,9 +74,9 @@ export function quickFind({search,query,index,lookup,dictionary={},pending,repli
   if(rankingOn)navigate('My job picks','Agent','work',count(picks),'Check recommendations based on your enabled skills and experience.',follow('My job picks'),'jobs matching opportunities')
   navigate('Explore the map','Cities','map',count(index.length),'Open the current job index on the workspace map.',follow('Map all roles'),'locations places jobs',index)
   if(signedIn)navigate('Scout alerts','Agent','spark',String(alerts),'Read new matches from the schedules you enabled.',follow('My alerts'),'notifications')
-  navigate('Inspect scout runs','Agent','runs','Runs','Compare processing time and result counts across checks saved in this tab.',tab(1),'history latency activity')
-  navigate('Skills and evidence','Agent','skills','Skills','Inspect the skills and evidence your personal agent can use.',tab(2),'projects resume profile')
-  navigate('Permissions and schedules','Agent','access','Access','Review access to matches, drafts and scheduled checks. Changes require a separate action.',tab(3),'tools pause settings privacy monitoring')
+  navigate('Inspect scout runs','Agent','runs','Runs','Compare processing time and result counts across checks saved in this tab.',tab('runs'),'history latency activity')
+  navigate('Skills and evidence','Agent','skills','Skills','Inspect the skills and evidence your personal agent can use.',tab('skills'),'projects resume profile')
+  navigate('Permissions and schedules','Agent','access','Access','Review access to matches, drafts and scheduled checks. Changes require a separate action.',tab('access'),'tools pause settings privacy monitoring')
   if(signedIn){
    navigate('My shared answers','Inbox','people','Review','See which requests received a screening answer. Withdrawal needs confirmation.',follow('My shared answers'),'privacy disclosures shared notes withdraw')
    navigate('Private conversations','Inbox','people','Chats','Read conversations that both participants approved.',follow('My chats'),'messages introductions')

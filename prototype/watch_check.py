@@ -1,4 +1,5 @@
 import requests,uuid
+from map_ui import open_map, expect_map_overview
 from playwright.sync_api import sync_playwright,expect
 url='http://127.0.0.1:8746'
 owner=requests.Session()
@@ -15,8 +16,7 @@ try:
         errors=[];calls=[]
         p.on('pageerror',lambda e:errors.append(str(e)))
         p.on('request',lambda r:calls.append(r.url) if r.url.endswith('/shortlist') else None)
-        p.goto(url)
-        expect(p.locator('#map-state')).to_contain_text('Project hubs',timeout=25000)
+        open_map(p)
         p.locator('#suggested button').filter(has_text='Vijayawada').click()
         expect(p.locator('#city-reply')).to_contain_text('Vijayawada')
         p.locator('#brief-open').click()
@@ -38,7 +38,7 @@ try:
         for mins in [120,90]:
             pid=act('create',name=name+str(mins),brief='Synthetic private-free brief',skill='Rust',task='Test watch',minutes=mins,done='Pass',publish=True)['id']
             act('hub',id=pid,revision=1,hub='Vijayawada',confirm=True)
-        p.locator('#run-agents').click()
+        p.locator('#scout-refresh').click()
         expect(p.locator('#watch-status')).to_contain_text('1 new',timeout=18000)
         p.locator('#watch-list .all-matches').click()
         expect(p.locator('#watch-items')).to_contain_text(name+'90')
@@ -65,7 +65,7 @@ try:
           sessionStorage.setItem('build4real.watches.v1',JSON.stringify(rows))
         }""",saved)
         p.reload()
-        expect(p.locator('#map-state')).to_contain_text('Project hubs',timeout=20000)
+        expect_map_overview(p)
         expect(p.locator('#watch-panel')).to_be_hidden()
         assert not p.evaluate("sessionStorage.getItem('build4real.watches.v1')")
         assert not errors and not calls,(errors,calls)

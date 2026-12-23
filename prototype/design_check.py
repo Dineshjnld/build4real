@@ -5,7 +5,7 @@ import argparse
 import hashlib
 import json
 from playwright.sync_api import sync_playwright
-from layout_matrix_check import HOME, CHECK, SIZES, SCREENS, OUT
+from layout_matrix_check import HOME, CHECK, SIZES, SCREENS, OUT, ready
 
 AXE = OUT / 'checks/package/axe.min.js'
 HASH = '880970c081707360e64f34cea25ff91892f5bc95675b0776925b9709dd8a68bb'
@@ -39,12 +39,7 @@ def audit(pw, tag, widths, screens, dark=False):
         page.evaluate(AXE.read_text(encoding='utf8') + '\n;void 0;')
         for screen in screens:
             page.evaluate('s=>{location.hash=s}',screen)
-            page.wait_for_selector(f'body[data-screen="{screen}"]')
-            if screen=='discover':
-                page.wait_for_selector('#atlas .hub-dot,#atlas .hub-cluster')
-            else:
-                page.wait_for_selector('#content > *:visible')
-            page.evaluate('document.fonts.ready')
+            ready(page,screen)
             for w,h in SIZES:
                 if w not in widths:
                     continue

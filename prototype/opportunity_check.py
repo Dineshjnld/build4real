@@ -31,6 +31,7 @@ try:
         p.set_default_timeout(8000)
         p.on('dialog',lambda d:d.accept())
         p.goto(home+'/#opportunities')
+        p.locator('#country').select_option('JP')
         p.locator('#event-category').select_option(label='Hackathon')
         p.locator('#event-city').select_option(label='Tokyo')
         expect(p.locator('#events article')).to_have_count(1)

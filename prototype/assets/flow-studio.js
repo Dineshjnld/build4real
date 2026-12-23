@@ -1,3 +1,4 @@
+import {filterWithEvidence} from './term-match.js'
 const kinds={
  knowledge:['Knowledge','M12 7Q8 4 3 5v13q5-1 9 2 4-3 9-2V5q-5-1-9 2v13','Search the document loaded in this tab. Excerpts stay local until explicitly shared.'],
  assistant:['AI draft','M12 3l2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5z M18 3v4 M16 5h4','Preview a prompt with the first three matches. Choose the provider and model in chat before sending.'],
@@ -69,7 +70,8 @@ function input(v,limit,onchange){
 function listing(type,row,index){
  const title=type==='roles'?[row.role,row.company].filter(Boolean).join(' · '):row.name||row.task
  const tags=[row.city,row.hub,row.category,row.organizer,row.skill,...(row.skills||[]),...(row.themes||[])].filter(Boolean).join(' · ')
- return {id:type+'-'+index,type,title,tags,url:row.url}
+ const fields=type==='roles'?{Role:row.role,Company:row.company,City:row.city,Skill:(row.skills||[]).join(' · ')}:{Title:title,Tags:tags}
+ return {id:type+'-'+index,type,title,tags,url:row.url,fields}
 }
 function symbol(type){
  const holder=el('i'),ns='http://www.w3.org/2000/svg'
@@ -122,7 +124,7 @@ export function mountFlow(root,context){
  const size=()=>[Math.max(...flow.nodes.map(n=>n.x+184),250),Math.max(...flow.nodes.map(n=>n.y+106),200)]
  // Project the horizontal scene onto a vertical grid on narrow canvases.
  // The saved coordinates remain independent of the viewport.
- const portrait=()=>canvas.clientWidth>0&&canvas.clientWidth<570
+ const portrait=()=>canvas.clientWidth>0&&canvas.clientWidth<640
  const project=n=>portrait()?{x:16+Math.max(0,n.y-30)*1.49,y:12+n.x*.51}:n
  const sceneSize=()=>portrait()?[Math.max(...flow.nodes.map(n=>project(n).x+172)),Math.max(...flow.nodes.map(n=>project(n).y+92))]:size()
  function fit(){
@@ -324,8 +326,7 @@ export function mountFlow(root,context){
      }
      else if(source(n.type))data=(context[n.type]||[]).map((r,i)=>listing(n.type,r,i))
      else if(n.type==='filter'){
-      const terms=n.query.toLowerCase().split(',').map(t=>t.trim()).filter(Boolean)
-      data=rows.filter(row=>!terms.length||terms.some(t=>(row.title+' '+row.tags).toLowerCase().includes(t)))
+      data=filterWithEvidence(rows,n.query)
      }else if(n.type==='branch'&&rows.length<Number(n.query)){state='Blocked';data=[]}
      else if(n.type==='approval'){
       states.set(n.id,'Review');paint()
@@ -362,7 +363,9 @@ export function mountFlow(root,context){
    if(/^https:\/\//i.test(row.url||'')){
     const link=el('a','',' ↗');link.href=row.url;link.rel='noopener noreferrer';link.target='_blank';link.setAttribute('aria-label','Open '+row.title);title.append(link)
    }
-   item.append(title,el('small','',row.tags));list.append(item)
+   item.append(title,el('small','',row.tags))
+   if(row.evidence?.length)item.append(el('small','wf-evidence','Matched '+row.evidence.join('  /  ')))
+   list.append(item)
   }
   return list
  }

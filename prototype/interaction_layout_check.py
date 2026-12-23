@@ -1,5 +1,6 @@
 """Exercise agent controls, motion, keyboard, touch and live map resizing on loopback."""
 from pathlib import Path
+from map_ui import expect_map_overview
 from playwright.sync_api import sync_playwright, expect
 from screening_ui_check import button, HOME
 
@@ -63,7 +64,11 @@ def interactions(browser,engine):
         p.keyboard.press('Escape')
         expect(p.locator('#bot')).to_be_hidden()
         for name in ['projects','opportunities','builders','startups','workspace']:
-            p.locator(f'nav a[href="#{name}"]').click()
+            if name in ('builders','startups','workspace'):
+                p.locator('#more-trigger').click()
+                p.locator(f'#more-views a[href="#{name}"]').click()
+            else:
+                p.locator(f'#primary-links a[href="#{name}"]').click()
             expect(p.locator('body')).to_have_attribute('data-screen',name)
             expect(p.locator('#content > *').first).to_be_visible()
         p.close()
@@ -76,7 +81,7 @@ def resize(browser):
     p.goto(HOME+'/#workspace')
     expect(button(p,'Graph')).to_be_visible()
     p.locator('nav a[href="#discover"]').click()
-    expect(p.locator('#map-state')).to_contain_text('Project hubs',timeout=25000)
+    expect_map_overview(p)
     for w,h in [(1366,768),(390,844),(320,568),(844,390),(1024,768),(1440,900)]:
         p.set_viewport_size(dict(width=w,height=h))
         p.wait_for_function("""()=> {

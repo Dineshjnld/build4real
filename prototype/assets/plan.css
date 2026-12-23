@@ -1,0 +1,39 @@
+/* Save controls on the public directory, job cards and event agenda. */
+body[data-screen] :is(#content,#discover,dialog) article button.save-listing{
+ display:grid;place-items:center;flex:none;align-self:start;min-width:34px;min-height:34px;width:34px;height:34px;
+ margin:0;padding:0;border-radius:9px;background:none;border:0;color:var(--b-muted);box-shadow:none
+}
+button.save-listing:before{content:'';display:block;width:18px;height:18px;background:currentColor;mask:url(bookmark.svg) center/contain no-repeat}
+body[data-screen] :is(#content,#discover,dialog) article button.save-listing:is(:hover,[aria-pressed=true]){color:var(--b-accent);background:var(--b-soft)}
+button.save-listing[aria-pressed=true]:before{mask:none;clip-path:polygon(13% 4%,87% 4%,87% 95%,50% 72%,13% 95%)}
+body[data-screen] > header #show[data-saved]:before{color:var(--b-accent);mask:none;clip-path:polygon(13% 4%,87% 4%,87% 95%,50% 72%,13% 95%)}
+body[data-screen] :is(#content,#discover,dialog) article:has(>button.save-listing){position:relative}
+article:not(.entry-agenda)>button.save-listing{position:absolute;top:11px;right:11px}
+article:has(>button.save-listing) :is(.job-id,.employer-head,.event-identity:first-child){padding-right:35px}
+body #plan[open]{width:min(540px,94vw);padding:22px;border-radius:17px;color:var(--b-ink);background:var(--b-paper)}
+#plan h2{display:flex;align-items:center;gap:10px;margin:5px 0 12px}
+#plan h2:before,#saved [data-kind]:before{content:'';display:block;background:var(--b-accent);width:22px;height:22px;mask:var(--plan-icon,url(bookmark.svg)) center/contain no-repeat}
+#plan p,#plan small{font:450 13px/1.55 var(--b-font);color:var(--b-muted);margin:0}
+#plan button{font-size:13px;color:var(--b-accent);background:var(--b-paper);border:1px solid var(--b-line);padding:8px 10px}
+#plan button:hover{background:var(--b-soft)}
+#plan a{color:var(--b-accent)}
+#plan #saved{display:block;margin-top:18px;border-top:1px solid var(--b-line)}
+#saved [data-kind]{display:grid;grid-template-columns:30px minmax(0,1fr) auto;align-items:center;gap:4px 8px;padding:16px 0;border-bottom:1px solid var(--b-line)}
+#saved [data-kind]:before{grid-area:1/1/3}
+#saved [data-kind=job]{--plan-icon:url(briefcase-business.svg)}
+#saved [data-kind=event]{--plan-icon:url(calendar-days.svg)}
+#saved [data-kind=company]{--plan-icon:url(building-2.svg)}
+#saved [data-kind=task]{--plan-icon:url(folders.svg)}
+#saved :is(a,strong){font:610 15px/1.45 var(--b-font);letter-spacing:-.015em}
+#saved small{grid-column:2}
+#saved button{grid-area:1/3/3}
+#saved section{padding:26px 12px;text-align:center}
+#saved h3{margin:0 0 8px;font-size:18px}
+#saved section a{display:inline-block;margin-top:16px}
+@media(max-width:480px){
+ body #plan[open]{padding:16px}
+ #plan #saved [data-kind]{grid-template-columns:minmax(0,1fr) auto}
+ #saved [data-kind]:before{display:none}
+ #saved small{grid-column:1}
+ #saved button{grid-area:1/2/3}
+}
