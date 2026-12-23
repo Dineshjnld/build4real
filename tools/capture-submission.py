@@ -95,7 +95,7 @@ def visit(browser, url, film):
     wait(5.5)
     mark("end", False)
     (OUTPUT/"times.json").write_text(json.dumps(markers, indent=2))
-    raw = page.video.path() if film else None
+    raw = Path(page.video.path()) if film else None
     context.close()
     if raw:
         (OUTPUT/"source.txt").write_text(raw.name)
