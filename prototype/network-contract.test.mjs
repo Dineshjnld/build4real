@@ -106,3 +106,21 @@ test('a stale revision prevents referral preparation',async()=>{
  const result=await runContributionPlan(changed,parameters())
  assert.equal(result.outcome,'stale')
 })
+
+import {TraceBus} from './runtime/trace.js'
+import {traceCalls} from './assets/mission-traces.js'
+test('local planning shows only executed practice edges with no arguments or replies',async()=>{
+ const engine=runtimeFixture()
+ engine.trace=new TraceBus()
+ await runContributionPlan(engine,parameters())
+ const calls=traceCalls(engine.trace)
+ assert.equal(calls.length,6)
+ assert(calls.every(call=>call.demo&&call.status==='Completed'))
+ assert.deepEqual(calls.map(c=>c.channel),['Tool call','Delegation','Tool call','Delegation','Tool call','Delegation'])
+ assert(!JSON.stringify(engine.trace.events).includes('Python'))
+ assert(!JSON.stringify(engine.trace.events).includes('Mira'))
+ const miss=runtimeFixture()
+ miss.trace=new TraceBus()
+ await runContributionPlan(miss,{...parameters(),minutes:30})
+ assert.equal(traceCalls(miss.trace).length,2)
+})

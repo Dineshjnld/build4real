@@ -133,7 +133,7 @@ function topology(context){
    if(tools.has(id)&&linked&&declared)valid.add(id)
    b.dataset.valid=ready?String(valid.has(id)):'pending'
    b.setAttribute('aria-pressed',selected===id)
-   const event=calls.find(c=>c.to===title)
+   const event=calls.find(c=>c.to===title||c.from===title)
    state.textContent=event?(event.demo?'Practice · ':'')+event.status:ready&&!valid.has(id)?'Unavailable':'Idle'
    b.dataset.state=event?group(event.status):'Idle'
    b.setAttribute('aria-label',title+(!ready?', checking':valid.has(id)?', verified':', unverified')+', '+state.textContent)
@@ -155,13 +155,13 @@ function topology(context){
    role==='action'?'Sample data only':Array.isArray(links)?links.length+(links.length===1?' outgoing link':' outgoing links'):'No route found'
   const latest=context.runs.find(event=>event.name===check)
   const extra=latest?.duration!=null?' · '+millis(latest.duration)+' check':''
-  const events=calls.filter(c=>c.to===title)
+  const events=calls.filter(c=>c.to===title||c.from===title)
   const observed=events.filter(c=>!c.demo).length
   const activity=events.length?observed+' observed · '+(events.length-observed)+' practice':'No calls recorded'
   inspector.replaceChildren(item('small',parent?path+' · From '+networkName(parent):path),item('h3',title),item('p',description),
    item('code',!ready?'Checking…':valid.has(selected)?hints+extra:'Route unavailable'),item('small',activity))
   const last=events[0]
-  if(last)inspector.append(item('small',['Latest from '+last.from,last.demo?'Practice':'Observed',last.status,
+  if(last)inspector.append(item('small',[last.from===title?'Latest to '+last.to:'Latest from '+last.from,last.demo?'Practice':'Observed',last.status,
    last.duration!=null?millis(last.duration):''].filter(Boolean).join(' · ')))
  }
  layout();refresh()

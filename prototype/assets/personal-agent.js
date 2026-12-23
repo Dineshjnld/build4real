@@ -570,7 +570,7 @@ function followNetwork(room,blocked){
  const {signal,move}=room
  let source
  function observe({detail:e}){
-  if(e?.network!=='build4real'||e.kind!=='agent'||!routes.has(e.agent)||!['start','end'].includes(e.phase))return
+  if(e?.localPlan||e?.network!=='build4real'||e.kind!=='agent'||!routes.has(e.agent)||!['start','end'].includes(e.phase))return
   const [station,role,key]=routes.get(e.agent)
   const start=e.phase==='start',ok=e.status==='ok'
   if(!start)record(key,ok?'Completed':'Failed',null,e.durationMs)

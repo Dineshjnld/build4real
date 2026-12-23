@@ -35,9 +35,23 @@ export async function runContributionPlan(engine,{skill,minutes,signal,notify=()
   await pause()
   signal.throwIfAborted()
   const start=performance.now()
-  const receipt=await dispatchToolCall(ctx,entry,args,null,[])
+  // Each local dispatch has an explicit parent. Never infer a link from
+  // timestamps or put arguments, evidence or tool output into the trace.
+  const trace=engine.trace
+  const fields={network:network.name,mock:true,localPlan:true}
+  const origin=trace?.start('agent',{...fields,agent:root})
+  const delegate=trace?.start('agent',{...fields,parent:origin,agent})
+  const invocation=trace?.start('tool',{...fields,parent:delegate,tool})
+  let receipt,success=false
+  try{
+   receipt=await dispatchToolCall(ctx,entry,args,invocation,[])
+   if(receipt?.status!=='succeeded'||!receipt.result?.sample)throw Error('Sample action unavailable.')
+   success=true
+  }finally{
+   const status=success?'ok':'error'
+   for(const id of [invocation,delegate,origin])trace?.end(id,{status})
+  }
   signal.throwIfAborted()
-  if(receipt?.status!=='succeeded'||!receipt.result?.sample)throw Error('Sample action unavailable.')
   const duration=Math.round(performance.now()-start)
   return {result:receipt.result,report:summary=>notify({...event,phase:'completed',summary,duration})}
  }

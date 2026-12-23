@@ -1,5 +1,43 @@
 # Local verification
 
+## Agent room and challenge release
+
+The browser graph uses [Cognizant's agentic-web format](https://github.com/cognizant-ai-labs/agentic-web/blob/6d14439f0e3c311e83b48ed84ba0fb6fae1d0fb4/docs/worldwide_agentic_web_mvp_spec.md). Its five agents and four read tools are published as resolved JSON. The four 3D stations show roles for the selected workflow. The local planner resolves the active front agent and its specialist routes through the Neuro-SAN kernel, calls the browser action registry, and records only timing and role metadata for the practice graph. Ask AI uses provider-driven tool selection after visitor review. No standalone Python Neuro-SAN service is required.
+
+### Reproduce from the repository root
+
+```sh
+npm --prefix prototype test
+node tools/check-runtime-compatibility.mjs
+node tools/check-action-boundaries.mjs
+node tools/build-public.mjs
+python tools/check_wwaw.py
+python tools/check-browser-network.py
+python tools/check-agent-plan.py
+python tools/check-peer-runtime.py
+python tools/check-personal-agent.py --public
+python tools/check-collaboration.py
+python tools/check-public.py --visuals chromium
+```
+
+Use a fresh build of the full app for the account checks. Its Rust executable embeds the network and manifest when compiled. Restarting an old binary cannot update those definitions. The following scripts create temporary fictional participants and remove them after testing.
+
+```sh
+python tools/check-personal-agent.py
+python tools/check-referral-agents.py
+python tools/check-team-agents.py
+```
+
+For the [official checker](https://github.com/cognizant-ai-labs/agentic-web/tree/6d14439f0e3c311e83b48ed84ba0fb6fae1d0fb4/conformance), use a separate checkout of Cognizant's repository at revision `6d14439`. Supply the Chrome executable with `--chrome` where necessary.
+
+```sh
+node ../agentic-web/conformance/check_site.mjs https://build4real.onrender.com/ --scripted-only
+python tools/check-browser-network.py https://build4real.onrender.com/
+python tools/check-agent-plan.py https://build4real.onrender.com/
+```
+
+On December 23, 2026 the official checker passed the public HTTPS site in scripted mode. Its browser run exercised the directory. The separate network test intercepted model traffic in Chromium, verified all four tool receipts and checked how missing credentials and traces are handled. Paid inference, real provider acceptance, and a production partner were outside these checks. A local two-origin test covers peer consent and isolation. Results for the current checks do not establish that every legacy scenario passes.
+
 ## Public frontend checks
 
 Run these commands from the repository root with Python Playwright and its browser engines installed.
