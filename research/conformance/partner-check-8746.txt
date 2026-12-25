@@ -1,0 +1,21 @@
+Partner network: http://127.0.0.1:8747/field_station
+Caller origin: http://127.0.0.1:8746
+Read: http://127.0.0.1:8747/agent-manifest.json (200)
+Read: http://127.0.0.1:8747/field_station.network.json (200)
+Read: http://127.0.0.1:8747/links.json (200)
+
+What the partner's network can reach. It runs in this site's visitor's browser, on the visitor's key, and its instructions read every request.
+Its bridge shares no actions, so it gets none of the partner's website_* tools and answers only from its instructions.
+Its front agent's instructions start: "Report only this sample snapshot. It may expire. Recheck before saving. No applications. Open tasks: [{"id":101,"minutes":45,"revision":1798182800564,"skill":"Python","title":"Flag missing rainfall readings"},{"id":102,"minutes":60,"revision":1798182800564,"skill":"Rust","title":"Validate station co…"
+It runs on the visitor's model, or else this site's front-agent model, within this site's step limit. Below are the models it names:
+  - steward (front agent): model none, max_steps 3
+      nothing beyond the partner's own agents
+  links.json: none
+
+Add to this site:
+  allowed_peers in agent-manifest.json: "http://127.0.0.1:8747"
+  tools of the calling agent: "http://127.0.0.1:8747/field_station"
+  link_labels in the .hocon: "http://127.0.0.1:8747/field_station": "Field Station" (suggested; write your own)
+  Tool name the model sees: field_station
+
+OK: http://127.0.0.1:8747/field_station can be called from http://127.0.0.1:8746.

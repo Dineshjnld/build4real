@@ -697,7 +697,7 @@ export function mountPersonalAgent(root,data,options){
   selected=phase==='review'||phase==='declined'?'owner':to||'owner'
   floor.select(selected)
   // No previews, aliases or query strings are sent to the renderer.
-  floor.update({from,to:phase==='review'?'owner':to,phase,step,scenario,delivered:phase==='completed'&&!!(event?.result?.answer||event?.delivered||scenario==='network')})
+  floor.update({from,to:phase==='review'?'owner':to,phase,step,scenario,peer:phase==='review'?to:undefined,delivered:phase==='completed'&&!!(event?.result?.answer||event?.delivered||scenario==='network')})
   activity.dataset.state=phase||'idle'
   focus.textContent=title||'Ready to work'
   hint.textContent=event?.hint||(phase==='review'?'Waiting for your approval. Nothing has been shared.':

@@ -60,7 +60,7 @@ Browsing and local search work without a model key. Live inference is optional a
 
 ## Verify the project
 
-From `prototype`, run `npm test` for discovery search and the task matcher and `python startup_data_check.py` for the directory snapshot. The [local conformance report](research/conformance/README.md) covers the browser agent network. A public deployment needs a separate HTTPS check.
+From `prototype`, run `npm test` for discovery search and the task matcher and `python startup_data_check.py` for the directory snapshot. The [conformance report](research/conformance/README.md) covers the local and deployed HTTPS checks.
 
 ## Project guide
 

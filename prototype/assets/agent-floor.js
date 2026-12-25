@@ -12,6 +12,11 @@ const stations={
 const ids=Object.keys(stations)
 const pct=n=>n*100+'%'
 const pos=(x,z)=>[pct(.5+x/W),pct(.5+(offset+z*Math.sin(pitch))/H)]
+const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v))
+// Smooth window: 0 outside [a,b], 1 inside, with soft edges of width ramp.
+const seg=(x,a,b,ramp=.16)=>clamp((x-a)/ramp)*clamp((b-x)/ramp)
+const easeInOut=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2
+const random=n=>{const x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x)}
 
 export function mountAgentFloor(host,{name='My agent',labels={},onSelect,selected='owner'}={}){
  const shell=document.createElement('div')
@@ -169,6 +174,7 @@ function createFloor(T,world,still,state,lost){
  lamp(0xdcf4ff,1.35,4,2,-4)
  const sphere=new T.SphereGeometry(1,20,14),tube=new T.CylinderGeometry(1,1,1,32)
  const rounded=shellGeometry(T,3.12),cap=shellGeometry(T,5.7)
+ const plane=new T.PlaneGeometry(2,2),ringGeo=new T.RingGeometry(.8,1,64)
  const mats=new Map()
  function enamel(color,shine=42){
   if(!mats.has(color))mats.set(color,new T.MeshPhongMaterial({color,shininess:shine,specular:0x27272d}))
@@ -179,6 +185,16 @@ function createFloor(T,world,still,state,lost){
  const path=enamel(0xa1a79f)
  const glow=color=>new T.MeshBasicMaterial({color})
  const paleLight=glow(0xf8ffd9),bright=glow(0xd5fb55)
+ // Soft additive light pools drawn on transparent planes. No post-processing
+ // pass is needed, so they cost almost nothing on integrated GPUs.
+ function pool(color){
+  return new T.ShaderMaterial({
+   transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+   uniforms:{color:{value:new T.Color(color)},amount:{value:0}},
+   vertexShader:'varying vec2 v; void main(){v=uv*2.-1.; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+   fragmentShader:'varying vec2 v;uniform vec3 color;uniform float amount;void main(){float d=length(v);gl_FragColor=vec4(color,amount*pow(max(1.-d,0.),2.4));\n#include <colorspace_fragment>\n}'
+  })
+ }
  function group(parent,x=0,y=0,z=0){
   const obj=new T.Group()
   parent.add(obj);obj.position.set(x,y,z)
@@ -201,7 +217,6 @@ function createFloor(T,world,still,state,lost){
   return curve
  }
  // Analytic contact shadows stay soft in all resolutions without a shadow map.
- const plane=new T.PlaneGeometry(2,2)
  function shade(p,x,y,z,w,d,opacity,squareMix=0){
   const mat=new T.ShaderMaterial({
    transparent:true,depthWrite:false,
@@ -234,10 +249,24 @@ function createFloor(T,world,still,state,lost){
   disc(base,enamel(0xe1e5db),0,.46,0,.88,.016)
   const rim=glow(spec.color)
   const halo=new T.TorusGeometry(.983,.024,8,64)
-  part(base,halo,rim,0,.467,0,1,1,1).rotation.x=Math.PI/2
+  const haloMesh=part(base,halo,rim,0,.467,0,1,1,1)
+  haloMesh.rotation.x=Math.PI/2
   shade(base,0,.476,0,.79,.77,.48)
   shade(base,.07,.475,-.24,1.06,.99,.18)
   shade(base,-.02,.478,.055,.514,.456,.33)
+  // Station light pool and launch/receive pulse rings sit above the pad.
+  const padGlow=pool(spec.color)
+  part(station,plane,padGlow,0,.483,0,.94*spec.radius,.94*spec.radius,1).rotation.x=-Math.PI/2
+  const ring=(y,trimmed)=>{
+   const mat=new T.MeshBasicMaterial({color:trimmed?spec.trim:spec.color,transparent:true,opacity:0,depthWrite:false,side:T.DoubleSide})
+   const mesh=new T.Mesh(ringGeo,mat)
+   mesh.rotation.x=-Math.PI/2
+   mesh.position.y=y
+   mesh.visible=false
+   station.add(mesh)
+   return mesh
+  }
+  const sendRing=ring(.487,true),recvRing=ring(.495,false)
   const pivot=group(station,0,.51)
   pivot.scale.setScalar(spec.scale)
   const body=group(pivot)
@@ -249,7 +278,7 @@ function createFloor(T,world,still,state,lost){
   part(head,rounded,lens,0,-.024,.435,.934,.606,.408)
   if(mail)head.scale.set(.98,.99,1)
   if(lead)head.scale.set(.95,.95,1)
-  const arms=[]
+  const arms=[],forearms=[]
   for(const side of [-1,1]){
    const pod=group(head,side*.985,-.04)
    pod.rotation.z=-side*Math.PI/2
@@ -258,19 +287,22 @@ function createFloor(T,world,still,state,lost){
    disc(pod,trim,0,.278,0,.214,.06)
    disc(pod,large?ink:metal,0,.311,0,.137,.026)
    const shoulder=group(body,side*.63,.85)
-   arms.push(shoulder)
+   const forearm=group(shoulder,0,-.33)
+   arms.push(shoulder);forearms.push(forearm)
    egg(shoulder,ink,0,0,0,.15,.166,.158)
-   part(shoulder,rounded,large?accent:ivory,0,-.21,0,.166,.307,.21)
-   disc(shoulder,metal,0,-.454,0,.15,.105)
-   egg(shoulder,ink,0,-.56,.05,.136,.151,.16)
+   part(shoulder,rounded,large?accent:ivory,0,-.17,0,.166,.245,.21)
+   disc(forearm,metal,0,-.124,0,.15,.105)
+   part(forearm,rounded,large?accent:ivory,0,-.2,0,.158,.17,.2)
+   egg(forearm,ink,0,-.23,.05,.136,.151,.16)
    pill(body,ink,side*.287,.106,.043,.201,.116,.293)
   }
   disc(body,ink,0,.97,0,.365,.236)
   part(body,rounded,large?ink:ivory,0,.602,0,.57,.43,.47)
   pill(body,large?accent:metal,0,.609,.459,.31,.145,.05)
   for(const x of [-1,0,1])pill(body,large?ink:paleLight,.109*x,.611,.518,.027,x?.046:.085,.013)
+  let antenna=null,parcel=null
   if(large){
-   const antenna=group(head,-.52,.63,-.11)
+   antenna=group(head,-.52,.63,-.11)
    antenna.rotation.z=.32
    disc(antenna,ink,0,.225,0,.041,.35)
    disc(antenna,metal,0,.111,0,.104,.15)
@@ -283,7 +315,7 @@ function createFloor(T,world,still,state,lost){
    pill(head,accent,0,.54,.182,1.122,.078,.864)
    for(const x of [-.42,0,.42])egg(head,accent,x,.61,-.044,.09,x?.263:.369,.634)
   }else if(scout){
-   const antenna=group(head,.47,.677,-.18)
+   antenna=group(head,.47,.677,-.18)
    antenna.rotation.z=-.37
    disc(antenna,ink,0,.202,0,.037,.411)
    egg(antenna,ivory,0,.41,0,.133,.133,.133)
@@ -294,7 +326,7 @@ function createFloor(T,world,still,state,lost){
    part(lensRig,new T.TorusGeometry(.288,.055,10,32),metal,0,.132,0,1,1,1)
    disc(lensRig,new T.MeshPhongMaterial({color:0x99e5fb,transparent:true,opacity:.55}),0,.13,0,.249,.024).rotation.x=Math.PI/2
   }else if(mail){
-   const parcel=group(body,0,.537,.581)
+   parcel=group(body,0,.537,.581)
    parcel.rotation.z=.08
    pill(parcel,ivory,0,0,0,.507,.293,.051)
    for(const side of [-1,1]){
@@ -302,7 +334,7 @@ function createFloor(T,world,still,state,lost){
     stripe.rotation.z=side*.55
    }
   }
-  poses[id]={body,head,arms,lens,rim,yaw:spec.yaw,shift:0}
+  poses[id]={station,pivot,body,head,arms,forearms,lens,rim,halo:haloMesh,antenna,parcel,padGlow,sendRing,recvRing}
  }
  const links=[]
  function route(target,points){
@@ -320,13 +352,22 @@ function createFloor(T,world,still,state,lost){
   for(const side of [-1,1]){
    pill(message,ink,side*.107,.026,.085,.142,.023,.01).rotation.z=side*.576
   }
+  const msgGlow=pool(stations[target].color)
+  part(message,plane,msgGlow,0,0,-.035,.7,.54,1)
+  const trailMat=new T.MeshBasicMaterial({color:stations[target].color,transparent:true,opacity:.88})
+  const trail=Array.from({length:4},()=>{
+   const dot=new T.Mesh(sphere,trailMat)
+   dot.visible=false
+   scene.add(dot)
+   return dot
+  })
   const dots=Array.from({length:5},(_,i)=>{
    const dot=disc(scene,paint,0,0,0,.044,.021)
    dot.position.copy(line.getPointAt(.29+i*.105))
    dot.position.y+=.106
    return dot
   })
-  links.push({target,line,message,dots})
+  links.push({target,line,message,dots,trail,msgGlow})
  }
  for(const id of ids)desk(id)
  route('scout',[[-3.36,0],[-3.38,-2.48],[-2.91,-3.84],[-1.94,-4.07],[.08,-4.07]])
@@ -347,8 +388,10 @@ function createFloor(T,world,still,state,lost){
    const stem=group(leaf,0,0,.026)
    stem.rotation.x=1.18-step
    egg(stem,enamel(hue[i%hue.length]),0,h*.854,.03,.106,h,.073)
+   leaves.push({leaf,base:i*2.4,phase:x*.7+z*.4+i*.55})
   }
  }
+ const leaves=[]
  plant(3.34,4.12,1.05,[0x5e8f40,0x8ab745,0xa4c366,0x397b57])
  plant(3.99,3.64,.61,[0x238a6f,0x39a47e,0x4e7e60])
  plant(-4.64,-5.14,1.01,[0x397356,0x62a34e,0x97c748])
@@ -362,8 +405,10 @@ function createFloor(T,world,still,state,lost){
  display.rotation.x=-.32
  pill(display,ink,0,.424,0,.679,.436,.072)
  pill(display,enamel(0x415251),0,.433,.065,.609,.355,.027)
+ const monitorBars=[]
  for(const [i,h] of [.148,.26,.175,.376,.303,.47].entries()){
-  pill(display,i===5?bright:enamel(0x76c9ac),-.437+i*.166,h/2+.17,.099,.048,h/2,.012)
+  const bar=pill(display,i===5?bright:enamel(0x76c9ac),-.437+i*.166,h/2+.17,.099,.048,h/2,.012)
+  monitorBars.push([bar,h/2])
  }
  const files=group(scene,-3.57,0,4.20)
  files.rotation.y=.5
@@ -375,63 +420,305 @@ function createFloor(T,world,still,state,lost){
   pill(doc,ivory,.013,.004,.029,.61,.049,.393)
   if(i===2)pill(doc,white,.15,.086,.04,.29,.013,.117)
  }
+ // A holographic draft card only appears while the owner reviews a private
+ // reply. It carries no text, just a composing shimmer.
+ const holo=group(scene,-2.1,3.25,.18)
+ holo.rotation.x=-pitch
+ holo.visible=false
+ const holoGlow=pool(0xd5fb55)
+ part(holo,plane,holoGlow,0,0,-.035,.72,.5,1)
+ const holoFrame=new T.MeshBasicMaterial({color:0x9fca2e,transparent:true,opacity:.95,depthWrite:false,side:T.DoubleSide})
+ const holoSheet=new T.MeshBasicMaterial({color:0xfbffec,transparent:true,opacity:.96,depthWrite:false,side:T.DoubleSide})
+ const holoLine=new T.MeshBasicMaterial({color:0x3a4a2c})
+ const holoAccent=new T.MeshBasicMaterial({color:0x3d7a2e})
+ part(holo,plane,holoFrame,0,0,0,.6,.39,1)
+ part(holo,plane,holoSheet,0,0,.014,.565,.36,1)
+ pill(holo,holoAccent,-.28,.25,.034,.24,.034,.012)
+ pill(holo,holoLine,-.16,.11,.034,.36,.022,.012)
+ pill(holo,holoLine,-.21,.02,.034,.31,.022,.012)
+ pill(holo,holoLine,-.25,-.07,.034,.27,.022,.012)
+ pill(holo,holoAccent,-.42,-.24,.034,.13,.034,.012)
+ const holoDots=[0,1,2].map(i=>egg(holo,holoAccent,.24+i*.095,-.24,.036,.045,.045,.02))
+ const holoSparks=[0,1,2].map(i=>egg(holo,glow(i===1?0xffffff:0xa6d92a),0,0,.06,.05,.05,.05))
+ const holoState={group:holo,glow:holoGlow,dots:holoDots,sparks:holoSparks}
+ // The card floats near the colleague the draft is addressed to, clear of
+ // robot silhouettes and the raised station pads.
+ const holoAnchor={scout:[-2.0,3.34,.14],referrer:[1.9,3.0,-1.35],reviewer:[-1.35,2.75,3.6]}
+ // Idle colleagues occasionally glance over and chat with small gestures.
+ const chats=[['owner','scout'],['owner','referrer'],['owner','reviewer'],['scout','referrer'],['referrer','reviewer']]
+ const PERIOD=5.0,BEAT=2.5
+ const palette={}
+ for(const id of ids){
+  palette[id]={base:new T.Color(stations[id].color),trim:new T.Color(stations[id].trim),bright:new T.Color(stations[id].color).lerp(new T.Color(0xffffff),.52)}
+ }
+ const faceYaw=(fromId,toId)=>{
+  const a=stations[fromId],b=stations[toId]
+  return clamp(Math.atan2(b.x-a.x,b.z-a.z),-.92,.92)
+ }
+ const tmp=new T.Vector3()
  let active=false,animate=false,frame=0,last=0,elapsed=0,over=null,start=0,previous,dead=false
  function draw(){
   if(!active||dead||!canvas.width)return
   const {event,selected}=state()
   if(event!==previous){start=elapsed;previous=event}
-  const stepTime=elapsed-start
-  const approved=event.phase==='completed'&&!!event.delivered
-  const moving=event.phase==='running'||(approved&&animate&&stepTime<=.75)
-  const u=animate?Math.min(1,stepTime/.75):1
-  const eased=u*u*(3-2*u)
+  const raw=event.phase,phase=raw||'idle'
+  const t=animate?Math.max(0,elapsed-start):0
+  const approved=phase==='completed'&&!!event.delivered
+  const live=phase==='running'||approved
+  const review=phase==='review'
+  const ending=phase==='failed'||phase==='declined'||phase==='cancelled'
+  const from=event.from,to=event.to
+  const pair=!!(from&&to&&from!==to)
+  const travel=approved?.64:.72
+  const progress=animate?easeInOut(clamp(t/travel)):1
+  const arrivalAge=t-travel
+  const arrived=live&&arrivalAge>=0
+  const arrive=!animate?(approved?.45:0):arrived?clamp(arrivalAge/.1)*Math.exp(-Math.max(0,arrivalAge-.16)*3.1):0
+  const speak=!animate?(live&&pair?1:0):live&&pair?seg(t,-.04,travel+.05,.14):0
+  const listen=!animate?(live&&pair?1:0):live&&pair?seg(t,-.04,travel-.02,.12)*(1-clamp((t-travel)/.16)):0
+  const reviewEnv=review?(animate?clamp(t/.28):1):0
+  const oops=ending?(animate?clamp(t/.1)*Math.exp(-Math.max(0,t-.22)*2.2):.8):0
+  const fade=live&&animate?1-clamp((t-(approved?travel+1.35:1.9))/.75):1
+  const quiet=animate&&phase!=='running'&&phase!=='review'&&(!raw||t>(raw==='completed'?2.9:2.2))
+  let ambA=0,ambB=0,ambPair=null
+  if(quiet){
+   const cyc=Math.floor(elapsed/PERIOD),ct=elapsed-cyc*PERIOD
+   if(ct<BEAT&&random(cyc+.37)>.18){
+    ambPair=chats[Math.floor(random(cyc)*chats.length)%chats.length]
+    ambA=seg(ct,.22,1.12,.18)
+    ambB=seg(ct,1.22,2.16,.18)
+   }
+  }
   for(const [i,id] of ids.entries()){
-   const {body,head,arms,lens,rim,yaw}=poses[id]
-   const talking=moving&&event.from===id
-   const listening=moving&&event.to===id
-   const lead=talking||listening
-   const focus=id===over||lead||id===selected&&!moving
-   const other=stations[talking?event.to:event.from]
-   const target=lead&&other?Math.sign(other.x-stations[id].x):0
+   const P=poses[id],spec=stations[id]
    const tick=elapsed+i*1.61
    const sway=animate?Math.sin(tick*1.57):0
-   const shift=animate?Math.sin(Math.PI*eased):0
-   const blink=tick%4.2
-   const intent=target*.33*shift
-   const reach=lead ? .358*shift : 0
-   body.position.set(target*reach,(focus ? .046 : 0)+.022*sway+reach*.42,reach*.51)
-   body.rotation.set(0,yaw+intent+.025*sway,0)
-   head.rotation.set(-.16+.02*sway+.09*shift*Number(lead),intent,-.05*sway)
-   arms[0].rotation.z=-.333-.057*sway-(talking&&target<0 ? 1.05*shift : 0)
-   arms[1].rotation.z=.332+.042*sway+(talking&&target>0 ? 1.05*shift : 0)
-   lens.uniforms.blink.value=animate?Math.min(1,Math.abs(blink-3.5)*9.5):1
-   lens.uniforms.gaze.value.set(.044*sway+target*.13,.015)
-   rim.color.set(focus?stations[id].trim:stations[id].color)
-  }
-  for(const {target,line,message,dots} of links){
-   const forward=event.to===target
-   const use=moving&&(forward||event.from===target)
-   message.visible=use
-   if(use){
-    const point=animate?eased:.5
-    const lift=Math.sin(point*Math.PI)
-    message.position.copy(line.getPointAt(.255+.49*(forward?point:1-point)))
-    // The middle channel passes beneath the scout label on narrow screens.
-    const middle=target==='referrer'
-    const compact=world.clientWidth<=420
-    message.position.y+=middle ? .21+.055*lift : .29+.59*lift
-    if(middle&&compact)message.position.z+=.212*lift
-    message.rotation.z=(point-.5)*(forward?-.33:.33)
-    message.scale.setScalar(middle ? .67+.36*lift : (.6+lift*.66)*Math.max(1,480/world.clientWidth))
+   const seed=i*2.37+1
+   let talk=0,listenEnv=0,think=0,cheerEnv=0,oopsEnv=0,ambTalk=0,ambListen=0,peerId=null,faceW=0
+   if(live&&pair){
+    if(id===from){
+     talk=speak*fade
+     peerId=to
+     faceW=fade
+    }
+    if(id===to){
+     listenEnv=listen*fade
+     cheerEnv=clamp(arrive,0,1)
+     peerId=from
+     faceW=fade
+    }
    }
-   for(const [i,dot] of dots.entries())dot.scale.y=use ? .045+.015*Math.cos((i*.13-elapsed)*9) : .018
+   if(review){
+    if(id==='owner'){
+     think=reviewEnv
+     if(event.peer){peerId=event.peer;faceW=.68*reviewEnv}
+    }
+    if(event.peer&&id===event.peer){
+     listenEnv=Math.max(listenEnv,.75*reviewEnv)
+     peerId='owner'
+     faceW=Math.max(faceW,.85*reviewEnv)
+    }
+   }
+   if(ending){
+    if(id===from){oopsEnv=oops;peerId=to||null;faceW=Math.max(faceW,.35*oops)}
+    if(pair&&id===to){listenEnv=Math.max(listenEnv,.22*oops);peerId=from;faceW=Math.max(faceW,.5*oops)}
+   }
+   if(ambPair&&(ambA+ambB>0)){
+    if(id===ambPair[0]){ambTalk=ambA;ambListen=ambB;peerId=ambPair[1]}
+    else if(id===ambPair[1]){ambTalk=ambB;ambListen=ambA;peerId=ambPair[0]}
+    faceW=Math.max(faceW,clamp((ambTalk+ambListen)*.85,0,1))
+   }
+   const speaker=clamp(talk+ambTalk*.55,0,1)
+   const listener=clamp(listenEnv+ambListen*.55,0,1)
+   const mood=clamp(cheerEnv+ambTalk*.12,0,1)
+   const other=peerId?stations[peerId]:null
+   const dx=other?other.x-spec.x:0
+   const lookX=clamp(dx/6,-.22,.22)
+   let yaw=spec.yaw
+   if(peerId&&faceW>.001){
+    const turn=faceYaw(id,peerId)
+    yaw=spec.yaw+(turn-spec.yaw)*clamp(faceW)*.94
+   }
+   const focus=id===over||(live&&(id===from||id===to))||(review&&(id==='owner'||id===event.peer))||(ending&&t<1.4&&(id===from||id===to))||(id===selected&&!live&&!review)
+   // Body: lean and step toward the colleague who is being addressed.
+   const reach=animate?(.27*(speaker*.95)+.055*listener*fade):0
+   const hop=animate&&arrived&&live?Math.max(0,Math.sin(clamp(arrivalAge/.42)*Math.PI))*(1-clamp((arrivalAge-.3)/.12))*.15:0
+   const launch=animate&&live&&pair&&id===from&&t<.28?Math.sin(clamp(t/.28)*Math.PI)*.03:0
+   const lift=(focus?.034:0)+.022*sway+hop+launch-oopsEnv*.035-(think*.012)
+   P.pivot.rotation.y=yaw
+   P.body.position.set(animate?.016*sway:0,lift,reach)
+   P.body.rotation.set(.10*speaker*fade+.03*listener*fade+.05*cheerEnv-.07*oopsEnv-.035*think,0,animate?.022*sway:0)
+   // Head: nods while listening, bobs while talking, shakes on failure.
+   const nodPulse=animate?Math.max(0,Math.sin(elapsed*4.6+seed*1.3)):0
+   let headPitch=-.16+.02*sway+.085*speaker*fade+.07*listener*fade*(.45+.55*nodPulse)
+   if(think)headPitch+=think*(-.11+.025*Math.sin(elapsed*2.1+seed))
+   if(cheerEnv&&animate)headPitch+=cheerEnv*.16*Math.sin(clamp(arrivalAge/.52)*Math.PI*2)
+   headPitch+=oopsEnv*.15
+   let headYaw=animate?.055*Math.sin(tick*.83):0
+   if(ending)headYaw+=oopsEnv*.16*Math.sin(elapsed*16)
+   if(think)headYaw+=think*.10
+   const headRoll=(animate?-.05*Math.sin(tick*.9):0)+listener*.05*Math.sin(elapsed*2.6+seed)+think*.06
+   P.head.rotation.set(headPitch,headYaw,headRoll)
+   // Visor expressions share one shader across the floor.
+   P.lens.uniforms.blink.value=animate?Math.min(1,Math.abs(tick%4.2-3.5)*9.5):1
+   P.lens.uniforms.gaze.value.set((animate?.04*sway:0)+lookX*faceW+think*.09,.015+think*.085+listener*.012)
+   P.lens.uniforms.talk.value=animate?clamp(speaker*(.25+.75*Math.max(0,Math.sin(elapsed*14.5+seed*2.1)))*(.55+.45*(.5+.5*Math.sin(elapsed*5.3+seed))),0,1):0
+   P.lens.uniforms.listen.value=clamp(listener+think*.35,0,1)
+   P.lens.uniforms.cheer.value=mood
+   // Arms: the hand on the addressed side gestures, drafts, or waves.
+   const gi=dx>=0?1:0
+   const gWave=animate?Math.sin(elapsed*8.2+seed):0
+   const gWave2=animate?Math.sin(elapsed*8.2+seed+1.1):0
+   const talkArm=clamp(speaker*fade*(.72+.28*Math.sin(elapsed*5.4+seed*.6)),0,1)
+   for(const [ai,shoulder] of P.arms.entries()){
+    const side=ai?1:-1,forearm=P.forearms[ai]
+    let raiseZ=0,bendZ=0,raiseX=0
+    if(ai===gi){
+     raiseZ+=talkArm*(.80+.14*gWave)
+     bendZ+=talkArm*(-.34*Math.max(0,gWave2)+.14)
+     raiseX+=-talkArm*.26
+     raiseZ+=ambTalk*(.34+.10*gWave)
+     bendZ+=ambTalk*(-.12+.16*gWave2)
+     raiseZ+=think*.56
+     bendZ+=think*-1.55
+     raiseX+=think*-.22
+     raiseZ+=cheerEnv*(.5+.16*Math.sin(elapsed*11+seed))
+     bendZ+=cheerEnv*.2*Math.sin(elapsed*11+seed+.8)
+     raiseX+=cheerEnv*-.14
+     raiseZ+=ambListen*.08
+     bendZ+=ambListen*.14
+    }else{
+     raiseZ+=talkArm*.06
+     raiseZ+=think*.12
+     bendZ+=think*-.36
+     raiseZ+=cheerEnv*.12
+    }
+    raiseZ+=-oopsEnv*.16
+    shoulder.rotation.set(raiseX,0,side*(.333+.05*sway+raiseZ))
+    forearm.rotation.set(0,0,side*bendZ)
+   }
+   if(P.antenna){
+    const baseZ=id==='owner'?.32:-.37
+    P.antenna.rotation.z=baseZ+(animate?.10*Math.sin(elapsed*3.1+seed)*talkArm+.07*gWave*talkArm-.2*oopsEnv+.12*Math.sin(elapsed*12+seed)*cheerEnv:0)
+   }
+   if(P.parcel){
+    P.parcel.position.y=.537+(animate?.02*sway+.03*cheerEnv*Math.sin(elapsed*12+seed):0)
+    P.parcel.rotation.z=.08+(animate?.04*Math.sin(tick*1.2):0)
+   }
+   // Pad light: base color shifts toward the saturated trim and a brighter
+   // variant when the agent is addressed, speaking or celebrating.
+   P.rim.color.copy(palette[id].base)
+   if(focus)P.rim.color.lerp(palette[id].trim,.55)
+   P.rim.color.lerp(palette[id].bright,clamp(talkArm*.5+cheerEnv*.55+think*.4+ambTalk*.15,0,.75))
+   P.halo.scale.setScalar(1+(animate?.02*Math.sin(tick*1.4+seed):0)+.05*talkArm+.07*cheerEnv+.03*listener+(focus&&!live?.02:0))
+   const padAmount=.02+(focus?.07:0)+(id===selected&&!live?.03:0)+.14*talkArm+.22*cheerEnv+.16*think+.06*listener+.06*ambTalk
+   P.padGlow.uniforms.amount.value=clamp(padAmount,0,.55)
+   // Launch and arrival rings.
+   const pulse=(mesh,age,life)=>{
+    if(!animate||age==null||age<0||age>=life){mesh.visible=false;return}
+    const u=age/life,e=1-Math.pow(1-u,1.6)
+    mesh.visible=true
+    mesh.scale.setScalar(spec.radius*(.96+.52*e))
+    mesh.material.opacity=.9*clamp(age/.03)*(1-u)*(1-u*.35)
+   }
+   pulse(P.sendRing,animate&&live&&pair&&id===from?t:null,.62)
+   pulse(P.recvRing,animate&&live&&pair&&id===to?arrivalAge:null,.68)
+  }
+  // Links, couriers and their trails.
+  const compact=world.clientWidth<=420
+  for(const link of links){
+   const {target,line,message,dots,trail,msgGlow}=link
+   const forward=to===target
+   const use=live&&(animate||phase==='running')&&(forward?from==='owner':from===target)
+   const dir=forward?1:-1
+   const p0=.255,p1=.745
+   const mid=target==='referrer'
+   const absorb=animate&&live&&arrivalAge>0?clamp(arrivalAge/.36):0
+   const show=use&&(!animate?true:absorb<1)
+   message.visible=show
+   if(show){
+    const point=animate?progress:1
+    const param=p0+(p1-p0)*(forward?point:1-point)
+    const lift=Math.sin(clamp(point)*Math.PI)
+    message.position.copy(line.getPointAt(param,tmp))
+    message.position.y+=(mid?.21+.055*lift:.29+.59*lift)+absorb*.16
+    if(mid&&compact)message.position.z+=.212*lift
+    message.rotation.z=(point-.5)*(forward?-.33:.33)+absorb*dir*.7
+    const pop=animate?clamp(t/.09):1
+    const base=mid?.76+.4*lift:(.68+lift*.74)*Math.max(1,480/world.clientWidth)
+    message.scale.setScalar(base*pop*(1-absorb)*(1-absorb))
+    msgGlow.uniforms.amount.value=animate?.6+.3*lift:.26
+   }
+   for(const [k,dot] of trail.entries()){
+    let ok=false
+    if(animate&&use&&absorb<1&&t<travel+.05){
+     const u=clamp((t-(k+1)*.042)/travel)
+     if(u>.01){
+      const lift=Math.sin(clamp(u)*Math.PI)
+      dot.position.copy(line.getPointAt(p0+(p1-p0)*(forward?u:1-u),tmp))
+      dot.position.y+=(mid?.165:.245)+(mid?.04:.5)*lift
+      if(mid&&compact)dot.position.z+=.212*lift
+      dot.scale.setScalar(Math.max(.001,(.09-k*.017)*(1-absorb)*clamp(t/.1)))
+      ok=true
+     }
+    }
+    dot.visible=ok
+   }
+   // Lit beads on the white channel either rest as studs or stream toward
+   // the receiver while the link is carrying a message.
+   const flowing=animate&&use&&t<travel+.6
+   for(const [i,dot] of dots.entries()){
+    if(flowing){
+     const p=((i/5+t*1.35*dir+(forward?0:.42))%1+1)%1
+     dot.position.copy(line.getPointAt(.07+.86*p,tmp))
+     dot.position.y+=.106
+     const edge=Math.pow(Math.sin(Math.PI*p),.6)
+     dot.visible=edge>.03
+     dot.scale.set(.044*(.8+.35*edge),.021*(2.4+1.7*Math.sin(elapsed*11+i)*edge),.044*(.8+.35*edge))
+    }else{
+     dot.visible=true
+     dot.position.copy(line.getPointAt(.29+i*.105,tmp))
+     dot.position.y+=.106
+     dot.scale.set(.044,use?.048+.014*Math.cos((i*.13-elapsed)*9):.018,.044)
+    }
+   }
+  }
+  // Holographic draft while a reply waits for approval.
+  const showHolo=review&&reviewEnv>.01
+  holoState.group.visible=showHolo
+  if(showHolo){
+   const pop=animate?clamp(reviewEnv):1
+   const float=animate?Math.sin(elapsed*2.4)*.045:0
+   const anchor=holoAnchor[event.peer]||holoAnchor.scout
+   holoState.group.position.set(anchor[0],anchor[1]+float,anchor[2])
+   holoState.group.scale.setScalar(.55+.45*pop+(animate?.015*Math.sin(elapsed*2.9):0))
+   holoState.group.rotation.y=animate?.09*Math.sin(elapsed*1.6):0
+   holoState.glow.uniforms.amount.value=(.2+.06*(animate?Math.sin(elapsed*3.3):0))*pop
+   for(const [j,d] of holoState.dots.entries()){
+    const pulse=animate?Math.max(0,Math.sin(elapsed*6.2-j*.9)):j/2
+    d.scale.set(.045,.02+.045*pulse,.02)
+   }
+   for(const [j,spark] of holoState.sparks.entries()){
+    const a=(animate?elapsed*1.35:0)+j*2.094
+    spark.position.set(Math.cos(a)*.82,Math.sin(a)*.5+.02,.06)
+    spark.scale.setScalar((.7+.3*Math.sin(a*2))*pop*.05)
+   }
+  }
+  // Quiet ambient motion keeps the room alive without competing with labels.
+  if(animate){
+   for(const [b,bh] of monitorBars)b.scale.y=bh*(1+.10*Math.sin(elapsed*2.3+bh*90))
+   for(const leaf of leaves){
+    leaf.leaf.rotation.y=leaf.base+.055*Math.sin(elapsed*.8+leaf.phase)
+    leaf.leaf.rotation.x=.05*Math.sin(elapsed*1.1+leaf.phase)
+   }
   }
   renderer.render(scene,camera)
   still.hidden=true
   world.parentNode.dataset.mode='3d'
  }
  function tick(now){
-  const busy=state().event.phase==='running'||elapsed-start<.85
+  const t=elapsed-start
+  const busy=state().event.phase==='running'||t<1.15
   if(now-last>=1000/(busy?26:12)){
    if(last)elapsed+=Math.min(.12,(now-last)/1000)
    last=now;draw()

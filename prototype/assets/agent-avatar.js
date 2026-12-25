@@ -47,7 +47,7 @@ export function mountAgentAvatar(container,{name='',active=false}={}){
 // and the eyes disappear naturally as the helmet turns away from the camera.
 export function visor(T,active){
  return new T.ShaderMaterial({
-  uniforms:{blink:{value:1},gaze:{value:new T.Vector2()},awake:{value:active?1:0}},
+  uniforms:{blink:{value:1},gaze:{value:new T.Vector2()},awake:{value:active?1:0},talk:{value:0},listen:{value:0},cheer:{value:0}},
   vertexShader:`
    varying vec3 pos;
    varying vec3 norm;
@@ -60,7 +60,7 @@ export function visor(T,active){
   fragmentShader:`
    varying vec3 pos;
    varying vec3 norm;
-   uniform float blink,awake;
+   uniform float blink,awake,talk,listen,cheer;
    uniform vec2 gaze;
    void main(){
     vec3 n=normalize(norm);
@@ -69,17 +69,25 @@ export function visor(T,active){
     float shine=max(dot(n,normalize(vec3(-.75,.78,.65))),0.);
     glass+=vec3(.39,.50,.66)*pow(shine,14.);
     vec2 p=pos.xy;
-    vec2 e=vec2(abs(p.x-gaze.x)-.36,p.y-.065-gaze.y);
-    e.y-=clamp(e.y,-.135*blink,.135*blink);
-    float eye=length(e*vec2(1.59,1.))-.116*(.32+.68*blink);
+    float open=.32+.68*blink;
+    vec2 e=vec2(abs(p.x-gaze.x)-.36,p.y-.065-gaze.y+.014*listen);
+    e.y-=clamp(e.y,-.135*open,.135*open);
+    float eye=length(e*vec2(1.59,1.))-.116*open*(1.+.10*listen)*(1.-.28*cheer);
     vec3 light=mix(vec3(.28,.83,1.),vec3(.25,1.,.85),awake);
     glass+=light*.42*exp(-12.*max(eye,0.));
     glass=mix(glass,light+vec3(.20,.09,.01)*smoothstep(-.1,.12,e.y),1.-smoothstep(-.017,.012,eye));
-    float sx=clamp(p.x,-.113,.113);
-    float smile=length(vec2((p.x-sx)*1.59,p.y+.307-4.6*sx*sx));
-    glass+=light*(.27*exp(-17.*smile)+.85*(1.-smoothstep(.019,.047,smile)));
+    float reach=.113+.028*cheer;
+    float sx=clamp(p.x,-reach,reach);
+    float smile=length(vec2((p.x-sx)*1.59,p.y+.307+.018*cheer-(4.6-1.15*cheer)*sx*sx));
+    float smileLine=.27*exp(-17.*smile)+.85*(1.-smoothstep(.019,.047,smile));
+    // Speaking swaps the smile for an LED mouth that opens with the talk uniform.
+    float speech=smoothstep(.06,.30,talk);
+    vec2 mq=vec2(p.x/(.092+.012*talk),(p.y+.322)/(.017+.062*talk));
+    float mouth=length(mq)-1.;
+    float mouthLine=(1.-smoothstep(-.08,.16,mouth))+.22*exp(-2.8*max(mouth,0.));
+    glass+=light*((1.-speech)*smileLine+speech*mouthLine);
     float cheek=length((vec2(abs(p.x),p.y)-vec2(.57,-.24))*vec2(.79,1.6));
-    glass+=vec3(.98,.35,.16)*(.19*exp(-14.*cheek)+.85*(1.-smoothstep(.04,.063,cheek)));
+    glass+=vec3(.98,.35,.16)*((.19+.15*cheer)*exp(-14.*cheek)+.85*(1.-smoothstep(.04,.063,cheek)));
     // Shade the bezel on the lens itself. Intersecting thin shells would
     // shimmer around the rim when the user rotates the portrait.
     vec3 rim=mix(vec3(.24,.31,.47),vec3(.77,.83,.97),smoothstep(-.7,.85,n.y-.4*n.x));

@@ -61,6 +61,13 @@ agents-env/
 !/research/conformance/consent-check.txt
 !/research/conformance/files-8747.json
 !/research/conformance/files-partner-caller.json
+!/research/conformance/local-scripted-2026-12-25.json
+!/research/conformance/deployed-app-full.json
+!/research/conformance/deployed-public-full.json
+!/research/conformance/partner-check-8746.txt
+!/research/conformance/example-guesthouse-conformance.json
+!/research/conformance/example-harbor-conformance.json
+!/research/conformance/example-pizza-conformance.json
 
 # Editor and system files
 .idea/
