@@ -3492,7 +3492,7 @@ function renderMapMessage(counts,companyCount,active){
    show('No matching companies','Try another city, company name or skill.','Clear search',()=>$('finder-reset').click())
   }else if($('filter-button').classList.contains('filtered')){
    show('No locations in these layers','Change the filters to see more places.','Edit filters',()=>$('scan-filter').click())
-  }else if(country){
+  }else if(country&&directory.length){
    show('No locations in the directory here','Pick a point on the map or explore all locations.','Search worldwide',()=>{
     $('country').value='';changeCountry();$('country').focus()
    })

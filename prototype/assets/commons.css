@@ -283,3 +283,6 @@ body.site-view #content .mc-traffic .mc-outcome strong{font:710 17px/1.4 var(--d
  #home .map-actions #run-match:before{display:none}
  #home:not(.searching) .map-actions{column-gap:9px}
 }
+/* Keep native select labels and dropdown indicators aligned on one line. */
+body.site-view select{white-space:nowrap;text-overflow:ellipsis}
+body.site-view #bot #agent-app .ns-settings-body select{width:100%;max-width:100%;white-space:nowrap}

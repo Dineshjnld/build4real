@@ -15,7 +15,7 @@
       ]
     },
     {
-      "source": "/(agent-manifest|agent-mcp|build4real.network|links|.well-known/nsdeploy|.well-known/nsdeploy-agent).json",
+      "source": "/(agent-manifest|agent-mcp|build4real.network|links|bridge/agent-manifest|.well-known/nsdeploy|.well-known/nsdeploy-agent).json",
       "headers": [{ "key": "Access-Control-Allow-Origin", "value": "*" }]
     }
   ]

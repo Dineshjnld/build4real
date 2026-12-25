@@ -29,7 +29,7 @@ const qty=(n,noun)=>n+' '+noun+(n===1?'':'s')
 const fmt=stamp=>new Date(stamp).toLocaleString(undefined,{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})
 const routes={chat:'#agent',plan:'#agent/plan',exchanges:'#agent/exchanges',log:'#agent/log'}
 const localSearch=searchClient(publicDemo,true)
-const freshChat=()=>({messages:[],last:null})
+const freshChat=()=>({messages:[],last:null,role:'student'})
 let owner,chat=freshChat(),guestName='Alex',dispose
 export function setAgentOwner(profile){
  const key=profile?.expires||'guest'
@@ -172,10 +172,18 @@ function jobRow(row,options,index){
  return box
 }
 const roles={scout:'Job scout',reviewer:'Project lead',referrer:'Referrer'}
-const tasks=[
- ['jobs','Search open roles','Check current employer listings','scout'],
- ['referral','Ask for a referral','Review a sample introduction','referrer'],
- ['project','Team up on a project','Agree on a first task with a sample team','reviewer']
+const allTasks={
+ jobs:['jobs','Search open roles','Platform 1 · Map & live employer listings','scout'],
+ referral:['referral','Ask for a referral','Platform 1 · Talk to a referrer agent with consent','referrer'],
+ events:['events','Check hackathon eligibility','Platform 2 · Scan active competitions & deadlines','scout'],
+ project:['project','Team up on open source','Platform 3 · Year-round repos & org challenges','reviewer'],
+ screen:['screen','Screen a referral request','Platform 1 · Review proof as an employee referrer','referrer']
+}
+const tasks=Object.values(allTasks)
+const roleProfiles=[
+ ['student','Student',['jobs','referral','events','project']],
+ ['pro','Working Pro',['jobs','screen','events','project']],
+ ['org','Org / Govt',['project','events']]
 ]
 function runPanel(scenario,room,state,done){
  const {signal,options,move,name}=room
@@ -183,8 +191,8 @@ function runPanel(scenario,room,state,done){
  const heading=el('div',null,'own-run-head')
  const transcript=el('div',null,'own-thread')
  const stop=btn('Stop',()=>run.cancel(),'own-link')
- const demo=scenario!=='jobs',team=scenario==='project'
- const label=team?'Project demo':demo?'Referral demo':'Job search'
+ const demo=scenario!=='jobs'&&scenario!=='events',team=scenario==='project',screening=scenario==='screen',ev=scenario==='events'
+ const label=team?'Open-source demo':screening?'Referrer screen demo':ev?'Hackathon check':demo?'Referral demo':'Job search'
  heading.append(el('strong',label),stop)
  box.append(heading)
  if(demo)box.append(el('small','Fictional exchange · No one will be contacted'))
@@ -212,9 +220,15 @@ function runPanel(scenario,room,state,done){
   turn.append(el('strong',source),el('p',message))
   if(reviewing){
    stop.hidden=true
+   if(scenario==='referral'||scenario==='screen'){
+    const vault=el('div',null,'own-vault')
+    vault.append(el('span','Private sly_data · Kept local (0 bytes leaked)','own-vault-lock'),
+     el('small',scenario==='referral'?'Hidden: full resume, phone, personal notes. Sent only on approval: single matching project note.':'Verified scope: skill, years & approved project proof. Personal contact stays hidden until both approve.'))
+    turn.append(vault)
+   }
    const actions=el('div',null,'own-links')
-   actions.append(btn(team?'Approve sample plan':'Approve demo reply',()=>run.decide(true)),
-    btn(team?'Discard':'Skip question',()=>run.decide(false),'own-link'))
+   actions.append(btn(team?'Approve sample plan':screening?'Approve referral':'Approve demo reply',()=>run.decide(true)),
+    btn(team?'Discard':screening?'Decline w/ feedback':'Skip question',()=>run.decide(false),'own-link'))
    turn.append(el('blockquote',preview),actions)
   }
   transcript.append(turn)
@@ -227,9 +241,27 @@ function runPanel(scenario,room,state,done){
     rows.forEach((row,i)=>turn.append(jobRow(row,options,i)))
     if(rows.length)turn.append(el('small','Ask “Why job 1?” or type a skill to refine your search.'))
     else links.append(link('Browse companies','#startups'))
+   }else if(result?.events){
+    for(const [i,evRow] of result.events.entries()){
+     const card=el('div',null,'own-job')
+     card.append(el('strong',(i+1)+'. '+evRow.title),el('small',[evRow.company,evRow.city,evRow.when&&evRow.at?evRow.when+' '+new Date(evRow.at).toLocaleDateString():''].filter(Boolean).join(' · ')))
+     if(evRow.url?.startsWith('https://')){
+      const a=link('Check eligibility ↗',evRow.url);a.target='_blank';a.rel='noopener noreferrer'
+      card.append(a)
+     }
+     turn.append(card)
+    }
+    links.append(link('All hackathons & events →','#opportunities'))
    }else if(demo){
+    if(scenario==='referral'||scenario==='screen'){
+     const tracker=el('div',null,'own-tracker')
+     tracker.dataset.state=phase
+     tracker.append(el('strong',phase==='completed'?(screening?'Tracker: Referral approved (demo)':'Tracker: Proof shared · Awaiting human approval'):'Tracker: '+(screening?'Declined · Feedback logged (try Platform 3 task)':'Skipped · Private note stayed local')))
+     turn.append(tracker)
+     if(phase==='declined'&&screening)links.append(link('Close gap in Open Source →','#projects'))
+    }
     if(team&&result?.project)links.append(link('Open sample task →','#projects/example-'+encodeURIComponent(result.project.id)))
-    links.append(link(team?'Browse projects →':'Browse referrals →',team?'#projects':'#referrals'))
+    links.append(link(team?'Browse open source →':'Browse referrals →',team?'#projects':'#referrals'))
     if(phase==='completed')turn.append(el('small','Demo complete. No real message was sent.'))
    }
    box.append(links)
@@ -238,8 +270,9 @@ function runPanel(scenario,room,state,done){
   requestAnimationFrame(()=>{
    if(!box.isConnected)return
    const feed=box.closest('.own-feed')
-   if(feed)feed.scrollTop=feed.scrollHeight
-   else if(reviewing)turn.scrollIntoView({block:'nearest'})
+   if(!feed){if(reviewing)turn.scrollIntoView({block:'nearest'});return}
+   if(result?.jobs||result?.events)feed.scrollTop=Math.max(0,turn.offsetTop-8)
+   else feed.scrollTop=feed.scrollHeight
   })
  }
  const run=startAgentRun({scenario,search:localSearch,signal,onEvent})
@@ -308,8 +341,19 @@ function renderChat(pane,data,state,room){
    welcome.append(el('h2','What can I do for you?'))
    if(needs)welcome.append(link('Review '+qty(needs,'referral question')+' →','#messages/referrals'))
    else welcome.append(el('p','Choose a task to watch the agents work, or ask me a question below.'))
+   const roleBar=el('div',null,'own-roles')
+   roleBar.setAttribute('role','group');roleBar.setAttribute('aria-label','Choose perspective')
+   const activeRole=state.role||'student'
+   for(const [id,label] of roleProfiles){
+    const rb=btn(label,()=>{state.role=id;paint()},'own-role')
+    rb.setAttribute('aria-pressed',String(activeRole===id))
+    roleBar.append(rb)
+   }
+   welcome.append(roleBar)
+   const starterKeys=roleProfiles.find(r=>r[0]===activeRole)?.[2]||['jobs','referral','events','project']
    const starters=el('div',null,'own-starters')
-   for(const [key,label,note,id] of tasks){
+   for(const k of starterKeys){
+    const [key,label,note]=allTasks[k]
     const item=btn('',()=>start(key),'own-starter')
     item.dataset.run=key
     const body=el('span')
@@ -319,7 +363,10 @@ function renderChat(pane,data,state,room){
     item.append(body,arrow)
     starters.append(item)
    }
-   welcome.append(starters)
+   if(activeRole==='org'){
+    const post=link('Post a challenge or open-source brief →','#projects','own-link')
+    welcome.append(starters,post)
+   }else welcome.append(starters)
    feed.append(welcome)
   }
   for(const {query,reply} of state.messages){
@@ -483,7 +530,7 @@ function contributionPlan(pane,room){
   }
   move({from:start?'owner':id,to:start?id:'owner',title:label(e.agent)+(start?' is working':' replied'),phase:e.phase,
    delivered:!start,scenario:'plan',hint:label(e.action)+' · Local decision'})
-  pane.scrollTop=pane.scrollHeight
+  log.scrollTop=log.scrollHeight
  }
  form.onsubmit=async e=>{
   e.preventDefault()
@@ -518,7 +565,7 @@ function contributionPlan(pane,room){
     pending=null;submit.hidden=false;cancel.hidden=true
     skill.disabled=budget.disabled=false
     pane.dataset.running='false'
-    pane.scrollTop=pane.scrollHeight
+    log.scrollTop=log.scrollHeight
    }
   }
  }

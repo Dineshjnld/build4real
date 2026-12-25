@@ -63,8 +63,35 @@ async function askReferrer({sample=0},{move,review,finish,signal}){
   finish('failed','owner','referrer','Missing evidence','No saved sample note answers that question. Nothing was shared.',{result})
   return
  }
- await review('referrer',result,pair.answer,'Review the sample answer',
+await review('referrer',result,pair.answer,'Review the sample answer',
   'Only this note will appear in the demo conversation with '+name+'.','Sample reply delivered')
+}
+
+async function checkEvents({search=privateSearch},{move,finish,signal}){
+ await move('owner','scout','Hackathon check','Scanning active competitions and hackathons against open dates.')
+ const response=await search({kind:'events',q:'',sort:'recent',offset:0},AbortSignal.any([signal,AbortSignal.timeout(15000)]))
+ const now=Date.now()
+ const rows=(response?.items||[]).filter(r=>r.kind==='events'&&r.url?.startsWith('https://')&&(r.until>now||!r.until)).slice(0,3)
+ const total=Math.max(rows.length,response?.counts?.events||0)
+ const events=rows.map(({title,company,city,mode,url,at,when,tags})=>({title,company,city,mode,url,at,when,tags:tags||[]}))
+ const msg=events.length?total+(total===1?' open event fits':' open events fit')+' current dates. Verify eligibility on the organizer page.':'No active hackathons or competitions found in the current snapshot.'
+ finish('completed','scout','owner',events.length?'Hackathon brief ready':'No active events',msg,{result:{events,count:total}})
+}
+
+async function screenReferral({sample=0},{move,review,finish,signal}){
+ await move('owner','referrer','Incoming referral request','A student agent shared a project brief and requested a referral check.')
+ const {sampleIntroduction}=await import('./referral-demo.js')
+ signal.throwIfAborted()
+ const pair=await sampleIntroduction(sample)
+ if(!pair.offer||!pair.answer){
+  finish('failed','referrer','owner','Incomplete request','Candidate agent did not provide the requested evidence. Ask for proof before referring.')
+  return
+ }
+ const {seeker,offer}=pair
+ const result=Object.freeze({seekerName:seeker.name,project:seeker.project,company:offer.company,role:offer.role,topic:offer.topic})
+ await move('scout','owner','Criteria checked',seeker.skill+' · '+seeker.years+' yrs matches '+offer.role+' ('+offer.minimum+'–'+offer.maximum+' yrs).',{result})
+ await review('scout',result,pair.answer,'Screen candidate evidence ('+seeker.name+')',
+  'Approve to send your referral confirmation to '+seeker.name+'’s tracker, or decline with actionable feedback.','Referral approved (demo)')
 }
 
 async function teamUp({query=''},{move,review,finish}){
@@ -87,7 +114,7 @@ async function teamUp({query=''},{move,review,finish}){
   'Approve this sample plan to share it with '+owner+'’s agent in the demo.','Sample plan delivered')
 }
 
-const workflows={jobs:findJobs,referral:askReferrer,project:teamUp}
+const workflows={jobs:findJobs,referral:askReferrer,project:teamUp,events:checkEvents,screen:screenReferral}
 
 // onEvent receives {scenario,phase,from,to,title,message,step,total,elapsed}.
 // The returned done promise resolves exactly once, including on cancellation.
@@ -99,7 +126,7 @@ export function startAgentRun(options){
  const controller=new AbortController()
  const {signal}=controller
  const started=performance.now()
- const total=scenario==='jobs'?3:5
+ const total=scenario==='jobs'||scenario==='events'?3:scenario==='screen'?4:5
  let step=0,ended=false,gate,resume,resolve
  const done=new Promise(r=>{resolve=r})
  function event(phase,from,to,title,message,extra){

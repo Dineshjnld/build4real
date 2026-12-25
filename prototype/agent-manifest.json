@@ -20,10 +20,11 @@
     "mock": false
   },
   "allowed_peers": [
-    "http://127.0.0.1:8747"
+    "http://127.0.0.1:8747",
+    "https://deadline-desk-agent.pages.dev"
   ],
   "peer_policy": {
-    "mode": "closed",
+    "mode": "allowlist",
     "deny_origins": []
   },
   "actions": {
@@ -33,7 +34,8 @@
       "read_open_tasks",
       "read_directory",
       "read_referral_example",
-      "read_project_brief"
+      "read_project_brief",
+      "confirm_sample_commitment"
     ],
     "bridge": "./bridge/action-bridge.html"
   },
@@ -56,7 +58,13 @@
         "url": "build4real"
       }
     ],
-    "imports": [],
+    "imports": [
+      {
+        "name": "hackathon_board",
+        "description": "Open prize contests and hackathons directory (Deadline Desk)",
+        "url": "https://deadline-desk-agent.pages.dev/deadline_desk"
+      }
+    ],
     "link_updates": {
       "mode": "browser-local"
     }

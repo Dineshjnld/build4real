@@ -109,6 +109,17 @@ export function readProjectBrief(args){
  const {project,title,skill,minutes,reviewer,brief,done,revision}=task
  return {sample:true,available:true,id,project,title,skill,minutes,reviewer,brief,done,revision}
 }
+export function confirmSampleCommitment(args){
+ const keys=['kind','id','note']
+ if(!args||typeof args!=='object'||Array.isArray(args)||Object.keys(args).length!==keys.length||!keys.every(k=>Object.hasOwn(args,k)))throw Error('Provide kind, id and note only.')
+ const {kind,id,note}=args
+ if(!['referral_intro','open_source_task'].includes(kind))throw Error('Choose referral_intro or open_source_task.')
+ if(!Number.isSafeInteger(id)||id<1)throw Error('Provide a positive sample ID.')
+ if(typeof note!=='string'||note.trim().length<4||note.trim().length>240)throw Error('Provide a short note between 4 and 240 characters.')
+ if(kind==='open_source_task'&&!tasks.some(t=>t.id===id&&t.open&&!t.partner))return {sample:true,confirmed:false,reason:'Task unavailable'}
+ return {sample:true,confirmed:true,kind,id,note:note.trim(),recordedAt:new Date().toISOString(),
+  notice:'Recorded in this browser session only. No real person was contacted and no external application was submitted.'}
+}
 export function registerActions(actions){
  actions.register({
   name:'read_referral_example',effect:'read',
@@ -121,6 +132,13 @@ export function registerActions(actions){
   description:'Read a fictional project brief, reviewer and acceptance check by public task ID. Does not assign the task.',
   inputSchema:{type:'object',properties:{id:{type:'integer',minimum:1}},required:['id'],additionalProperties:false},
   execute:readProjectBrief
+ })
+ actions.register({
+  name:'confirm_sample_commitment',effect:'irreversible',availability:'local-only',
+  description:'Record a fictional sample referral introduction or open-source task commitment in this browser session after explicit visitor confirmation. Never contacts real people or submits an application.',
+  inputSchema:{type:'object',properties:{kind:{type:'string',enum:['referral_intro','open_source_task']},id:{type:'integer',minimum:1},note:{type:'string',minLength:4,maxLength:240}},required:['kind','id','note'],additionalProperties:false},
+  slyData:{reads:[],writes:[]},
+  execute:confirmSampleCommitment
  })
 
  actions.register({

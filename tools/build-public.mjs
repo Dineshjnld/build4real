@@ -6,7 +6,7 @@ const root=fileURLToPath(new URL('../',import.meta.url))
 const src=join(root,'prototype'), out=join(root,'dist')
 await mkdir(out,{recursive:true})
 const files=[
- 'bridge/action-bridge.html','bridge/agent-manifest.json','agent-mcp.json',
+ 'bridge/action-bridge.html','bridge/agent-manifest.json','bridge/bridge-actions.js','agent-mcp.json',
  '.well-known/nsdeploy-agent.json','.well-known/nsdeploy.json',
  'links.json','build4real.network.json','COGNIZANT-LICENSE.txt','runtime/README.md','app.js','atlas.js','board.js',
  'fit.js','fit.wasm','site-actions.js','station.js','style.css','workspace.js','workspace.css'
@@ -27,7 +27,7 @@ for(const name of files){
  await copyFile(join(src,name),join(out,name))
 }
 const manifest=JSON.parse(await readFile(join(src,'agent-manifest.json'),'utf8'))
-manifest.allowed_peers=[]
+manifest.allowed_peers=(manifest.allowed_peers||[]).filter(u=>typeof u==='string'&&u.startsWith('https://'))
 await writeFile(join(out,'agent-manifest.json'),JSON.stringify(manifest,null,2))
 const html=await readFile(join(src,'index.html'),'utf8')
 if(!html.includes('<html lang="en"><head>'))throw Error('Expected the Build4Real HTML root')
