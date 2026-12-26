@@ -21,7 +21,7 @@ body summary:focus-visible{outline:3px solid #4785ec;outline-offset:2px;border-r
 body[data-screen] .topline{margin-bottom:20px}
 body h1{font-weight:690;letter-spacing:-.047em}
 body[data-screen] :is(#content,.refdesk,.refpanel,.refdesk>div,.refrow,.refrow>*,.section-heading,.topline>*,.event-filters>*,.cards>*){min-width:0}
-@media(min-width:991px){
+@media(min-width:769px){
  body[data-screen] header{background:radial-gradient(ellipse 150% 48% at 0 100%,#102e52,transparent),var(--nav-bg)}
  body[data-screen] header nav a{border-radius:11px;padding-block:13px;position:relative}
  body[data-screen] header nav a[aria-current]:after{position:absolute;right:13px;content:"";width:5px;height:5px;border-radius:50%;background:#7cebd9}
@@ -174,7 +174,7 @@ body #bot summary{min-height:24px}
  .role-links .offer-role{grid-column:auto}
  .role-row .role-logo{width:36px;height:36px}
 }
-@media(max-width:990px){
+@media(max-width:768px){
  body[data-screen] header{flex-wrap:wrap;padding:9px 3%}
  body[data-screen] header nav{margin-top:7px}
  body[data-screen] header nav a{min-height:40px}

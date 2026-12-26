@@ -67,3 +67,15 @@ test('results are paged, bounded and deterministic for a given snapshot',()=>{
   assert.throws(()=>search(bad),TypeError)
  }
 })
+test('unfiltered job browse ranks India jobs above out-of-region listings while keeping them searchable',()=>{
+ const mixed=buildExplorer({rows:[
+  {kind:'jobs',title:'Billing Specialist',company:'GlobalCo',city:'Cape Town',tags:['Excel'],years:[1,3],mode:'On-site'},
+  {kind:'jobs',title:'Backend Engineer',company:'LocalCo',city:'Hyderabad',tags:[]}
+ ],asOf:now})
+ const unfiltered=mixed.search({kind:'jobs'},now)
+ assert.equal(unfiltered.items[0].city,'Hyderabad')
+ assert.equal(unfiltered.items[1].city,'Cape Town')
+ const explicit=mixed.search({q:'Cape Town jobs'},now)
+ assert.equal(explicit.items.length,1)
+ assert.equal(explicit.items[0].city,'Cape Town')
+})

@@ -18,7 +18,7 @@ body[data-screen=opportunities] #content{grid-template-columns:minmax(0,1fr);min
 @media(max-width:760px){
  body[data-screen]:not([data-screen=workspace]) .topline .section-heading{margin:0}
 }
-@media(min-width:991px){
+@media(min-width:769px){
  body[data-screen] > header .brand{white-space:nowrap;flex:none}
  body[data-screen] > main{padding-inline:clamp(20px,2.25vw,42px);max-width:2020px}
  body[data-screen] .topline #page-name{letter-spacing:-.046em;font-size:clamp(25px,2vw,31px);font-weight:700}
@@ -34,10 +34,10 @@ body[data-screen=opportunities] #content{grid-template-columns:minmax(0,1fr);min
  body[data-screen] .topline .actions[hidden]{display:none}
  body[data-screen]:not([data-screen=workspace]) .topline>div:first-child{flex:1 1 270px}
 }
-@media(min-width:991px) and (max-width:1180px){
+@media(min-width:769px) and (max-width:1180px){
  body[data-screen] .topline .actions #country{max-width:149px}
 }
-@media(max-width:990px){
+@media(max-width:768px){
  body[data-screen] > header #rail-toggle{order:-1;margin:0 9px 0 0;width:36px;min-height:38px}
  body[data-screen] > header #rail-toggle svg{transform:rotate(90deg)}
  body[data-screen] > header .brand{margin-right:auto}
@@ -56,6 +56,6 @@ body[data-screen=opportunities] #content{grid-template-columns:minmax(0,1fr);min
  body[data-screen] > header #show{justify-content:center;width:34px}
  body[data-screen] > header #show:before{display:block}
 }
-@media(max-width:990px) and (prefers-reduced-motion:no-preference){
+@media(max-width:768px) and (prefers-reduced-motion:no-preference){
  #rail-toggle .rail-arrow{transition:transform .2s}
 }

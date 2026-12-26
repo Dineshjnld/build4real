@@ -224,7 +224,7 @@ html[data-public-demo] #bot #ns-key{min-height:36px}
  #agent-shelf .scout-planet{display:none}
  #agent-shelf #agents b{font-size:11px}
 }
-@media(min-width:991px){
+@media(min-width:769px){
  #map-work:not(.wide){--map-size:clamp(432px,calc(100dvh - 333px),800px)}
 }
 #map-work #city-desk:has(#companies:not(:empty)) #standard-search{flex:none}

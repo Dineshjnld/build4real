@@ -6,7 +6,8 @@ const more=document.getElementById('more-trigger'),panel=document.getElementById
 const places=document.getElementById('more-places'),builderLink=primary.querySelector('[href="#builders"]')
 const ribbon=document.querySelector('.lab-ribbon')
 export const viewLinks=[...document.querySelectorAll('#primary-links a,#more-views a[href^="#"],#my-profile,#my-agent')]
-const desktop=matchMedia('(min-width:991px)')
+const desktop=matchMedia('(min-width:769px)')
+const wideNav=matchMedia('(min-width:1141px)')
 
 let hideOnPhone=false
 try{hideOnPhone=localStorage.getItem('b4r.nav.mobile')==='compact'}catch{}
@@ -22,10 +23,9 @@ function close(restore=false){
 }
 export function selectView(screen){
  close()
- // The mobile bar has room for four destinations and More. Move the actual
- // link so tab order, shortcuts and current-page semantics stay in sync.
- if(desktop.matches&&!primary.contains(builderLink))primary.querySelector('[href="#projects"]').after(builderLink)
- if(!desktop.matches&&!places.contains(builderLink))places.append(builderLink)
+ // Keep the primary bar uncrowded below 1141px by moving Builders into More.
+ if(wideNav.matches&&!primary.contains(builderLink))primary.querySelector('[href="#projects"]').after(builderLink)
+ if(!wideNav.matches&&!places.contains(builderLink))places.append(builderLink)
  if(ribbon.parentElement!==header)header.append(ribbon)
  const closed=!desktop.matches&&hideOnPhone
  document.body.classList.toggle('links-closed',closed)
@@ -49,6 +49,7 @@ rail.onclick=()=>{
  selectView(document.body.dataset.screen)
 }
 desktop.addEventListener('change',()=>selectView(document.body.dataset.screen))
+wideNav.addEventListener('change',()=>selectView(document.body.dataset.screen))
 
 window.addEventListener('resize',()=>{if(open())position()})
 panel.addEventListener('beforetoggle',event=>{

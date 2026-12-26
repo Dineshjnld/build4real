@@ -196,8 +196,11 @@ export function buildExplorer({rows,terms={},points={},asOf=Date.now(),partial=f
     }
    }))continue
    const why=[]
-   // Small tie-breaker for postings that document their requirements.
-   let score=r.kind==='jobs' ? .03*Number(!!r.years)+.02*Number(!!r.mode)+.01*Number(r.tags.length>0) : 0
+   // Small tie-breaker for regional relevance and postings that document their requirements.
+   let score=r.kind==='jobs'
+    ? (0.15*Number(!citiesWanted.length&&!countriesWanted.length&&nation(r.city)==='IN'))
+      +.03*Number(!!r.years)+.02*Number(!!r.mode)+.01*Number(r.tags.length>0)
+    : 0
    for(const filter of positive){
     const field=filter.hits.get(id)
     if(field===undefined)continue

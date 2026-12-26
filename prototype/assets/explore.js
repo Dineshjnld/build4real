@@ -9,8 +9,9 @@ const $=id=>document.getElementById(id)
 const number=n=>n.toLocaleString('en-IN')
 const labels={jobs:'job',companies:'company',events:'event',projects:'project'}
 const fmt=(n,kind)=>number(n)+' '+(n===1?labels[kind]:kind)
-const featured=['Hyderabad','Bengaluru','Mumbai','Gurugram','Pune','Chennai','Jaipur','Delhi']
-const cover=city=>new URL('cities/'+city.toLowerCase()+'-cover.webp',import.meta.url).href
+const featured=['Hyderabad','Bengaluru','Gurugram','Pune','Mumbai','Delhi','Nellore','Tirupati','Kakinada','Chennai','Jaipur']
+const coverImages=new Set(['bengaluru','chennai','delhi','gurugram','hyderabad','hyderabad-skyline','jaipur','mumbai','pune'])
+const cover=city=>{const slug=city.toLowerCase();return new URL('cities/'+(coverImages.has(slug)?slug+'-cover':slug)+'.webp',import.meta.url).href}
 const shortDate=value=>new Date(value).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'})
 function el(tag,value,cls){
  const item=document.createElement(tag)
@@ -310,10 +311,11 @@ export function installExplorer(context){
   galleryKey=key
   pickerHubs=hubs
   const byName=new Map(hubs.map(row=>[row.name,row]))
+  const withJobs=featured.map(city=>byName.get(city)).filter(hub=>hub&&hub.jobs>0).sort((a,b)=>b.jobs-a.jobs||b.companies-a.companies)
+  const galleryHubs=withJobs.length?withJobs:featured.map(city=>byName.get(city)).filter(Boolean)
   const tiles=[]
-  for(const city of featured){
-   const hub=byName.get(city)
-   if(!hub)continue
+  for(const hub of galleryHubs){
+   const city=hub.name
    const b=button('',()=>citySearch(city),'hub-cover')
    b.dataset.city=city
    const img=new Image();img.alt='';img.decoding='async'
@@ -371,7 +373,7 @@ export function installExplorer(context){
   const cities=result.filters.filter(f=>f.field==='city')
   const selected=cities.length===1?cities[0].value:''
   focusCity(selected)
-  mapLink.textContent=selected&&selected.length<=16?'Map '+selected:'Explore map'
+  mapLink.textContent=selected&&selected.length<=16?'Map '+selected:'Full map & scout'
   mapLink.onclick=selected?event=>{
    if(event.ctrlKey||event.metaKey||event.shiftKey)return
    event.preventDefault();context.map(selected)
@@ -394,8 +396,10 @@ export function installExplorer(context){
   for(const field of ['city','mode'])if(request[field]&&!result.filters.some(f=>f.field===field&&f.value===request[field]))request[field]=''
   query.placeholder=request.city?'Search in '+request.city:example
   for(const tab of tabs){
-   tab.setAttribute('aria-pressed',String(tab.dataset.kind===selected))
-   tab.querySelector('span').textContent=number(result.counts[tab.dataset.kind])
+   const kind=tab.dataset.kind
+   tab.hidden=kind==='projects'&&(!filtered()||(result.kind!=='projects'&&!result.counts.projects))
+   tab.setAttribute('aria-pressed',String(kind===selected))
+   tab.querySelector('span').textContent=number(result.counts[kind])
   }
   if(!append)grid.replaceChildren()
   compare.prune()

@@ -8,7 +8,7 @@ const mapped=city=>Array.isArray(city.point)&&city.point.length===2&&city.point.
 export function installCityPicker(getCities,search,format){
  const picker=$('hub-picker'),query=$('hub-query'),list=$('hub-choices')
  const stage=$('globe-stage'),panel=$('city-globe'),toggle=$('show-globe'),go=$('globe-go')
- const counts=h=>format(h.companies,'companies')+' · '+format(h.jobs,'jobs')
+ const counts=h=>format(h.companies,'companies')+' · '+(h.jobs?format(h.jobs,'jobs'):'Directory only')
  const help=$('globe-help'),instructions=help.textContent
  const rows=new Map()
  go.firstElementChild.setAttribute('aria-live','polite')

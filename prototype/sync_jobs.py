@@ -27,8 +27,71 @@ def destinations(board,key):
     return career,template.format(key)
 places={c.casefold():c for c in json.loads((assets/'hubs.json').read_text('utf8'))}
 places.update({'bangalore':'Bengaluru','new york city':'New York','gurugram':'Gurugram','gurgaon':'Gurugram'})
+INDIA_CITIES={'Hyderabad','Gurugram','Bengaluru','Chennai','Delhi','Mumbai','Pune','Noida','Kolkata',
+              'Ahmedabad','Jaipur','Kochi','Indore','Coimbatore','Visakhapatnam','Vijayawada',
+              'Tirupati','Nellore','Kakinada','Guntur','Warangal'}
 skills=['Python','React','Java','JavaScript','Rust','PostgreSQL','SQL','Go','TypeScript','Node.js',
         'AWS','Azure','Kubernetes','Terraform','Tableau','Excel','Power BI','C++','Scala','Salesforce','NetSuite']
+NON_TECH_TITLE=re.compile(
+    r'\b(account executive|bdr|sdr|business development|sales|recruiter|talent|payroll|people ops|'
+    r'employee experience|workplace|accounting|accountant|controller|audit|billing|collections|'
+    r'legal|immigration|marketing|customer experience|content operations)\b',re.I)
+ENG_TITLE=re.compile(
+    r'\b(engineer|developer|architect|devops|sre|sdet|scientist|data|analytics|analyst|'
+    r'infrastructure|platform|security)\b',re.I)
+BOILERPLATE_HEADING=re.compile(
+    r'\b(?:about (?:mongodb|doordash|stripe|envoy|gitlab|cohere|zenoti|twilio|redwood|druva|elastic|accordion|groww)'
+    r'|equal (?:opportunity|employment)|life at\b)',re.I)
+def extract_skills(title,text):
+    clean=text
+    m=BOILERPLATE_HEADING.search(clean)
+    if m and m.start()>120:
+        clean=clean[:m.start()]
+    clean=re.sub(r'[^.!?\n]*\b(?:runs?|hosted|available)\s+(?:on|across)\s+(?:aws|azure)[^.!?\n]*[.!?]?',' ',clean,flags=re.I)
+    non_tech=bool(NON_TECH_TITLE.search(title))
+    eng=bool(ENG_TITLE.search(title))
+    pure_swe=bool(re.search(r'\b(software engineer|backend|frontend|full[- ]?stack|platform engineer|infrastructure engineer|security engineer|sre|devops)\b',title,re.I))
+    found=[]
+    for s in skills:
+        if s=='Excel':
+            explicit=re.search(
+                r'(?:\b(?:microsoft|ms)\s+excel\b'
+                r'|\bexcel\s+(?:spreadsheets?|modeling|models|macros|formulas|pivot|vlookup|skills|proficiency|and\s+(?:power\s*bi|sql|tableau))\b'
+                r'|\b(?:proficiency|proficient|advanced|strong|experience)\s+(?:in|with)\s+(?:[^.\n]{0,30}\b)?excel\b)',
+                clean,re.I)
+            if pure_swe:
+                if re.search(r'\b(?:microsoft|ms)\s+excel\b',clean,re.I):found.append(s)
+            elif explicit:
+                found.append(s)
+            elif not eng and re.search(r'(?<!\bto\s)(?<!\bwill\s)(?<!\bcan\s)(?<!\bcould\s)(?<!\bwould\s)(?<!\bshould\s)(?<!\band\s)(?<!\bwho\s)(?<!\bthat\s)(?<!\byou\s)(?<!\bwe\s)(?<!\bhelp\s)(?<!\bhelps\s)(?<!\bthrive\s)(?<!\bstrive\s)(?<!\bbuilt\s)(?<!\w)Excel(?!\w)',clean):
+                if not re.search(r'\b(?:to|will|can|could|would|should|and|who|that|you|we|help|helps|thrive|strive|built to)\s+Excel\b',clean):
+                    found.append(s)
+        elif s=='SQL':
+            scrubbed=re.sub(r'\bsales\s+qualified\s+leads?\b',' ',clean,flags=re.I)
+            scrubbed=re.sub(r'\bSQLs?\s*/\s*MQLs?\b|\bMQLs?\s*/\s*SQLs?\b|\bSQL\s+pipeline\b',' ',scrubbed,flags=re.I)
+            if non_tech and not eng:
+                if re.search(r'(?:\bsql\s+queries\b|\bwriting\s+sql\b|\bpostgresql\b|\bmysql\b|\bnosql\b|'
+                             r'\b(?:proficiency|experience)\s+(?:in|with)\s+sql\b|\bsql\s+and\s+python\b|\bsql\s*/\s*python\b)',scrubbed,re.I):
+                    found.append(s)
+            elif re.search(r'(?<!\w)SQL(?!\w)',scrubbed,re.I):
+                found.append(s)
+        elif s=='Go':
+            if re.search(r'(?<!\w)golang(?!\w)',clean,re.I):
+                found.append(s)
+            elif eng and re.search(r'(?<!\w)Go(?!\w)(?![- ](?:to[- ]market|live|getter|beyond|fast|further|above|big|far|for|from|into|through|with|out|up|down|back|on|in|to)\b)',clean):
+                found.append(s)
+            elif re.search(r'(?:\b(?:python|java|rust|typescript|node\.js)[,/]\s*Go\b|\bGo\s*/\s*(?:python|java|rust)|\b(?:python|java|rust)\s*/\s*Go\b)',clean,re.I):
+                found.append(s)
+        elif s in ('AWS','Azure'):
+            if non_tech and not eng:
+                if re.search(r'\b(?:experience|proficiency|proficient|certified|hands[- ]on|deploy(?:ing|ment)?|architect(?:ing|ure)?|managing|administering)\s+(?:in|with|on|across)\s+(?:[^.\n]{0,25}\b)?'+re.escape(s)+r'\b',clean,re.I):
+                    found.append(s)
+            elif re.search(r'(?<!\w)'+re.escape(s)+r'(?!\w)',clean,re.I):
+                found.append(s)
+        else:
+            if re.search(r'(?<!\w)'+re.escape(s)+r'(?!\w)',clean,re.I):
+                found.append(s)
+    return found
 class NoRedirect(HTTPRedirectHandler):
     def redirect_request(self,*args):return None
 
@@ -84,7 +147,7 @@ def extract(board,jobs,now):
         if not city or re.search(r'\b(remote|hybrid|or)\b|[;/]',location,re.I):continue
         if any(x.strip().casefold() in places for x in location.split(',')[1:]):continue
         if city=='Hyderabad' and location not in ('Hyderabad','Hyderabad, India','Hyderabad, Telangana, India'):continue
-        if board in branded and city not in ('Hyderabad','Gurugram','Bengaluru','Chennai','Delhi','Mumbai','Pune'):continue
+        if city not in INDIA_CITIES:continue
         deadline=job.get('application_deadline')
         if deadline and datetime.fromisoformat(deadline)<=now:continue
         title=html.unescape(job['title']).strip()
@@ -92,7 +155,7 @@ def extract(board,jobs,now):
         content=html.unescape(job.get('content') or '')
         content=re.sub(r'(?is)<(script|style)\b[^>]*>.*?</\1\s*>|<!--.*?-->',' ',content)
         text=re.sub('<[^>]*>',' ',content)
-        tags=[s for s in skills if re.search(r'(?<!\w)'+re.escape(s)+r'(?!\w)',text,0 if s=='Go' else re.I)]
+        tags=extract_skills(title,text)
         stable=(job.get('internal_job_id') or key,city)
         rows[stable]=dict(id=board+'-'+key,city=city,company=boards[board],role=title,skills=tags,
             years=experience(text),url=target,board=career,feed=board,

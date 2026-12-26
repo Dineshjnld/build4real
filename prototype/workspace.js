@@ -1750,8 +1750,8 @@ function editProfile(){
 function profile(){
  const a=data.profile,box=node('article')
  if(!a){box.append(node('h2','Your workspace'),para('Create a local demo profile to post a project or apply to a team.'),button('Create profile',()=>join(),true));return box}
- box.append(node('h2',a.alias),para([a.skills,a.availability].filter(Boolean).join(' · ')||'Add your skills and availability.'),line(a.sharing?'Listed in Builders':'Private profile'),para('Applications and team updates are private to the people involved. Project briefs are public in this local demo.'))
- if(a.expires)box.append(line('Expires '+new Date(a.expires).toLocaleString()+(a.automatic?' · Automatic deletion after expiry':' · Delete before expiry to remove your data')))
+ box.append(node('h2',a.alias),para([a.skills,a.availability].filter(Boolean).join(' · ')||'Add your skills and availability.'),node('small',a.sharing?'Listed in Builders':'Private profile','profile-visibility'),para('Applications and team updates are private to the people involved. Project briefs are public in this local demo.'))
+ if(a.expires)box.append(node('small','Expires '+new Date(a.expires).toLocaleString()+(a.automatic?' · Automatic deletion after expiry':' · Delete before expiry to remove your data'),'profile-expiry'))
  const controls=node('div',null,'buttons')
  controls.append(button('Edit profile',editProfile),button('Delete demo profile',()=>{
  if(confirm('Delete your profile, owned projects, applications and team updates? This cannot be undone.'))act({op:'delete',confirm:true},'Profile deleted.')
@@ -2296,7 +2296,8 @@ function projectDirectory(root,list,cards){
  selectedProject=''
  if(!list.length&&data.projects.length){
   const empty=node('section',null,'team-guide')
-  empty.append(para('No projects match your location filters.'),button('Show all locations',()=>{
+  const scopeName=$('country').selectedOptions[0]?.textContent||'this region'
+  empty.append(para('No open team projects in '+scopeName+' yet ('+data.projects.length+' open worldwide).'),button('Show worldwide projects',()=>{
    $('include-online').checked=true
    $('country').value=''
    $('country').dispatchEvent(new Event('change'))
@@ -2504,7 +2505,12 @@ function draw(){
   if(!list.length&&screen==='projects'){
    const empty=node('section',null,'project-start')
    const invitation=node('div',null,'project-invitation')
-   invitation.append(node('h2','Start a team project'),para('No open briefs here yet. Describe one task a teammate could finish, the skills needed and the time it takes.'),button('Find teammates',()=>location.hash='builders',true),button('See a sample project',()=>location.hash='projects/example-1'))
+   const scopeName=country?$('country').selectedOptions[0]?.textContent||country:''
+   invitation.append(node('h2','Start a team project'),para(scopeName?'No open team briefs in '+scopeName+' or worldwide yet. Describe one task a teammate could finish, the skills needed and the time it takes.':'No open team briefs yet. Describe one task a teammate could finish, the skills needed and the time it takes.'),button('Find teammates',()=>location.hash='builders',true),button('See a sample project',()=>location.hash='projects/example-1'))
+   if(scopeName)invitation.append(button('Switch to Worldwide',()=>{
+    $('country').value=''
+    $('country').dispatchEvent(new Event('change'))
+   }))
    empty.append(invitation)
    const guide=node('ol',null,'brief-guide')
    for(const [label,description] of [['Scope','Choose one deliverable and a time estimate.'],['Invite','Share the opening and review interested builders.'],['Ship','Agree on a handoff and update the project stage.']]){
@@ -2982,7 +2988,7 @@ function expandMap(on){
  const anchor=on?$('browse-tools'):$('page-description')
  anchor.after($('browse-meta'))
  $('wide-view').ariaPressed=String(on)
- $('wide-view').querySelector('span').textContent=on?'↙ Exit':'⛶ Expand'
+ $('wide-view').querySelector('span').textContent=on?'Exit':'Expand'
  $('wide-view').title=on?'Exit expanded view':'Expand'
  $('wide-view').setAttribute('aria-label',$('wide-view').title)
  if(on){
@@ -3076,9 +3082,9 @@ function renderOpportunities(){
 }
 function directorySummary(root,total,indexed,samples){
  const separator=()=>node('span',' · ','count-gap')
- root.replaceChildren(node('strong',total),' ',node('span','company ','count-detail'),total===1?'location':'locations',
-  separator(),node('strong',indexed),' ',node('span','indexed ','count-detail'),indexed===1?'role':'roles')
- if(samples)root.append(separator(),node('strong',samples),samples===1?' sample':' samples')
+ root.replaceChildren(node('strong',total.toLocaleString('en-IN')),' ',total===1?'company':'companies',
+  separator(),node('strong',indexed.toLocaleString('en-IN')),' ',indexed===1?'open job':'open jobs')
+ if(samples&&$('layer-demo')?.checked)root.append(separator(),node('strong',samples.toLocaleString('en-IN')),samples===1?' sample role':' sample roles')
 }
 function rankCompanies(items){
  return items.map(({s,jobs})=>({s,jobs,roles:jobs.filter(r=>!sampleRole(r)).length}))
@@ -3511,7 +3517,9 @@ function cityRanking(counts,roleCounts,samples,showRoles){
  $('city-total').textContent=counts.size
  sort.options[0].disabled=!showRoles
  if(!showRoles&&sort.value==='roles')sort.value='listings'
- const byRoles=sort.value==='roles',alphabetical=sort.value==='name'
+ const byRoles=sort.value==='roles',alphabetical=sort.value==='name',directoryMode=!browseKind()
+ const unitOne=directoryMode?'company':'listing',unitMany=directoryMode?'companies':'listings'
+ const jobOne=directoryMode?'open job':'role',jobMany=directoryMode?'open jobs':'roles'
  const cities=Array.from(counts,([city,total])=>{
   const jobs=showRoles?roleCounts.get(city)||0:0
   const examples=showRoles?samples.get(city)||0:0
@@ -3540,17 +3548,19 @@ function cityRanking(counts,roleCounts,samples,showRoles){
   row.className='city-result'
   row.dataset.city=city
   const name=node('span',city,'city-name')
-  const value=byRoles?jobs+(jobs===1?' role':' roles'):total+(total===1?' listing':' listings')
-  const summary=city+' · '+total+(total===1?' map listing':' map listings')+(showRoles?' · '+roleTotal(jobs,examples):'')
+  const value=byRoles?jobs.toLocaleString('en-IN')+' '+(jobs===1?jobOne:jobMany):total.toLocaleString('en-IN')+' '+(total===1?unitOne:unitMany)
+  const summary=directoryMode
+   ? city+' · '+total.toLocaleString('en-IN')+' directory '+(total===1?unitOne:unitMany)+(showRoles?' · '+jobs.toLocaleString('en-IN')+' indexed '+(jobs===1?jobOne:jobMany):'')
+   : city+' · '+total+(total===1?' map listing':' map listings')+(showRoles?' · '+roleTotal(jobs,examples):'')
   row.title=summary
-  row.setAttribute('aria-description',byRoles?total+' visible on the map'+(examples?' including '+examples+' sample roles':''):showRoles?roleTotal(jobs,examples):'Select to explore this city')
+  row.setAttribute('aria-description',byRoles?total.toLocaleString('en-IN')+' '+(total===1?unitOne:unitMany)+(examples&&$('layer-demo')?.checked?' including '+examples+' sample roles':''):showRoles?roleTotal(jobs,examples):'Select to explore this city')
   const meter=node('meter')
   meter.setAttribute('aria-hidden','true')
   meter.min=0;meter.max=highest;meter.value=score
   const photo=cityPhoto(city)
   if(photo)row.append(photo)
   row.append(name,meter,line(value))
-  if(byRoles)name.append(line(total.toLocaleString('en-IN')+(total===1?' listing':' listings')))
+  if(byRoles)name.append(line(total.toLocaleString('en-IN')+' '+(total===1?unitOne:unitMany)))
   if(city===(searchedCity||cityFilter))row.setAttribute('aria-current','location')
   row.onpointerenter=()=>previewHub(city)
   row.onpointerleave=()=>previewHub()
@@ -3756,7 +3766,8 @@ function navigate(){
  applyOpening=true
  leadSection=''
  deskQuery=''
- const hash=location.hash.slice(1)||'home'
+ const rawHash=location.hash.slice(1)||'home'
+ const hash=rawHash==='network'?'mission':rawHash
  const route=/^(?:workspace\/(?:messages|runs|projects|profile|access)|agent\/(?:exchanges|plan|log)|messages\/(?:referrals|team|agents)|home\/match)$/.test(hash)?hash.split('/')[0]:hash
  screen=['home','agent','messages','profile','projects','referrals','workspace','builders','startups','opportunities',...Object.keys(labRoutes)].includes(route)?route:'discover'
  if(hash!=='messages/referrals')focusThread=null

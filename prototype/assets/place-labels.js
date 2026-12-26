@@ -39,7 +39,9 @@ export function placeLabels(map,box,streetDetail){
   const compact=frame.width<520
   const used=new Set()
   const frag=document.createDocumentFragment()
-  for(const [name,lon,lat,pop] of rows){
+  const displayFixes={UEruemqi:'Ürümqi',UErümqi:'Ürümqi'}
+  for(const [rawName,lon,lat,pop] of rows){
+   const name=displayFixes[rawName]||rawName
    if(used.has(name)||name.length>28)continue
    const {x,y}=map.project([map.getRenderWorldCopies()?nearestCopy(lon,map.getCenter().lng):lon,lat])
     const size=(compact?10:11)+(pop>=1000000?1:0)

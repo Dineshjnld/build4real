@@ -44,7 +44,7 @@ body #guide-panel{box-sizing:border-box;position:fixed;right:16px;bottom:86px;wi
 #guide[data-talking=listening] #guide-record{color:#983b24;border-color:#edb19d;background:#fff2ec}
 #bot .guide-return{display:flex;align-items:center;justify-content:space-between;gap:4px;padding-right:14px}
 #bot #guide-resume{font:590 12px/1.2 Inter,system-ui,sans-serif;min-height:28px;padding:3px 7px;border:0;color:#443cbb;background:#f2f3ff}
-@media(max-width:990px){#guide{width:48px;height:48px}body #guide-panel{right:12px;bottom:74px;max-height:calc(100dvh - 86px)}#guide-panel textarea{font-size:16px}}
+@media(max-width:768px){#guide{width:48px;height:48px}body #guide-panel{right:12px;bottom:74px;max-height:calc(100dvh - 86px)}#guide-panel textarea{font-size:16px}}
 @media(max-height:540px){body #guide-panel{top:10px;bottom:10px;max-height:none}#guide-panel .guide-top{padding-block:10px}}
 @media(prefers-reduced-motion:no-preference){
  #guide:not(.moving):not(.in-rail){transition:top .54s cubic-bezier(.18,.78,.32,1),left .54s cubic-bezier(.18,.78,.32,1)}

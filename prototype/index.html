@@ -22,7 +22,7 @@
  <a href="#messages"><span>Messages</span></a>
  <button class="rail-all" id="more-trigger" type="button" aria-expanded="false" aria-controls="more-views" popovertarget="more-views">More</button>
 </nav>
-<div class="tools"><a id="my-agent" href="#agent" aria-label="My agent" title="My agent"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="6.8" width="18" height="14.2" rx="5"/><path d="M12 6.8V3M10 3h4M8.5 12.5v2.8M15.5 12.5v2.8M1 13v2M23 13v2"/></svg><span>My agent</span></a><a id="my-profile" href="#profile" aria-label="My profile" title="My profile"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4.5 20v-1a5 5 0 0 1 5-5h5a5 5 0 0 1 5 5v1"/></svg><span>My profile</span></a><button id="work-menu" aria-label="Workspace shortcuts" aria-haspopup="dialog" aria-keyshortcuts="Control+. Meta+." title="Workspace shortcuts (Ctrl + .)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M9 9H6a3 3 0 1 1 3-3v12a3 3 0 1 1-3-3h12a3 3 0 1 1-3 3V6a3 3 0 1 1 3 3Z"/></svg><span>Shortcuts</span></button><button id="show"><span>My plan (0)</span></button> <button id="ask" class="primary" aria-haspopup="dialog" aria-controls="bot"><span>Ask AI</span></button></div></header>
+<div class="tools"><a id="my-agent" href="#agent" aria-label="My agent" title="My agent"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="6.8" width="18" height="14.2" rx="5"/><path d="M12 6.8V3M10 3h4M8.5 12.5v2.8M15.5 12.5v2.8M1 13v2M23 13v2"/></svg><span>My agent</span></a><a id="my-profile" href="#profile" aria-label="My profile" title="My profile"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4.5 20v-1a5 5 0 0 1 5-5h5a5 5 0 0 1 5 5v1"/></svg><span>My profile</span></a><button id="work-menu" aria-label="Workspace shortcuts" aria-haspopup="dialog" aria-keyshortcuts="Control+. Meta+." title="Workspace shortcuts (Ctrl + .)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M9 9H6a3 3 0 1 1 3-3v12a3 3 0 1 1-3-3h12a3 3 0 1 1-3 3V6a3 3 0 1 1 3 3Z"/></svg><span>Shortcuts</span></button><button id="show" data-count="0" aria-label="My plan (0)" title="My plan (0)"><span>My plan</span><b class="plan-badge" aria-hidden="true">0</b></button> <button id="ask" class="primary" aria-haspopup="dialog" aria-controls="bot"><span>Ask AI</span></button></div></header>
 <div id="more-views" role="navigation" aria-label="More destinations" popover="auto">
  <div class="view-group">
   <h2>Explore</h2>
@@ -71,7 +71,7 @@
     <p id="home-caption">Your agent finds openings, connects you with referrers and helps you take on a first task with a team.</p>
     <form id="explore-form" role="search" aria-label="Explore opportunities">
      <svg width="23" height="23" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" aria-hidden="true"><circle cx="10.8" cy="10.8" r="7.4"/><path d="m16.2 16.2 5.1 5.1"/></svg>
-     <input id="explore-query" type="search" role="combobox" aria-autocomplete="list" aria-controls="explore-suggestions" aria-expanded="false" aria-keyshortcuts="/" autocomplete="off" maxlength="240" aria-label="Search jobs, companies, events and projects" placeholder="Search jobs, projects or teams" enterkeyhint="search">
+     <input id="explore-query" type="search" role="combobox" aria-autocomplete="list" aria-controls="explore-suggestions" aria-expanded="false" aria-keyshortcuts="/" autocomplete="off" maxlength="240" aria-label="Search jobs, companies, events and projects" placeholder="Search jobs, skills, cities" enterkeyhint="search">
      <kbd aria-hidden="true">/</kbd>
      <button type="submit">Search <svg width="19" height="19" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
     </form>
@@ -82,8 +82,8 @@
    </a>
    <div class="map-actions">
     <button id="run-match" type="button" aria-haspopup="dialog" aria-controls="match-dialog">Match my skills</button>
-    <button id="open-globe" type="button" disabled aria-haspopup="dialog" aria-controls="hub-picker">3D globe</button>
-    <a class="open-atlas" href="#discover">Explore map</a>
+    <button id="open-globe" type="button" disabled aria-haspopup="dialog" aria-controls="hub-picker" title="Preview hiring cities on an interactive 3D globe">City globe (3D)</button>
+    <a class="open-atlas" href="#discover" title="Open the full interactive map with filters and Map Scout">Full map &amp; scout</a>
    </div>
   </div>
  </section>
@@ -118,7 +118,7 @@
     <button id="all-hubs" aria-haspopup="dialog" disabled>All cities</button>
     <div class="gallery-scroll"><button id="hub-prev" aria-label="Previous cities" disabled></button><button id="hub-next" aria-label="Next cities"></button></div>
    </div>
-   <div class="city-sky">   <div class="earth-view">
+   <div class="city-sky"><span class="city-sky-caption" aria-hidden="true">Active hiring map · Select a hub pin</span>   <div class="earth-view">
     <svg class="earth-links" viewBox="0 0 1080 580" aria-hidden="true" fill="none">
      <defs>
       <linearGradient id="orbit-light" x2="0" y2="1">
@@ -205,7 +205,7 @@
 <button id="hiring-now" aria-pressed="false">Hiring only</button>
 <button id="career-pages" aria-pressed="false" aria-label="Career links" title="Show employers with a career page or job board"><span>Career links</span></button>
 <div class="view-switch" role="group" aria-label="Results view"><button id="pins-view" aria-label="Map" title="Map" aria-pressed="true"><span>Map</span></button><button id="cards-view" aria-label="Grid" title="Grid" aria-pressed="false"><span>Grid</span></button></div>
-<button id="wide-view" aria-label="Expand" title="Expand" aria-pressed="false"><span>⛶ Expand</span></button>
+<button id="wide-view" aria-label="Expand" title="Expand" aria-pressed="false"><span>Expand</span></button>
 </div>
 <div id="company-grid" hidden></div><div class="explorer">
 <aside id="scout-panel" aria-label="Map scout">
@@ -404,7 +404,7 @@
 <dialog id="permission"><h2>Connect Field Station?</h2><p>This tab will read the public task list and agent network at <b>http://127.0.0.1:8747</b>. Refreshing or saving a partner task checks that list again.</p><p>The project receives normal connection metadata. We don’t send it your filters, keys or chat. Connected sample tasks can appear in the optional AI assistant.</p><button id="deny">Keep local only</button> <button class="primary" id="allow">Connect for this tab</button></dialog>
 <div class="bar"><h2 id="count"></h2><span>Fictional projects · Remote</span></div>
 <p id="status" role="status"></p><div class="split"><div id="list"></div><article id="panel"></article></div>
-<footer><button id="reset">Reset demo</button><a href="assets/cities/credits.txt" target="_blank" rel="noreferrer">Map and photo credits</a><a href="#projects">Explore team projects ↗</a></footer></div>
+<footer><button id="reset">Reset sample tasks</button><a href="assets/cities/credits.txt" target="_blank" rel="noreferrer">Map and photo credits</a><a href="#projects">Explore team projects ↗</a></footer></div>
 <dialog id="company-group" aria-labelledby="company-group-name">
  <div class="group-head"><h2 id="company-group-name"></h2><form method="dialog"><button>Close</button></form></div>
  <p id="company-group-note"></p>

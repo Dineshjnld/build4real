@@ -256,7 +256,7 @@ body[data-screen=workspace] #content .scout-switch button{height:32px;min-height
 body[data-screen=workspace] #content .scout-title h2{font-weight:670}
 body[data-screen=workspace] .topline h1{letter-spacing:-.04em}
 body[data-screen=workspace] .refdesk{gap:16px}
-@media(min-width:991px){
+@media(min-width:769px){
  body[data-screen] header{background:var(--nav-bg)}
  body[data-screen] header .brand{font-size:21px}
  body[data-screen] header nav a{border-radius:8px}
@@ -460,7 +460,7 @@ body #suggested button.city-result:is(:hover,:focus-visible,[aria-current]){back
  .city-result meter{animation:trace-in .32s var(--ease);transform-origin:left}
 }
 @media(min-width:1181px){#map-work .explorer{grid-template-columns:minmax(0,1fr) clamp(334px,26vw,394px)}}
-@media(max-width:990px){
+@media(max-width:768px){
  #map-work #city-desk{border-left:0;border-top:1px solid var(--line)}
 }
 @media(max-width:760px){
@@ -715,7 +715,7 @@ body[data-screen] #content .refpanel .recent-heading>p{font-size:var(--type-note
 body[data-screen] #content #city-desk :is(.city-result,.city-row),body[data-screen] #agent-shelf #agents button b{font-size:var(--type-control)}
 body[data-screen] #agent-shelf #agents button small,body[data-screen] #content #city-desk .city-result small{font-size:var(--type-note)}
 body[data-screen] #bot #agent-app .ns-inputbar .ns-input{font-size:var(--type-input);line-height:1.5}
-@media(min-width:991px){
+@media(min-width:769px){
  body[data-screen]>header nav a{font-size:var(--type-copy);line-height:1.4;font-weight:500;letter-spacing:-.012em}
  body[data-screen] #content .scout-switch button{font-size:var(--type-control)}
 }

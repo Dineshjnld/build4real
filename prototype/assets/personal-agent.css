@@ -7,35 +7,33 @@ body.site-view[data-screen][data-theme]>header #my-agent{
 body.site-view[data-screen][data-theme]>header #my-agent:hover,
 body.site-view[data-screen][data-theme]>header #my-agent[aria-current]{background:#063c30}
 body.site-view[data-screen][data-theme]>header :is(#my-profile,#ask){
- width:38px;min-width:38px;height:38px;min-height:38px;padding:0;gap:0;border:1px solid var(--b-line);color:var(--b-ink);
+ width:auto;min-width:0;height:38px;min-height:38px;padding:0 12px;gap:6px;border:1px solid var(--b-line);color:var(--b-ink);
  background:var(--b-paper);margin-left:4px
 }
-body.site-view[data-screen][data-theme]>header :is(#my-profile,#ask) span{
- position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden
-}
+body.site-view[data-screen][data-theme]>header :is(#my-profile,#ask) span{position:static;clip-path:none;height:auto;width:auto;overflow:visible}
 body.site-view[data-screen][data-theme]>header :is(#my-profile[aria-current],#my-profile:hover,#ask:hover){background:var(--b-soft);color:var(--b-accent)}
 body.site-view[data-screen][data-theme]>header #my-agent:before{display:none}
-@media(max-width:680px),(min-width:991px) and (max-width:1100px){
+@media(max-width:680px){
  body.site-view[data-screen][data-theme]>header :is(#my-agent,#my-profile,#ask){
   min-width:34px;width:34px;height:35px;min-height:35px;border-radius:9px;padding:0;gap:0;margin-left:3px
  }
- body.site-view[data-screen][data-theme]>header #my-agent span{position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden}
+ body.site-view[data-screen][data-theme]>header :is(#my-agent,#my-profile,#ask) span{position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden}
 }
 @media(max-width:369px){
  body.site-view[data-screen][data-theme]>header #guide.in-rail{display:none}
 }
 body[data-screen=agent] main .topline .section-heading{display:none!important}
-body[data-screen=agent] main .topline{margin-bottom:10px}
+body[data-screen=agent] main .topline{margin-bottom:8px}
 body[data-screen=agent] main #content{display:block;width:100%;min-width:0}
 body.site-view[data-screen=agent] main .topline #page-description{display:none}
-body.site-view[data-screen=agent] main .topline{min-height:0;margin:0;padding:0 0 18px}
+body.site-view[data-screen=agent] main .topline{min-height:0;margin:0;padding:12px 0 10px!important}
 body[data-screen=agent] #content .own-dashboard{
  display:grid;grid-template-columns:minmax(0,1.32fr) minmax(380px,1fr);
- align-items:stretch;--desk-height:clamp(580px,73vh,748px);
+ align-items:stretch;--desk-height:clamp(460px,calc(100dvh - var(--bar-height) - 104px),700px);
  color:var(--b-ink);background:var(--b-paper);letter-spacing:-.008em;
  overflow-wrap:anywhere;overflow:hidden;border:1px solid var(--b-line);border-radius:20px;
  box-shadow:0 4px 9px #21392004,0 12px 40px #22381606;
- font:465 14px/1.55 var(--b-font);margin-bottom:30px
+ font:465 14px/1.55 var(--b-font);margin-bottom:16px
 }
 body[data-screen=agent] #content .own-dashboard [hidden]{display:none!important}
 body[data-screen=agent] #content .own-dashboard :is(h2,p,strong,small,ol,div,section,form){min-width:0}
@@ -56,7 +54,7 @@ body[data-screen=agent] #content .own-stage{flex:1;min-height:0;position:relativ
 body[data-screen=agent] #content :is(.own-details,.own-dock){
  display:flex;align-items:center;padding:0 clamp(16px,1.85vw,32px);gap:14px;flex:none
 }
-body[data-screen=agent] #content .own-details{min-height:59px;border-bottom:1px solid var(--b-line);justify-content:space-between}
+body[data-screen=agent] #content .own-details{min-height:50px;border-bottom:1px solid var(--b-line);justify-content:space-between}
 body[data-screen=agent] #content .own-id{display:flex;gap:6px 12px;align-items:baseline;flex-wrap:wrap}
 body[data-screen=agent] #content .own-details h2{font-size:20px;max-width:20ch;letter-spacing:-.035em;line-height:1.2;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 body[data-screen=agent] #content .own-mode{font-size:13px;color:var(--b-muted)}
@@ -64,7 +62,7 @@ body[data-screen=agent] #content .own-settings{display:flex;gap:14px;flex:none;a
 body[data-screen=agent] #content .own-edit:before{content:'';width:13px;height:13px;background:currentColor;mask:url("data:image/svg+xml,%3Csvg viewBox='0 0 24 24' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath fill='none' stroke='black' stroke-width='2' d='M3 21l1-5L17 3q1-1 2 0l2 2q1 1 0 2L8 20zM14 6l4 4'/%3E%3C/svg%3E") center/contain no-repeat}
 body[data-screen=agent] #content .own-name{display:flex;gap:9px;align-items:center;flex:1}
 body[data-screen=agent] #content .own-name input{max-width:260px}
-body[data-screen=agent] #content .own-dock{min-height:80px;padding-block:10px;border-top:1px solid var(--b-line)}
+body[data-screen=agent] #content .own-dock{min-height:60px;padding-block:8px;border-top:1px solid var(--b-line)}
 body[data-screen=agent] #content .own-activity{padding-left:22px;position:relative;margin-right:auto;display:grid;gap:1px}
 body[data-screen=agent] #content .own-activity strong{font:645 15px/1.35 var(--b-font);letter-spacing:-.015em}
 .own-activity:before{position:absolute;content:'';width:9px;height:9px;background:#36a477;border-radius:50%;top:6px;left:0;box-shadow:0 0 0 4px #36a47717}
@@ -95,23 +93,23 @@ body[data-screen=agent] #content .own-tabs{
  border-bottom:1px solid var(--b-line)
 }
 body[data-screen=agent] #content .own-tabs .own-tab{
- display:inline-flex;align-items:center;gap:5px;background:none;position:relative;min-height:58px;padding:4px 0;
+ display:inline-flex;align-items:center;gap:5px;background:none;position:relative;min-height:48px;padding:4px 0;
  font:600 14px/1.4 var(--b-font);color:var(--b-muted);text-decoration:none;text-align:center
 }
 body[data-screen=agent] #content .own-tabs .own-tab:is(:hover,[aria-current]){color:var(--b-accent)}
 .own-tab[aria-current]:after{content:"";position:absolute;inset:auto 0 -1px;height:3px;background:var(--b-accent);border-radius:4px}
 .own-counter{padding:0 5px;min-width:18px;border-radius:10px;background:#095b47;font-size:12px;color:white;text-align:center}
-body[data-screen=agent] #content .own-pane{padding:clamp(18px,2vw,32px);overflow:auto;min-height:0;scrollbar-width:thin;flex:1}
-body[data-screen=agent] #content .own-chat{display:flex;flex-direction:column;gap:14px}
+body[data-screen=agent] #content .own-pane{padding:clamp(14px,1.5vw,22px);overflow:auto;min-height:0;scrollbar-width:thin;flex:1}
+body[data-screen=agent] #content .own-chat{display:flex;flex-direction:column;gap:10px}
 body[data-screen=agent] #content .own-feed{overflow-y:auto;overscroll-behavior:contain;flex:1;min-height:0;scrollbar-width:thin;padding:3px}
-body[data-screen=agent] #content .own-hello{display:grid;gap:10px;align-content:center;min-height:100%;padding:4px 0}
-body[data-screen=agent] #content .own-hello h2{font-size:clamp(24px,2.05vw,33px);letter-spacing:-.045em;line-height:1.13}
-body[data-screen=agent] #content .own-hello p{font-size:15px;max-width:45ch;line-height:1.5}
-body[data-screen=agent] #content .own-starters{display:grid;margin-top:12px}
+body[data-screen=agent] #content .own-hello{display:grid;gap:6px;align-content:center;min-height:100%;padding:2px 0}
+body[data-screen=agent] #content .own-hello h2{font-size:clamp(22px,1.9vw,28px);letter-spacing:-.045em;line-height:1.13}
+body[data-screen=agent] #content .own-hello p{font-size:14px;max-width:45ch;line-height:1.45}
+body[data-screen=agent] #content .own-starters{display:grid;margin-top:6px}
 body[data-screen=agent] #content .own-starter{
- display:flex;align-items:center;gap:14px;text-align:left;padding:15px 3px;min-width:0;
+ display:flex;align-items:center;gap:12px;text-align:left;padding:10px 3px;min-width:0;
  border:0;border-radius:0;border-top:1px solid var(--b-line);background:none;white-space:normal;
- height:auto;color:var(--b-ink);line-height:1.4;box-shadow:none
+ height:auto;color:var(--b-ink);line-height:1.35;box-shadow:none
 }
 body[data-screen=agent] #content .own-starter span{display:grid;gap:3px;flex:1}
 body[data-screen=agent] #content .own-starter:before{

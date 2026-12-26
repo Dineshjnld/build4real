@@ -14,11 +14,20 @@ function text(tag,value){
 export function updatePlanCount(tasks=taskCount){
  taskCount=tasks
  const count=taskCount+listings.size
- launch.querySelector('span').textContent=`My plan (${count})`
+ const textCount=count>99?'99+':String(count)
+ const label=`My plan (${count})`
+ launch.setAttribute('aria-label',label)
+ launch.title=label
+ const badge=launch.querySelector('.plan-badge')
+ if(badge)badge.textContent=textCount
+ else{
+  const span=launch.querySelector('span')
+  if(span)span.textContent=label
+ }
  launch.toggleAttribute('data-saved',count>0)
- launch.dataset.count=count>99?'99+':count
- launch.title=`My plan (${count})`
+ launch.dataset.count=textCount
 }
+updatePlanCount(0)
 
 function syncBookmarks(){
  for(const button of document.querySelectorAll('button.save-listing')){

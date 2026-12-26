@@ -31,11 +31,11 @@ body #work-actions :is(button,a){display:flex;align-items:center;justify-content
 body #work-actions :is(button,a):hover{background:var(--wash);color:var(--accent)}
 #work-actions span{color:var(--muted);font-size:12px}
 #route-jumps{border-top:1px solid var(--line);margin-top:8px;padding-top:8px}
-@media(min-width:991px){
+@media(min-width:769px){
  body[data-screen]>header nav#primary-links{margin-top:24px;padding-top:16px}
  body[data-screen]>header #primary-links a{border-radius:6px;min-height:40px;padding-block:10px;font-size:14px}
 }
-@media(max-width:990px){
+@media(max-width:768px){
  #work-menu span{display:none}
  body[data-screen]>header #work-menu{padding:6px;min-width:32px;justify-content:center}
 }

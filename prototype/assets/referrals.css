@@ -49,7 +49,7 @@ body[data-screen=referrals] .ref-columns label select{min-width:0;width:100%;max
 .ref-scene>div:first-of-type{padding-bottom:8px;border-bottom:1px solid #ffffff1c}
 .ref-path>div:first-child strong{color:#91e8ff}
 .ref-path>div:last-child strong{color:#d1b8ff}
-@media(max-width:990px){
+@media(max-width:768px){
  body[data-screen] > header #primary-links{display:flex;flex-flow:row nowrap;gap:5px;overflow-x:auto;justify-content:flex-start;scrollbar-width:thin;max-width:100%}
  body[data-screen] > header #primary-links a{flex:1 0 auto;min-width:65px;width:auto;padding-inline:8px}
  body[data-screen].links-closed > header #primary-links{display:none}

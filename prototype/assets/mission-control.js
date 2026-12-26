@@ -354,7 +354,7 @@ export function mountMission(root,context){
    }
   }finally{probeButton.disabled=false;probeButton.textContent='Run checks'}
  })
- top.append(health,open('My agent','#agent'),probeButton,button('Ask AI',ask),open('Open studio →','#studio'))
+ top.append(health,probeButton,open('Open studio →','#studio'))
  const strip=item('div',null,'mc-strip')
  const layout=item('div',null,'mc-layout'),timeline=item('section'),rail=item('aside')
  const tools=item('div',null,'mc-tools'),filter=item('select'),search=item('input')

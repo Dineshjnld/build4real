@@ -1,6 +1,6 @@
 // Browser state is per tab. Do not add prompts, API keys or evidence to telemetry.
 export const labRoutes={
- mission:['Agents & observability','Inspect agent communication, handoffs and run history in this tab.'],
+ mission:['Agent network','Inspect the agent network, handoffs, observability metrics and run history in this tab.'],
  studio:['Agent studio','Choose a step to edit its inputs. Run the flow to review a shortlist.'],
  playground:['Playground','Prepare a request, inspect its context and review it before sending.'],
  knowledge:['Knowledge','Index text in this tab and inspect the tools your agents can use.']
