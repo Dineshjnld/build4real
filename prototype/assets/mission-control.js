@@ -30,6 +30,8 @@ const glyphs={
  project_lead:'M4 22V3m0 2q4-3 8 0t8 0v10q-4 3-8 0t-8 0',
  website_read_referral_example:'M22 12a10 10 0 1 0-20 0 10 10 0 1 0 20 0M9 9a3 3 0 1 1 4 3q-1 0-1 2m0 3v.1',
  website_read_project_brief:'M5 3h10l4 4v14H5zM14 3v5h5M9 12h6m-6 4h6',
+ website_confirm_sample_commitment:'M12 2 4 5v6c0 5 3.4 9.7 8 11 4.6-1.3 8-6 8-11V5zM9 12l2 2 4-4',
+ hackathon_board:'M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71',
  clock:'M22 12a10 10 0 1 0-20 0 10 10 0 1 0 20 0M12 6v6l4 2',
  pulse:'M2 12h5l3-9 4 18 3-9h5',
  warning:'M12 3 2 20h20zM12 10v4m0 3v.1',
@@ -110,7 +112,8 @@ function topology(context){
    for(const [offset,tool] of tools.entries()){
     const row=index+offset
     const to=row*100+50
-    add(tool,specialist,'action',row+1,[
+    const role=tool==='website_confirm_sample_commitment'?'gate':!tool.startsWith('website_')?'peer':'action'
+    add(tool,specialist,role,row+1,[
      [wide,'M300 '+y+' H400 V'+to+' H500'],
      [compact,'M100 '+(y+100)+' H200 V'+(to+100)+' H300']
     ])
@@ -128,9 +131,13 @@ function topology(context){
    const links=tools.get(parent)?.tools
    const linked=parent?valid.has(parent)&&Array.isArray(links)&&links.includes(id):
     Array.isArray(manifest?.networks)&&manifest.networks.some(n=>n?.front_man===id)
-   const declared=role!=='action'||(tools.get(id)?.toolbox===id&&Array.isArray(manifest?.actions?.agentTools)&&
-    manifest.actions.agentTools.includes(id.replace(/^website_/,'')))
-   if(tools.has(id)&&linked&&declared)valid.add(id)
+   const declared=role==='peer'
+    ?Array.isArray(manifest?.linking?.imports)&&manifest.linking.imports.some(i=>i?.name===id)
+    :(role==='action'||role==='gate')
+     ?(tools.get(id)?.toolbox===id&&Array.isArray(manifest?.actions?.agentTools)&&
+      manifest.actions.agentTools.includes(id.replace(/^website_/,'')))
+     :tools.has(id)
+   if((role==='peer'||tools.has(id))&&linked&&declared)valid.add(id)
    b.dataset.valid=ready?String(valid.has(id)):'pending'
    b.setAttribute('aria-pressed',selected===id)
    const event=calls.find(c=>c.to===title||c.from===title)
@@ -149,9 +156,11 @@ function topology(context){
   status.textContent=ready?valid.size+' / '+total+' nodes verified':'Reading definitions…'
   status.dataset.incomplete=ready&&valid.size<total
   const {title,description,role,parent,check}=nodes.get(selected)
-  const path={entry:'Entry agent',specialist:'Specialist',action:'Read-only action'}[role]
+  const path={entry:'Entry agent',specialist:'Specialist',action:'Read-only action',gate:'Confirmation gate',peer:'Federated peer'}[role]
   const links=tools.get(selected)?.tools
   const hints=selected==='website_read_directory'?(context.roles?.length??0)+' roles · '+(context.events?.length??0)+' events':
+   role==='gate'?'Requires explicit confirmation · Local session only':
+   role==='peer'?'Federated HTTPS peer · Zero PII':
    role==='action'?'Sample data only':Array.isArray(links)?links.length+(links.length===1?' outgoing link':' outgoing links'):'No route found'
   const latest=context.runs.find(event=>event.name===check)
   const extra=latest?.duration!=null?' · '+millis(latest.duration)+' check':''

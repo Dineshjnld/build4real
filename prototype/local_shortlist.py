@@ -2,20 +2,7 @@
 import json,re
 from pathlib import Path
 from functools import lru_cache
-from typing import TypedDict
-from agents import function_tool
-from agents.tool_context import ToolContext
-from google.adk.tools.function_tool import FunctionTool
-from neuro_san.interfaces.coded_tool import CodedTool
-from langgraph.graph import StateGraph,START,END
-from map_planner import categories,skill_terms
-
-class State(TypedDict,total=False):
-    query:str
-    skills_plan:dict
-    time_plan:dict
-    events_plan:dict
-    result:dict
+from agent_catalog import categories,skill_terms
 
 def phrases(text,terms):
     # Match multiword names before their shorter components.
@@ -45,7 +32,8 @@ def employer_names(stamps):
 def job_terms(q):
     stamps=tuple(p.stat().st_mtime_ns if p.is_file() else None for p in catalogs)
     names=employer_names(stamps)
-    employers=phrases(q,names) if names else []
+    employers=[(name,span) for name,span in phrases(q,names)
+               if re.search(r'\b(?:at|from|for)\s*$',q[:span[0]],re.I)] if names else []
     text=list(q)
     for _,(a,b) in employers:text[a:b]=' '*(b-a)
     titles=[(m[0],m.span()) for m in re.finditer(
@@ -56,13 +44,13 @@ def job_terms(q):
     if titles:fields['title']=only(titles,'').removesuffix('s')
     return ''.join(text),fields,[span for _,span in employers+titles]
 
-class ProfileFilters(CodedTool):
+class ProfileFilters:
     def __init__(self,cities):
         self.cities={c.casefold():c for c in cities}
         self.cities.update(vizag='Visakhapatnam',bangalore='Bengaluru')
         self.skills=skill_terms
 
-    def invoke(self,args,sly_data):
+    def invoke(self,args,sly_data=None):
         q,fields,job_spans=job_terms(args['query'])
         cities=phrases(q,self.cities)
         tags=phrases(q,self.skills)
@@ -95,7 +83,6 @@ def event_filters(query:str)->dict:
     if len(selected)>1:result['categories']=selected
     return result
 
-@function_tool(failure_error_function=None)
 def project_budget(query:str)->dict:
     """Calculate a project time limit in whole minutes."""
     found=[]
@@ -108,41 +95,37 @@ def project_budget(query:str)->dict:
         found.append((value,m.span()))
     return dict(minutes=only(found,0),spans=[s for _,s in found])
 
-def workflow(cities):
-    profile=ProfileFilters(cities)
-    events=FunctionTool(func=event_filters)
-    async def timings(state):
-        args=json.dumps({'query':state['query']})
-        ctx=ToolContext(context=None,tool_name='project_budget',tool_call_id='local',tool_arguments=args)
-        return {'time_plan':await project_budget.on_invoke_tool(ctx,args)}
-    async def schedule(state):
-        return {'events_plan':await events.run_async(args={'query':state['query']},tool_context=None)}
-    def merge(state):
-        text=list(state['query'])
-        result={}
-        for k in ('skills_plan','time_plan','events_plan'):
-            part=state[k]
-            for a,b in part['spans']:text[a:b]=' '*(b-a)
-            result.update({key:v for key,v in part.items() if key!='spans'})
-        rest=re.sub(r'\b(?:please|find|show|me|search|for|the|next|in|near|and|or|with|of|jobs?|roles?|positions?|careers?|hiring|openings?|at|from|as|a|an|projects?|tasks?|events?|volunteer|experience|available|have|i|my|to|up)\b',' ',''.join(text))
-        query=state['query']
-        roles=bool(result.get('title') or result.get('employer') or re.search(r'\b(?:jobs?|roles?|positions?|careers?|hiring|openings?)\b',query))
-        events=bool(result['category'] or result.get('categories') or re.search(r'\bevents?\b',query))
-        projects=bool(re.search(r'\b(?:projects?|tasks?)\b',query))
-        if re.search(r'[^\s,.;:!?]',rest) or not (roles or events or projects or any(state[k]['spans'] for k in ('skills_plan','time_plan','events_plan'))):
+def merge(query,skills_plan,time_plan,events_plan):
+    state={'skills_plan':skills_plan,'time_plan':time_plan,'events_plan':events_plan}
+    text=list(query)
+    result={}
+    for key in ('skills_plan','time_plan','events_plan'):
+        part=state[key]
+        for start,end in part['spans']:text[start:end]=' '*(end-start)
+        result.update({name:value for name,value in part.items() if name!='spans'})
+    rest=re.sub(r'\b(?:please|find|show|me|search|for|the|next|in|near|and|or|with|of|jobs?|roles?|positions?|careers?|hiring|openings?|at|from|as|a|an|projects?|tasks?|events?|volunteer|experience|available|have|i|my|to|up)\b',' ',''.join(text))
+    roles=bool(result.get('title') or result.get('employer') or re.search(r'\b(?:jobs?|roles?|positions?|careers?|hiring|openings?)\b',query))
+    events=bool(result['category'] or result.get('categories') or re.search(r'\bevents?\b',query))
+    projects=bool(re.search(r'\b(?:projects?|tasks?)\b',query))
+    if re.search(r'[^\s,.;:!?]',rest) or not (roles or events or projects or any(state[key]['spans'] for key in ('skills_plan','time_plan','events_plan'))):
+        raise ValueError()
+    if result['minutes'] and events and not projects:raise ValueError()
+    if roles and not events and not projects:
+        result['rolesOnly']=True
+    elif 0<sum([roles,events,projects])<3:
+        result['kinds']=[kind for kind,on in zip(('roles','events','projects'),(roles,events,projects)) if on]
+    return result
+
+class LocalShortlist:
+    """Pure, bounded parser for the free local shortlist path."""
+    def __init__(self,cities):
+        self.profile=ProfileFilters(cities)
+
+    async def ainvoke(self,state):
+        query=state.get('query','')
+        if not isinstance(query,str) or not 1<=len(query.strip())<=200:
             raise ValueError()
-        if result['minutes'] and events and not projects:raise ValueError()
-        if roles and not events and not projects:
-            result['rolesOnly']=True
-        elif 0<sum([roles,events,projects])<3:
-            result['kinds']=[k for k,on in zip(('roles','events','projects'),(roles,events,projects)) if on]
-        return {'result':result}
-    graph=StateGraph(State)
-    graph.add_node('profile',lambda state:{'skills_plan':profile.invoke(state,{})})
-    graph.add_node('schedule',schedule)
-    graph.add_node('timings',timings)
-    for name in ('profile','schedule','timings'):graph.add_edge(START,name)
-    graph.add_node('merge',merge)
-    graph.add_edge(['profile','schedule','timings'],'merge')
-    graph.add_edge('merge',END)
-    return graph.compile()
+        return {'result':merge(query,self.profile.invoke({'query':query}),project_budget(query),event_filters(query))}
+
+def workflow(cities):
+    return LocalShortlist(cities)

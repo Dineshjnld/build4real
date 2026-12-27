@@ -274,3 +274,9 @@
  #explore-grid .listing-foot .listing-open {padding-inline:10px 7px}
  #explore-grid .listing-foot .select-job {padding-inline:2px}
 }
+
+#my-agent[data-communicating] svg {color:#22875a;outline:2px solid currentColor;outline-offset:3px;border-radius:50%}
+@media (prefers-reduced-motion:no-preference) {
+ #explore-grid .listing-card {transition:box-shadow 160ms ease,border-color 160ms ease}
+}
+#explore-grid .listing-card:has(.select-job[aria-pressed=true]) .listing-identity {border-inline-start:3px solid var(--posting-action);padding-inline-start:9px}

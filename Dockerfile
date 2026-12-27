@@ -3,14 +3,15 @@ WORKDIR /src
 COPY prototype/server/ ./server/
 COPY prototype/assets/ ./assets/
 COPY prototype/agent-manifest.json prototype/build4real.network.json ./
-ENV CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_DEV_INCREMENTAL=false
-RUN cargo build --manifest-path server/Cargo.toml --locked -j 2
+ENV CARGO_INCREMENTAL=0
+RUN cargo build --release --manifest-path server/Cargo.toml --locked -j 2
 
-FROM postgres:17-bookworm
-RUN apt-get update && apt-get install -y --no-install-recommends python3 ca-certificates libssl3 && install -d -m 700 -o postgres -g postgres /var/lib/build4real
+FROM debian:bookworm-slim
+RUN apt-get update && apt-get install -y --no-install-recommends python3 postgresql-client ca-certificates libssl3 && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
-COPY --from=build /src/server/target/debug/build4real /usr/local/bin/build4real
-COPY prototype/ ./
-ENV B4R_RENDER=1 LOCALAPPDATA=/var/lib/build4real PYTHONDONTWRITEBYTECODE=1
+COPY --from=build /src/server/target/release/build4real /usr/local/bin/build4real
+COPY --chown=65534:65534 prototype/ ./
+ENV B4R_RENDER=1 PYTHONDONTWRITEBYTECODE=1
 EXPOSE 10000
+USER 65534:65534
 ENTRYPOINT ["python3","render_demo.py"]

@@ -5,12 +5,17 @@
 // side effects. The top agent can interrupt an in-flight model call, incorporate
 // the new user input, and decide what to do with those results when they arrive.
 
+export const MAX_STEERING_MESSAGES = 8;
+export const MAX_STEERING_MESSAGE_CHARS = 2000;
+export const MAX_STEERING_TOTAL_CHARS = 8000;
+
 export class TurnControl {
   constructor() {
     this.pending = [];
     this.accepted = [];
     this.watchers = new Set();
     this.closed = false;
+    this.acceptedChars = 0;
     this.trace = null;
     this.parentSpan = null;
     this.tracedCount = 0;
@@ -33,10 +38,13 @@ export class TurnControl {
 
   steer(value) {
     const text = String(value || "").trim();
-    if (!text || this.closed) return false;
+    if (!text || this.closed || this.accepted.length >= MAX_STEERING_MESSAGES ||
+        text.length > MAX_STEERING_MESSAGE_CHARS ||
+        this.acceptedChars + text.length > MAX_STEERING_TOTAL_CHARS) return false;
     const input = { text, receivedAt: Date.now() };
     this.pending.push(input);
     this.accepted.push(input);
+    this.acceptedChars += text.length;
     if (this.trace) {
       this._traceReceived(input);
       this.tracedCount = this.accepted.length;

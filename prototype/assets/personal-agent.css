@@ -261,3 +261,7 @@ body[data-screen=agent] #content .own-plan-log+.own-links{padding:10px 0 0;borde
  body[data-screen=agent] #content .own-tabs .own-tab{font-size:12px}
  body[data-screen=agent] #content .own-tabs{padding-inline:9px}
 }
+.own-activity .own-route:not([hidden]){color:var(--b-ink);font-weight:600;font-variant-numeric:tabular-nums}
+body[data-screen=agent] #content .own-log .chat-usage{margin:14px 0;padding:12px 0;border-block:1px solid var(--b-line);color:var(--b-ink)}
+body[data-screen=agent] #content .own-log .chat-usage small{color:var(--b-muted)}
+body[data-screen=agent] #content .own-log .usage-counts{grid-template-columns:repeat(auto-fit,minmax(min(100%,92px),1fr))}

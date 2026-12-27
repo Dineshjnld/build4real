@@ -22,10 +22,13 @@ test('all five website actions are reachable, declared and registered with corre
   assert.equal(cap.inputSchema.additionalProperties,false)
   catalog.set(cap.name,cap)
  }})
+ const links=doc('./links.json')
+ const linkSlots=new Set(Object.keys(links.networks?.[entry.name]||{}))
  const nodes=new Map(graph.tools.map(n=>[n.name,n]))
  const walk=(id,path=[])=>{
   assert(!path.includes(id),'cycle in the Build4Real graph')
   const node=nodes.get(id)
+  if(!node&&linkSlots.has(id))return []
   assert(node,'missing node '+id)
   return node.toolbox?[node.toolbox]:node.tools.flatMap(k=>walk(k,[...path,id]))
  }
@@ -33,6 +36,8 @@ test('all five website actions are reachable, declared and registered with corre
  assert.deepEqual(actual,manifest.actions.agentTools.map(n=>'website_'+n).sort())
  assert.deepEqual(actual,Array.from(catalog.keys(),n=>'website_'+n).sort())
  assert.equal(actual.length,5)
+ assert.equal(nodes.get('navigator').tools.includes('hackathon_board'),false)
+ assert.equal(nodes.get('directory_scout').tools.includes('hackathon_board'),true)
  assert.deepEqual(entry.sample_queries,graph.metadata.sample_queries)
  assert.equal(entry.description,graph.metadata.description)
 })
@@ -113,7 +118,8 @@ test('a stale revision prevents referral preparation',async()=>{
 })
 
 import {TraceBus} from './runtime/trace.js'
-import {traceCalls} from './assets/mission-traces.js'
+import {traceCalls,networkBranches,networkNodes} from './assets/mission-traces.js'
+import {indexedRoles} from './assets/referral-agents.js'
 test('local planning shows only executed practice edges with no arguments or replies',async()=>{
  const engine=runtimeFixture()
  engine.trace=new TraceBus()
@@ -147,11 +153,12 @@ test('peer action bridge exposes only the four read-only actions via ActionRegis
   assert.equal(def.inputSchema.additionalProperties,false)
  }
 })
-test('sly_data allow rules forward only approved context fields',()=>{
+test('sly_data allow rules forward only approved context fields and upstream receipt keys',()=>{
  const graph=doc('./build4real.network.json')
  const nav=graph.tools.find(t=>t.name==='navigator')
  const allowed=allowedDownstreamSly(nav)
  assert.deepEqual(allowed,['approved_skill_tag','approved_city','approved_topic'])
+ assert.deepEqual(nav.allow?.to_upstream?.sly_data,['referral_receipt_code','verified_evidence_digest'])
  const filtered=filterSlyData({
   approved_skill_tag:'Python',
   approved_city:'Hyderabad',
@@ -163,14 +170,58 @@ test('sly_data allow rules forward only approved context fields',()=>{
  },allowed)
  assert.deepEqual(filtered,{approved_skill_tag:'Python',approved_city:'Hyderabad',approved_topic:'testing'})
 })
-test('confirmSampleCommitment validates inputs and confirms open sample tasks locally',()=>{
- const ok=confirmSampleCommitment({kind:'open_source_task',id:1,note:'Ready to add midnight date tests'})
+test('confirmSampleCommitment validates inputs and confirms open sample tasks locally with SHA-256 receipt',async()=>{
+ const ok=await confirmSampleCommitment({kind:'open_source_task',id:1,note:'Ready to add midnight date tests'})
  assert.equal(ok.sample,true)
  assert.equal(ok.confirmed,true)
  assert.equal(ok.kind,'open_source_task')
  assert.equal(ok.id,1)
- const missing=confirmSampleCommitment({kind:'open_source_task',id:999999,note:'Trying a missing task ID'})
+ assert.match(ok.receiptCode,/^B4R-[0-9A-F]{12}$/)
+ assert.match(ok.evidenceDigest,/^sha256:[0-9a-f]{64}$/)
+ assert.deepEqual(ok.sly_data,{referral_receipt_code:ok.receiptCode,verified_evidence_digest:ok.evidenceDigest})
+ const missing=await confirmSampleCommitment({kind:'open_source_task',id:999999,note:'Trying a missing task ID'})
  assert.deepEqual(missing,{sample:true,confirmed:false,reason:'Task unavailable'})
  for(const bad of [null,{}, {kind:'delete',id:1,note:'bad kind'}, {kind:'referral_intro',id:0,note:'bad id'}, {kind:'referral_intro',id:1,note:'no'}, {kind:'referral_intro',id:1,note:'valid note',extra:true}])
-  assert.throws(()=>confirmSampleCommitment(bad))
+  await assert.rejects(()=>confirmSampleCommitment(bad))
+})
+test('mission topology resolves all 11 nodes including confirmation gate and federated peer',()=>{
+ const graph=doc('./build4real.network.json')
+ const branches=networkBranches(graph.tools)
+ const ids=['navigator',...branches.flatMap(([s,tools])=>[s,...tools])]
+ assert.equal(ids.length,11)
+ assert.equal(new Set(ids).size,11)
+ assert(ids.includes('website_confirm_sample_commitment'))
+ assert(ids.includes('hackathon_board'))
+ for(const id of ids)assert(networkNodes.has(id),'missing networkNode '+id)
+})
+test('14-day graceful freshness retains 5-day-old board jobs while still filtering expired deadlines',()=>{
+ const now=Date.now()
+ const fiveDaysAgo=new Date(now-5*86400000).toISOString()
+ const twentyDaysAgo=new Date(now-20*86400000).toISOString()
+ const past=new Date(now-3600000).toISOString()
+ const future=new Date(now+3600000).toISOString()
+ const rows=[
+  {id:'stripe-1',board:'https://stripe.com/jobs/search',url:'https://stripe.com/jobs/search?gh_jid=1',checked:fiveDaysAgo,deadline:future},
+  {id:'stripe-2',board:'https://stripe.com/jobs/search',url:'https://stripe.com/jobs/search?gh_jid=2',checked:fiveDaysAgo,deadline:past},
+  {id:'stripe-3',board:'https://stripe.com/jobs/search',url:'https://stripe.com/jobs/search?gh_jid=3',checked:twentyDaysAgo,deadline:future}
+ ]
+ const kept=indexedRoles(rows,now)
+ assert.deepEqual(kept.map(r=>r.id),['stripe-1'])
+})
+test('open-web discovery files and nsdeploy imports are valid and synced',()=>{
+ const manifest=doc('./agent-manifest.json')
+ const nsdeploy=doc('./.well-known/nsdeploy.json')
+ assert.deepEqual(nsdeploy.imports,manifest.linking.imports)
+ const card=doc('./.well-known/agent-card.json')
+ const alias=doc('./.well-known/agent.json')
+ assert.deepEqual(card,alias)
+ assert.equal(card.protocolVersion,'1.0.1')
+ assert.equal(card.url,'https://build4real.onrender.com/')
+ const mcp=doc('./.well-known/mcp/server-card.json')
+ assert.equal(mcp.sep,'SEP-2127')
+ const catalog=doc('./.well-known/ai-catalog.json')
+ assert.equal(catalog.schema,'nanda-ai-catalog/v1')
+ const gov=doc('./assets/gov-challenges.json')
+ assert(Array.isArray(gov.challenges)&&gov.challenges.length>=4)
+ assert(gov.challenges.every(c=>typeof c.url==='string'&&c.url.startsWith('https://')))
 })

@@ -1,24 +1,50 @@
-"""Render free demo. One ephemeral cluster, inaccessible outside this container."""
-import os, re
-from pathlib import Path
+"""Hosted app launcher: external TLS Postgres only; local dev stays in run_local.py."""
+import os
+import re
 import subprocess
-from urllib.parse import quote
+
+from db_connection import tls_database_url
+
+
+def hosted_host():
+    if os.environ.get("K_SERVICE"):
+        host = os.environ.get("B4R_PUBLIC_HOST", "")
+        if not re.fullmatch(re.escape(os.environ["K_SERVICE"]) + r"-[0-9]+\.[a-z0-9-]+\.run\.app", host):
+            raise RuntimeError("Set B4R_PUBLIC_HOST to the deterministic hosted service hostname.")
+        return host
+    host = os.environ.get("RENDER_EXTERNAL_HOSTNAME", "")
+    if os.environ.get("B4R_RENDER") != "1" or not host.endswith(".onrender.com"):
+        raise RuntimeError("Run only in the configured Render app service.")
+    return host
+
 
 def main():
-    if os.environ.get('K_SERVICE'):
-        host=os.environ.get('B4R_PUBLIC_HOST','')
-        if not re.fullmatch(re.escape(os.environ['K_SERVICE']) + r'-[0-9]+\.[a-z0-9-]+\.run\.app',host):
-            raise RuntimeError('Set B4R_PUBLIC_HOST to the deterministic Cloud Run hostname')
-        os.environ['RENDER_EXTERNAL_HOSTNAME']=host
-    elif os.environ.get('B4R_RENDER')!='1' or not os.environ.get('RENDER_EXTERNAL_HOSTNAME','').endswith('.onrender.com'):
-        raise RuntimeError('Run only in the Render demo container')
-    # Only the bootstrap process can read the cluster administrator password.
-    subprocess.run(['gosu','postgres','python3','-c',
-                    'import devdb,referral_catalog; devdb.ensure(); referral_catalog.update()'],check=True)
-    pw=Path('/var/lib/build4real/Build4Real/dev-db/b4r_app-password').read_text().strip()
-    env={k:os.environ[k] for k in ('PATH','PORT','K_SERVICE','RENDER_EXTERNAL_HOSTNAME','B4R_RENDER') if k in os.environ}
-    env['B4R_DB']='postgres://b4r_app:'+quote(pw,safe='')+'@127.0.0.1:55476/postgres'
-    os.execvpe('gosu',['gosu','nobody','/usr/local/bin/build4real'],env)
+    host = hosted_host()
+    database_url = os.environ.get("B4R_DB") or os.environ.get("DATABASE_URL")
+    if not database_url:
+        raise RuntimeError("Configure B4R_DB with the restricted external Postgres role.")
+    database_url = tls_database_url(database_url)
 
-if __name__=='__main__':
+    # The feed worker has a separate login and can write only referral_catalog.
+    # If it is not configured, keep serving the last imported catalog.
+    if os.environ.get("B4R_FEED_DB"):
+        try:
+            from referral_catalog import update
+            update()
+        except (OSError, RuntimeError, subprocess.TimeoutExpired, ValueError):
+            print("Referral catalog refresh failed; existing data was retained.", flush=True)
+    else:
+        print("Referral catalog refresh skipped; B4R_FEED_DB is not configured.", flush=True)
+
+    env = {
+        key: os.environ[key]
+        for key in ("PATH", "SYSTEMROOT", "WINDIR", "TEMP", "TMP", "PORT", "B4R_RENDER", "K_SERVICE")
+        if key in os.environ
+    }
+    env["B4R_DB"] = database_url
+    env["RENDER_EXTERNAL_HOSTNAME"] = host
+    os.execvpe("/usr/local/bin/build4real", ["/usr/local/bin/build4real"], env)
+
+
+if __name__ == "__main__":
     main()

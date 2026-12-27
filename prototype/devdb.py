@@ -2,39 +2,46 @@
 import os,secrets,subprocess,sys
 from pathlib import Path
 from urllib.parse import quote
+from db_migrations import apply_migrations
 base=Path(os.environ.get("LOCALAPPDATA",Path.home()))/"Build4Real"/"dev-db"
 port="55476"
+
+def write_secret(path,value):
+ # Windows creates files with the user's inherited ACL; POSIX uses owner-only mode.
+ flags=os.O_WRONLY|os.O_CREAT|os.O_EXCL
+ fd=os.open(path,flags,0o600)
+ with os.fdopen(fd,'w',encoding='utf-8') as out:out.write(value)
+
 def ensure():
  base.mkdir(mode=0o700,parents=True,exist_ok=True)
+ if os.name!='nt':os.chmod(base,0o700)
  data=base/'data'
  pw=base/'local-password'
  if not data.exists():
-  if not pw.exists():pw.write_text(secrets.token_urlsafe(32))
+  if not pw.exists():
+   try:write_secret(pw,secrets.token_urlsafe(32))
+   except FileExistsError:pass
   subprocess.run(['initdb','-D',str(data),'-U','b4r_local','-A','scram-sha-256','--pwfile='+str(pw),'-E','UTF8','--locale=C'],check=True)
  if subprocess.run(['pg_ctl','-D',str(data),'status'],stdout=subprocess.DEVNULL).returncode:
   subprocess.run(['pg_ctl','-D',str(data),'-o','-h 127.0.0.1 -p '+port+(' -c shared_buffers=24MB -c max_connections=32 -c work_mem=2MB -c unix_socket_directories='+str(base) if os.getenv('B4R_RENDER')=='1' else ''),'-l',str(base/'dev.log'),'-w','start'],check=True)
  return configure(pw)
 
 def configure(pw):
- # Credentials stay out of process arguments, source files and console output.
- src=Path(__file__).resolve().parent/'server'/'src'
- env=dict(os.environ,PGPASSWORD=pw.read_text().strip(),PGCLIENTENCODING='UTF8')
- setup=['BEGIN;', "SET LOCAL lock_timeout='10s';", "SET LOCAL search_path=public,pg_catalog;"]
+ # Credentials stay in child process environment, outside argv and output.
+ role_passwords={}
  for role in ('b4r_app','b4r_review','b4r_feed'):
   secret=base/(role+'-password')
   if not secret.exists():
-   with secret.open('x') as out:out.write(secrets.token_urlsafe(32))
-  env[role.upper()]=secret.read_text().strip()
-  setup.extend([f"SELECT NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='{role}') AS create_role "+r'\gset',
-                r'\if :create_role', rf'\getenv secret {role.upper()}',
-                f"CREATE ROLE {role} LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS PASSWORD :'secret';",
-                r'\endif'])
- setup.extend([(src/'schema.sql').read_text(encoding='utf8'),(src/'permissions.sql').read_text(encoding='utf8'),'COMMIT;'])
- result=subprocess.run(['psql','-X','-q','-v','ON_ERROR_STOP=1','-h','127.0.0.1','-p',port,
-    '-U','b4r_local','-d','postgres'],input='\n'.join(setup).encode(),env=env,capture_output=True)
- if result.returncode:
-  raise RuntimeError('Private database setup failed. Check cluster access and schema permissions.')
- return 'postgres://b4r_app:'+quote(env['B4R_APP'],safe='')+'@127.0.0.1:'+port+'/postgres'
+   try:write_secret(secret,secrets.token_urlsafe(32))
+   except FileExistsError:pass
+  role_passwords[role.upper()+'_DB_PASSWORD']=secret.read_text().strip()
+ database_env={
+  'PGHOST':'127.0.0.1','PGPORT':port,'PGUSER':'b4r_local',
+  'PGPASSWORD':pw.read_text().strip(),'PGDATABASE':'postgres','PGSSLMODE':'disable',
+  'PGCLIENTENCODING':'UTF8',
+ }
+ apply_migrations(database_env,role_passwords)
+ return 'postgres://b4r_app:'+quote(role_passwords['B4R_APP_DB_PASSWORD'],safe='')+'@127.0.0.1:'+port+'/postgres'
 
 if __name__=='__main__':
  if 'stop' in sys.argv:subprocess.run(['pg_ctl','-D',str(base/'data'),'-w','stop'],check=True)

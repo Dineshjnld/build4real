@@ -694,7 +694,10 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
     const text = (input.value || "").trim();
     if (!text) return false;
     if (activeTurnStream) {
-      if (!activeTurnStream.steer?.(text)) return false;
+      if (!activeTurnStream.steer?.(text)) {
+        addBubble(msgs, "bot", "This turn can’t accept that update. Keep it under 2,000 characters and try again after the current turn finishes if it has reached its update limit.");
+        return false;
+      }
       input.value = "";
       const bubble = addBubble(msgs, "user", text);
       bubble.classList.add("ns-steering-message");

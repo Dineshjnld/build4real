@@ -94,7 +94,7 @@ function wires(){
  return layer
 }
 const when=time=>new Date(time).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'})
-const emptyUsage=()=>({calls:0,failed:0,interrupted:0,reported:0,input:0,output:0,elapsed:0})
+export const emptyUsage=()=>({calls:0,failed:0,interrupted:0,reported:0,input:0,output:0,elapsed:0,timed:0})
 let usage=emptyUsage()
 // Whitelist event types and public agent names. Never copy payloads, IDs,
 // prompts, error strings, private notes, origins or provider credentials.
@@ -187,7 +187,10 @@ export function accumulateUsage(stats,event){
  stats.calls++
  if(event.interrupted)stats.interrupted++
  else if(event.status!=='ok')stats.failed++
- if(Number.isFinite(event.durationMs)&&event.durationMs>=0)stats.elapsed+=event.durationMs
+ if(Number.isFinite(event.durationMs)&&event.durationMs>=0){
+  stats.elapsed+=event.durationMs
+  stats.timed++
+ }
  const input=event.usage?.prompt_tokens,output=event.usage?.completion_tokens
  if([input,output].every(n=>Number.isSafeInteger(n)&&n>=0&&n<=1e9)){
   stats.reported++
@@ -195,16 +198,16 @@ export function accumulateUsage(stats,event){
   stats.output+=output
  }
 }
-function renderUsage(root){
- const {calls,failed,interrupted,reported,input,output,elapsed}=usage
+export function renderUsage(root){
+ const {calls,failed,interrupted,reported,input,output,elapsed,timed}=usage
  const counts=part('div','usage-counts')
- for(const [label,value] of [['Calls',calls],['Input tokens',reported?input:'—'],['Output tokens',reported?output:'—'],['Avg. call',calls?Math.round(elapsed/calls)+' ms':'—']]){
+ for(const [label,value] of [['Calls',calls],['Input tokens',reported?input:'—'],['Output tokens',reported?output:'—'],['Avg. call',timed?Math.round(elapsed/timed)+' ms':'—']]){
   const cell=part('div','')
   cell.append(part('small','',label),part('strong','',typeof value==='number'?value.toLocaleString():value))
   counts.append(cell)
  }
  root.replaceChildren(part('strong','','Ask AI · Current chat'),counts,
-  part('small','',calls?reported+' of '+calls+' calls reported tokens · '+failed+' failed · '+interrupted+' interrupted':'No model calls yet. Local searches run in your browser.'))
+  part('small','',calls?reported+' of '+calls+' calls reported tokens · '+timed+' timed · '+failed+' failed · '+interrupted+' interrupted':'No provider calls recorded. Practice runs are excluded.'))
 }
 export function watchChatUsage(trace){
  const live=part('span','call-state')

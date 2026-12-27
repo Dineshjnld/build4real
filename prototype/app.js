@@ -12,6 +12,11 @@ function element(tag,text,cls='',id=''){
 }
 const el=id=>document.getElementById(id)
 const saved=new Set()
+window.addEventListener('b4r:clear-drafts',()=>{
+ saved.clear()
+ el('plan').close()
+ render()
+})
 let selected
 let connected=false,busy=false,engine
 const localCount=tasks.length
@@ -204,6 +209,17 @@ try{
  const {boot}=await import('./runtime/index.js')
  const base=new URL('./',location.href).href
  engine=(await boot('#agent-app',{originUrl:base,sandboxWorkerUrl:new URL('runtime/sandbox-worker.js',base).href})).engine
+ const agentLink = document.getElementById('my-agent')
+ const remoteCalls = new Set()
+ engine.trace.addEventListener('event', ({detail}) => {
+  if (detail.kind !== 'remote_call' || detail.phase === 'update') return
+  if (detail.phase === 'start') remoteCalls.add(detail.id)
+  else remoteCalls.delete(detail.id)
+  agentLink.toggleAttribute('data-communicating', remoteCalls.size > 0)
+  const label = remoteCalls.size ? 'My agent · contacting a connected agent' : 'My agent'
+  agentLink.title = label
+  agentLink.setAttribute('aria-label', label)
+ })
  if(location.protocol==='https:'||document.documentElement.hasAttribute('data-public-demo')){
   const {setupProviderPicker}=await import('./assets/provider-picker.js')
   setupProviderPicker(el('agent-app'))
@@ -227,3 +243,7 @@ try{
  }
  focusChat()
 }catch(e){el('ready').textContent='Assistant unavailable. The local finder still works.';console.error(e)}
+try{
+ const {mountWebMCP}=await import('./assets/webmcp-adapter.js')
+ mountWebMCP()
+}catch{}

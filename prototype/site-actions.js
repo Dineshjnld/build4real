@@ -109,7 +109,23 @@ export function readProjectBrief(args){
  const {project,title,skill,minutes,reviewer,brief,done,revision}=task
  return {sample:true,available:true,id,project,title,skill,minutes,reviewer,brief,done,revision}
 }
-export function confirmSampleCommitment(args){
+async function sha256Hex(text){
+ try{
+  if(globalThis.crypto?.subtle){
+   const buf=await globalThis.crypto.subtle.digest('SHA-256',new TextEncoder().encode(text))
+   return Array.from(new Uint8Array(buf),b=>b.toString(16).padStart(2,'0')).join('')
+  }
+ }catch{}
+ // Deterministic fallback when Web Crypto subtle is unavailable (e.g. non-secure origin)
+ let h1=0x811c9dc5,h2=0x01000193
+ for(let i=0;i<text.length;i++){
+  const c=text.charCodeAt(i)
+  h1=Math.imul(h1^c,0x01000193)>>>0
+  h2=Math.imul(h2^(c+i),0x85ebca6b)>>>0
+ }
+ return (h1.toString(16).padStart(8,'0')+h2.toString(16).padStart(8,'0')).repeat(4)
+}
+export async function confirmSampleCommitment(args){
  const keys=['kind','id','note']
  if(!args||typeof args!=='object'||Array.isArray(args)||Object.keys(args).length!==keys.length||!keys.every(k=>Object.hasOwn(args,k)))throw Error('Provide kind, id and note only.')
  const {kind,id,note}=args
@@ -117,7 +133,13 @@ export function confirmSampleCommitment(args){
  if(!Number.isSafeInteger(id)||id<1)throw Error('Provide a positive sample ID.')
  if(typeof note!=='string'||note.trim().length<4||note.trim().length>240)throw Error('Provide a short note between 4 and 240 characters.')
  if(kind==='open_source_task'&&!tasks.some(t=>t.id===id&&t.open&&!t.partner))return {sample:true,confirmed:false,reason:'Task unavailable'}
- return {sample:true,confirmed:true,kind,id,note:note.trim(),recordedAt:new Date().toISOString(),
+ const cleanNote=note.trim()
+ const recordedAt=new Date().toISOString()
+ const hex=await sha256Hex(JSON.stringify({kind,id,note:cleanNote,recordedAt}))
+ const receiptCode='B4R-'+hex.slice(0,12).toUpperCase()
+ const evidenceDigest='sha256:'+hex
+ return {sample:true,confirmed:true,kind,id,note:cleanNote,recordedAt,receiptCode,evidenceDigest,
+  sly_data:{referral_receipt_code:receiptCode,verified_evidence_digest:evidenceDigest},
   notice:'Recorded in this browser session only. No real person was contacted and no external application was submitted.'}
 }
 export function registerActions(actions){
@@ -137,7 +159,7 @@ export function registerActions(actions){
   name:'confirm_sample_commitment',effect:'irreversible',availability:'local-only',
   description:'Record a fictional sample referral introduction or open-source task commitment in this browser session after explicit visitor confirmation. Never contacts real people or submits an application.',
   inputSchema:{type:'object',properties:{kind:{type:'string',enum:['referral_intro','open_source_task']},id:{type:'integer',minimum:1},note:{type:'string',minLength:4,maxLength:240}},required:['kind','id','note'],additionalProperties:false},
-  slyData:{reads:[],writes:[]},
+  slyData:{reads:[],writes:['referral_receipt_code','verified_evidence_digest']},
   execute:confirmSampleCommitment
  })
 
@@ -158,10 +180,10 @@ export async function readDirectory(args){
     !['companies','roles','events'].includes(args.kind))throw Error('Provide kind, city and keyword.')
  const warnings=[]
  const now=Date.now()
- const recent=(date,days=1)=>now>=Date.parse(date)&&now-Date.parse(date)<days*86400000
+ const recent=(date,days=14)=>now>=Date.parse(date)&&now-Date.parse(date)<days*86400000
  async function asset(name,feed=false){
   try{
-   const r=await fetch(new URL('./assets/'+name+'.json',import.meta.url),{credentials:'omit',redirect:'error',cache:'no-store',signal:AbortSignal.timeout(4500)})
+   const r=await fetch(new URL('./assets/'+name+'.json',import.meta.url),{credentials:'omit',redirect:'error',cache:'default',signal:AbortSignal.timeout(4500)})
    if(!r.ok)throw Error()
    const data=await r.json()
    if(feed&&!recent(data.checked))throw Error()

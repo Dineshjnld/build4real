@@ -1,11 +1,9 @@
 """Only interpret queries. Listing data, navigation and writes stay outside the model."""
 import os, asyncio, time, threading
 from pathlib import Path
-import json
-skill_terms=json.loads(Path(__file__).with_name('assets').joinpath('skill-terms.json').read_text('utf8'))
+from agent_catalog import categories,skill_terms
 from pydantic import BaseModel, ConfigDict
 
-categories=['Hackathon','Competition','Meetup','Workshop','Grant','Fellowship','Internship','Job','Conference','Open source']
 class Intent(BaseModel):
     model_config=ConfigDict(extra='forbid')
     locations:list[str]
@@ -29,6 +27,12 @@ def credential(provider):
         if line.startswith(prefix) and line[len(prefix):].strip():return line[len(prefix):].strip()
     raise RuntimeError()
 
+def gemini_model(api_key, model_type=None):
+    """Build a Gemini model with request-scoped credentials, never process env."""
+    if model_type is None:
+        from google.adk.models import Gemini as model_type
+    return model_type(model='gemini-2.5-flash',client_kwargs={'api_key':api_key})
+
 async def interpret(query,provider,cities):
     key=credential(provider)
     reserve()
@@ -50,9 +54,9 @@ async def interpret(query,provider,cities):
     else:
         from google.adk.agents import Agent
         from google.adk.runners import InMemoryRunner
+        from google.adk.models import Gemini
         from google.genai import types
-        os.environ['GOOGLE_API_KEY']=key
-        agent=Agent(name='MapPlanner',model='gemini-2.5-flash',instruction=instructions,
+        agent=Agent(name='MapPlanner',model=gemini_model(key,Gemini),instruction=instructions,
                     output_schema=Intent,generate_content_config=types.GenerateContentConfig(temperature=0,max_output_tokens=750))
         runner=InMemoryRunner(agent=agent,app_name='map_planner')
         result=None

@@ -8,6 +8,9 @@ await mkdir(out,{recursive:true})
 const files=[
  'bridge/action-bridge.html','bridge/agent-manifest.json','bridge/bridge-actions.js','agent-mcp.json',
  '.well-known/nsdeploy-agent.json','.well-known/nsdeploy.json',
+ '.well-known/agent-card.json','.well-known/agent.json',
+ '.well-known/mcp/server-card.json','.well-known/ai-catalog.json',
+ 'llms.txt',
  'links.json','build4real.network.json','COGNIZANT-LICENSE.txt','runtime/README.md','app.js','atlas.js','board.js',
  'fit.js','fit.wasm','site-actions.js','station.js','style.css','workspace.js','workspace.css'
 ]

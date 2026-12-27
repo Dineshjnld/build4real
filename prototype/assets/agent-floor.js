@@ -16,7 +16,7 @@ const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v))
 // Smooth window: 0 outside [a,b], 1 inside, with soft edges of width ramp.
 const seg=(x,a,b,ramp=.16)=>clamp((x-a)/ramp)*clamp((b-x)/ramp)
 const easeInOut=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2
-const random=n=>{const x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x)}
+
 
 export function mountAgentFloor(host,{name='My agent',labels={},onSelect,selected='owner'}={}){
  const shell=document.createElement('div')
@@ -31,7 +31,12 @@ export function mountAgentFloor(host,{name='My agent',labels={},onSelect,selecte
  still.alt=''
  still.draggable=false
  world.append(still)
- const nodes={}
+ const demo=document.createElement('span')
+ demo.className='af-demo'
+ demo.textContent='Team walk demo'
+ demo.hidden=true
+ shell.append(demo)
+ const nodes={},hits={}
  let visible=false,started=false,paused=false,dead=false,model,event={},ping
  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
  const abort=new AbortController(),opts={signal:abort.signal}
@@ -57,6 +62,7 @@ export function mountAgentFloor(host,{name='My agent',labels={},onSelect,selecte
   // Keep the broad robot hit target outside the label's text box. It
   // forwards to the same keyboard-accessible control as the visible name.
   const hit=document.createElement('span')
+  hits[id]=hit
   hit.className='af-hit'
   hit.setAttribute('aria-hidden','true')
   Object.assign(hit.style,{left,top})
@@ -65,6 +71,13 @@ export function mountAgentFloor(host,{name='My agent',labels={},onSelect,selecte
   node.style.setProperty('--af-id',desk.color)
   node.style.setProperty('--af-dial',desk.trim)
   node.addEventListener('click',()=>{select(id);onSelect?.(id)},opts)
+  node.addEventListener('keydown',e=>{
+   if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return
+   const target={ArrowUp:'scout',ArrowDown:'reviewer',ArrowLeft:'owner',ArrowRight:'referrer'}[e.key]
+   if(!target)return
+   e.preventDefault()
+   nodes[target].focus()
+  },opts)
   for(const target of [node,hit]){
    target.addEventListener('pointerenter',()=>model?.hover(id),opts)
    target.addEventListener('pointerleave',()=>model?.hover(null),opts)
@@ -91,6 +104,8 @@ export function mountAgentFloor(host,{name='My agent',labels={},onSelect,selecte
   model?.show(active,animate)
  }
  function fallback(){
+  demo.hidden=true
+  for(const hit of Object.values(hits))hit.style.translate=''
   still.hidden=false
   model?.dispose()
   model=null
@@ -107,7 +122,7 @@ export function mountAgentFloor(host,{name='My agent',labels={},onSelect,selecte
   try{
    const T=await import('./three.module.min.js')
    if(dead)return
-   model=createFloor(T,world,still,()=>({selected,event}),fallback)
+   model=createFloor(T,world,still,hits,demo,()=>({selected,event}),fallback)
    layout()
    refresh()
   }catch{fallback()}
@@ -121,12 +136,15 @@ export function mountAgentFloor(host,{name='My agent',labels={},onSelect,selecte
    if(dead)return
    event=next||{}
    shell.dataset.phase=event.phase||'idle'
+   const transfer=ids.includes(event.from)&&ids.includes(event.to)&&event.from!==event.to&&
+    (event.phase==='running'||event.phase==='completed'&&event.delivered===true)
+   shell.toggleAttribute('data-transfer',transfer)
    for(const id of ids){
     const node=nodes[id]
     node.dataset.flow=event.to===id?'to':event.from===id?'from':'idle'
    }
    ping?.remove()
-   if(event.phase==='running'||event.phase==='completed'&&event.delivered){
+   if(transfer){
     const a=stations[event.from],b=stations[event.to]
     if(a&&b&&a!==b){
      ping=document.createElement('i')
@@ -152,7 +170,7 @@ export function mountAgentFloor(host,{name='My agent',labels={},onSelect,selecte
  }
 }
 
-function createFloor(T,world,still,state,lost){
+function createFloor(T,world,still,hits,demo,state,lost){
  const canvas=document.createElement('canvas')
  const gl=canvas.getContext('webgl2',{antialias:true,alpha:true,powerPreference:'low-power'})
  if(!gl)throw Error('WebGL unavailable')
@@ -251,9 +269,12 @@ function createFloor(T,world,still,state,lost){
   const halo=new T.TorusGeometry(.983,.024,8,64)
   const haloMesh=part(base,halo,rim,0,.467,0,1,1,1)
   haloMesh.rotation.x=Math.PI/2
-  shade(base,0,.476,0,.79,.77,.48)
-  shade(base,.07,.475,-.24,1.06,.99,.18)
-  shade(base,-.02,.478,.055,.514,.456,.33)
+  const contact=group(station)
+  shade(contact,0,0,0,.79,.77,.48)
+  const reflection=pool(spec.color)
+  part(contact,plane,reflection,0,.006,0,1.16,1.16,1).rotation.x=-Math.PI/2
+  shade(contact,.07,.001,-.24,1.06,.99,.18)
+  shade(contact,-.02,.002,.055,.514,.456,.33)
   // Station light pool and launch/receive pulse rings sit above the pad.
   const padGlow=pool(spec.color)
   part(station,plane,padGlow,0,.483,0,.94*spec.radius,.94*spec.radius,1).rotation.x=-Math.PI/2
@@ -278,7 +299,7 @@ function createFloor(T,world,still,state,lost){
   part(head,rounded,lens,0,-.024,.435,.934,.606,.408)
   if(mail)head.scale.set(.98,.99,1)
   if(lead)head.scale.set(.95,.95,1)
-  const arms=[],forearms=[]
+  const arms=[],forearms=[],feet=[]
   for(const side of [-1,1]){
    const pod=group(head,side*.985,-.04)
    pod.rotation.z=-side*Math.PI/2
@@ -294,7 +315,7 @@ function createFloor(T,world,still,state,lost){
    disc(forearm,metal,0,-.124,0,.15,.105)
    part(forearm,rounded,large?accent:ivory,0,-.2,0,.158,.17,.2)
    egg(forearm,ink,0,-.23,.05,.136,.151,.16)
-   pill(body,ink,side*.287,.106,.043,.201,.116,.293)
+   feet.push(pill(pivot,ink,side*.287,.106,.043,.201,.116,.293))
   }
   disc(body,ink,0,.97,0,.365,.236)
   part(body,rounded,large?ink:ivory,0,.602,0,.57,.43,.47)
@@ -334,7 +355,8 @@ function createFloor(T,world,still,state,lost){
     stripe.rotation.z=side*.55
    }
   }
-  poses[id]={station,pivot,body,head,arms,forearms,lens,rim,halo:haloMesh,antenna,parcel,padGlow,sendRing,recvRing}
+  poses[id]={station,contact,reflection,pivot,body,head,arms,forearms,feet,lens,rim,halo:haloMesh,antenna,parcel,padGlow,sendRing,recvRing,
+   destination:null,departure:0,x:0,z:0}
  }
  const links=[]
  function route(target,points){
@@ -444,9 +466,14 @@ function createFloor(T,world,still,state,lost){
  // The card floats near the colleague the draft is addressed to, clear of
  // robot silhouettes and the raised station pads.
  const holoAnchor={scout:[-2.0,3.34,.14],referrer:[1.9,3.0,-1.35],reviewer:[-1.35,2.75,3.6]}
- // Idle colleagues occasionally glance over and chat with small gestures.
- const chats=[['owner','scout'],['owner','referrer'],['owner','reviewer'],['scout','referrer'],['referrer','reviewer']]
- const PERIOD=5.0,BEAT=2.5
+ // One visitor at a time keeps the middle aisle clear. Coordinates are
+ // world-space stops on the open floor, outside the raised platforms.
+ const visits=[
+  ['owner','referrer',1.08,-.32],['scout','reviewer',-1.3,1.32],
+  ['referrer','owner',-.84,-.55],['reviewer','scout',1.48,-1.65]
+ ]
+ const reviewStops={scout:[-1.19,-1.72],reviewer:[-1.24,1.52],referrer:[-.84,-.55]}
+ let walking=false
  const palette={}
  for(const id of ids){
   palette[id]={base:new T.Color(stations[id].color),trim:new T.Color(stations[id].trim),bright:new T.Color(stations[id].color).lerp(new T.Color(0xffffff),.52)}
@@ -456,6 +483,20 @@ function createFloor(T,world,still,state,lost){
   return clamp(Math.atan2(b.x-a.x,b.z-a.z),-.92,.92)
  }
  const tmp=new T.Vector3()
+ // Follow the actual performers, including a return from an approval stop.
+ // Floor lights stay on the physical channel below the airborne courier.
+ const origin=new T.Vector3(),destination=new T.Vector3()
+ function chest(out,id){
+  const s=stations[id]
+  out.set(s.x,s.scale*.88,s.z).add(poses[id].pivot.position)
+ }
+ function flight(out,u){
+  const lift=Math.sin(Math.PI*u)
+  out.lerpVectors(origin,destination,.17+.66*u)
+  out.y+=.58*lift
+  out.z+=.34
+  return lift
+ }
  let active=false,animate=false,frame=0,last=0,elapsed=0,over=null,start=0,previous,dead=false
  function draw(){
   if(!active||dead||!canvas.width)return
@@ -463,12 +504,12 @@ function createFloor(T,world,still,state,lost){
   if(event!==previous){start=elapsed;previous=event}
   const raw=event.phase,phase=raw||'idle'
   const t=animate?Math.max(0,elapsed-start):0
-  const approved=phase==='completed'&&!!event.delivered
+  const approved=phase==='completed'&&event.delivered===true
   const live=phase==='running'||approved
   const review=phase==='review'
   const ending=phase==='failed'||phase==='declined'||phase==='cancelled'
   const from=event.from,to=event.to
-  const pair=!!(from&&to&&from!==to)
+  const pair=ids.includes(from)&&ids.includes(to)&&from!==to
   const travel=approved?.64:.72
   const progress=animate?easeInOut(clamp(t/travel)):1
   const arrivalAge=t-travel
@@ -479,16 +520,12 @@ function createFloor(T,world,still,state,lost){
   const reviewEnv=review?(animate?clamp(t/.28):1):0
   const oops=ending?(animate?clamp(t/.1)*Math.exp(-Math.max(0,t-.22)*2.2):.8):0
   const fade=live&&animate?1-clamp((t-(approved?travel+1.35:1.9))/.75):1
-  const quiet=animate&&phase!=='running'&&phase!=='review'&&(!raw||t>(raw==='completed'?2.9:2.2))
-  let ambA=0,ambB=0,ambPair=null
-  if(quiet){
-   const cyc=Math.floor(elapsed/PERIOD),ct=elapsed-cyc*PERIOD
-   if(ct<BEAT&&random(cyc+.37)>.18){
-    ambPair=chats[Math.floor(random(cyc)*chats.length)%chats.length]
-    ambA=seg(ct,.22,1.12,.18)
-    ambB=seg(ct,1.22,2.16,.18)
-   }
-  }
+  const cycle=Math.floor(t/10),beat=t%10
+  const visit=animate&&!raw&&selected==='owner'&&beat<6.1?visits[cycle%visits.length]:null
+  const ambPair=visit
+  const ambA=visit?seg(beat,3.05,4.32,.26):0
+  const ambB=visit?seg(beat,4.42,5.91,.26):0
+  walking=false
   for(const [i,id] of ids.entries()){
    const P=poses[id],spec=stations[id]
    const tick=elapsed+i*1.61
@@ -532,7 +569,9 @@ function createFloor(T,world,still,state,lost){
    const listener=clamp(listenEnv+ambListen*.55,0,1)
    const mood=clamp(cheerEnv+ambTalk*.12,0,1)
    const other=peerId?stations[peerId]:null
-   const dx=other?other.x-spec.x:0
+   const visitorSpeaking=visit&&id===visit[0]
+   const visitorListening=visit&&id===visit[1]
+   const dx=other?(visitorListening?visit[2]:other.x)-(visitorSpeaking?visit[2]:spec.x):0
    const lookX=clamp(dx/6,-.22,.22)
    let yaw=spec.yaw
    if(peerId&&faceW>.001){
@@ -540,13 +579,63 @@ function createFloor(T,world,still,state,lost){
     yaw=spec.yaw+(turn-spec.yaw)*clamp(faceW)*.94
    }
    const focus=id===over||(live&&(id===from||id===to))||(review&&(id==='owner'||id===event.peer))||(ending&&t<1.4&&(id===from||id===to))||(id===selected&&!live&&!review)
-   // Body: lean and step toward the colleague who is being addressed.
-   const reach=animate?(.27*(speaker*.95)+.055*listener*fade):0
+   // Retarget from the current pose when a live turn interrupts a visit.
+   const partner=live&&pair&&fade>0 ? (id===from?to:id===to?from:null)
+    : review ? (id==='owner'?event.peer:id===event.peer?'owner':null)
+    : !live&&!ending&&selected!=='owner' ? (id==='owner'?selected:id===selected?'owner':null) : null
+   const visiting=visit?.[0]===id
+   // The reviewer approaches the owner, but no delivery effect fires until approval.
+   const stop=animate&&review&&event.peer===id&&reviewStops[id]
+   const dest=stop?'review':visiting?'visit':animate&&stations[partner]?partner:null
+   if(!animate||P.destination!==dest){
+    P.destination=dest
+    P.departure=elapsed
+    P.x=animate?P.pivot.position.x:0
+    P.z=animate?P.pivot.position.z:0
+    P.heading=P.pivot.rotation.y
+   }
+   const target=stations[dest]||spec
+   const vx=target.x-spec.x,vz=target.z-spec.z
+   const distance=.52*spec.radius/(Math.hypot(vx,vz)||1)
+   const mx=(stop?stop[0]-spec.x:visiting?visit[2]-spec.x:vx*distance)-P.x
+   const mz=(stop?stop[1]-spec.z:visiting?visit[3]-spec.z:vz*distance)-P.z
+   const length=Math.hypot(mx,mz)
+   const u=animate?clamp((elapsed-P.departure)/Math.max(.58,length/2.55)):1
+   const stride=u*u*(3-2*u)
+   const gait=Math.min(1,length*2.5)*seg(u,0,1,.15)
+   const swing=gait*Math.sin(2*Math.PI*stride*Math.max(1,Math.round(length/1.12)))
+   const x=P.x+mx*stride,z=P.z+mz*stride
+   const away=clamp((Math.hypot(x,z)/spec.radius-.88)/.62)
+   const level=.476-.465*away*away*(3-2*away)
+   P.pivot.position.set(x,level+.034,z)
+   P.contact.position.set(x,level,z)
+   P.reflection.uniforms.amount.value=gait*(.36+.33*Math.abs(swing))
+   if(u<1&&length>.01)walking=true
+   if(!animate||u<1||P.lastStride!==stride||P.width!==world.clientWidth){
+    P.width=world.clientWidth
+    hits[id].style.translate=(x/W*world.clientWidth)+'px '+((z*Math.sin(pitch)+(.476-level)*Math.cos(pitch))/H*world.clientHeight)+'px'
+    P.lastStride=stride
+   }
+   if(visiting)yaw=clamp((stations[visit[1]].x-visit[2])*.5,-.92,.92)
+   else if(visitorListening)yaw=spec.yaw+(clamp(dx*.5,-.92,.92)-spec.yaw)*faceW
+   else if(stop)yaw=clamp(Math.atan2(stations.owner.x-stop[0],stations.owner.z-stop[1]),-.92,.92)
+   else if(dest)yaw=faceYaw(id,dest)
+   const heading=P.heading??yaw
+   const facing=Math.atan2(mx,mz)
+   const turn=(a,b,f)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*f
+   yaw=length>1?turn(turn(heading,facing,easeInOut(clamp(u*5))),yaw,easeInOut(clamp((u-.76)/.24))):turn(heading,yaw,easeInOut(clamp(u*2)))
+   for(const [index,foot] of P.feet.entries()){
+    const step=(index?1:-1)*swing
+    foot.position.y=.106+.135*Math.max(0,step)
+    foot.position.z=.043+.16*step
+    foot.rotation.x=-.24*step
+   }
+   const reach=animate?.09*speaker+.04*listener:0
    const hop=animate&&arrived&&live?Math.max(0,Math.sin(clamp(arrivalAge/.42)*Math.PI))*(1-clamp((arrivalAge-.3)/.12))*.15:0
    const launch=animate&&live&&pair&&id===from&&t<.28?Math.sin(clamp(t/.28)*Math.PI)*.03:0
    const lift=(focus?.034:0)+.022*sway+hop+launch-oopsEnv*.035-(think*.012)
    P.pivot.rotation.y=yaw
-   P.body.position.set(animate?.016*sway:0,lift,reach)
+   P.body.position.set(.05*swing+.016*sway,lift+.054*Math.abs(swing),reach)
    P.body.rotation.set(.10*speaker*fade+.03*listener*fade+.05*cheerEnv-.07*oopsEnv-.035*think,0,animate?.022*sway:0)
    // Head: nods while listening, bobs while talking, shakes on failure.
    const nodPulse=animate?Math.max(0,Math.sin(elapsed*4.6+seed*1.3)):0
@@ -594,7 +683,7 @@ function createFloor(T,world,still,state,lost){
      raiseZ+=cheerEnv*.12
     }
     raiseZ+=-oopsEnv*.16
-    shoulder.rotation.set(raiseX,0,side*(.333+.05*sway+raiseZ))
+    shoulder.rotation.set(raiseX+.38*side*swing,0,side*(.333+.05*sway+raiseZ))
     forearm.rotation.set(0,0,side*bendZ)
    }
    if(P.antenna){
@@ -624,25 +713,25 @@ function createFloor(T,world,still,state,lost){
    pulse(P.sendRing,animate&&live&&pair&&id===from?t:null,.62)
    pulse(P.recvRing,animate&&live&&pair&&id===to?arrivalAge:null,.68)
   }
+  demo.hidden=!(visit||(!raw&&walking&&selected==='owner'))
   // Links, couriers and their trails.
-  const compact=world.clientWidth<=420
+  if(live&&pair&&poses[from]&&poses[to]){
+   chest(origin,from)
+   chest(destination,to)
+  }
   for(const link of links){
    const {target,line,message,dots,trail,msgGlow}=link
    const forward=to===target
-   const use=live&&(animate||phase==='running')&&(forward?from==='owner':from===target)
+   const use=live&&(animate||phase==='running')&&(forward?from==='owner':from===target&&to==='owner')
    const dir=forward?1:-1
-   const p0=.255,p1=.745
    const mid=target==='referrer'
    const absorb=animate&&live&&arrivalAge>0?clamp(arrivalAge/.36):0
    const show=use&&(!animate?true:absorb<1)
    message.visible=show
    if(show){
     const point=animate?progress:1
-    const param=p0+(p1-p0)*(forward?point:1-point)
-    const lift=Math.sin(clamp(point)*Math.PI)
-    message.position.copy(line.getPointAt(param,tmp))
-    message.position.y+=(mid?.21+.055*lift:.29+.59*lift)+absorb*.16
-    if(mid&&compact)message.position.z+=.212*lift
+    const lift=flight(message.position,point)
+    message.position.y+=absorb*.16
     message.rotation.z=(point-.5)*(forward?-.33:.33)+absorb*dir*.7
     const pop=animate?clamp(t/.09):1
     const base=mid?.76+.4*lift:(.68+lift*.74)*Math.max(1,480/world.clientWidth)
@@ -654,10 +743,7 @@ function createFloor(T,world,still,state,lost){
     if(animate&&use&&absorb<1&&t<travel+.05){
      const u=clamp((t-(k+1)*.042)/travel)
      if(u>.01){
-      const lift=Math.sin(clamp(u)*Math.PI)
-      dot.position.copy(line.getPointAt(p0+(p1-p0)*(forward?u:1-u),tmp))
-      dot.position.y+=(mid?.165:.245)+(mid?.04:.5)*lift
-      if(mid&&compact)dot.position.z+=.212*lift
+      flight(dot.position,easeInOut(u))
       dot.scale.setScalar(Math.max(.001,(.09-k*.017)*(1-absorb)*clamp(t/.1)))
       ok=true
      }
@@ -716,10 +802,33 @@ function createFloor(T,world,still,state,lost){
   still.hidden=true
   world.parentNode.dataset.mode='3d'
  }
+ let slowFrames=0,economy=false
+ function resolution(width){
+  return economy?Math.min(1,720/width):Math.min(Math.max(1.5,devicePixelRatio),2,1640/width)
+ }
+ function simplify(){
+  economy=true
+  const replacements=new Map([
+   [sphere,new T.SphereGeometry(1,10,8)],
+   [tube,new T.CylinderGeometry(1,1,1,16)],
+   [rounded,shellGeometry(T,3.12,24,16)],
+   [cap,shellGeometry(T,5.7,20,12)]
+  ])
+  scene.traverse(mesh=>{
+   const replacement=replacements.get(mesh.geometry)
+   if(replacement)mesh.geometry=replacement
+  })
+  for(const geometry of replacements.keys())geometry.dispose()
+  renderer.setPixelRatio(resolution(world.clientWidth))
+ }
  function tick(now){
   const t=elapsed-start
-  const busy=state().event.phase==='running'||t<1.15
-  if(now-last>=1000/(busy?26:12)){
+  const busy=walking||state().event.phase==='running'||t<1.15
+  if(now-last>=1000/(busy?30:12)-.5){
+   if(!economy&&last&&busy){
+    slowFrames=now-last>85?slowFrames+1:0
+    if(slowFrames>=5)simplify()
+   }
    if(last)elapsed+=Math.min(.12,(now-last)/1000)
    last=now;draw()
   }
@@ -733,13 +842,13 @@ function createFloor(T,world,still,state,lost){
   size(){
    const {clientWidth:w,clientHeight:h}=world
    if(!w||!h)return
-   renderer.setPixelRatio(Math.min(Math.max(1.5,devicePixelRatio),2,1640/w))
+   renderer.setPixelRatio(resolution(w))
    renderer.setSize(w,h,false)
    draw()
   },
   show(shown,motion){
    cancelAnimationFrame(frame)
-   active=shown;animate=motion;last=0
+   active=shown;animate=motion;last=0;slowFrames=0
    draw()
    if(active&&animate)frame=requestAnimationFrame(tick)
   },

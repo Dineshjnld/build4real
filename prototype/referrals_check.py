@@ -1,5 +1,7 @@
+import os
+from uuid import uuid4
 import requests
-base='http://127.0.0.1:8746'
+base='http://127.0.0.1:'+str(int(os.environ.get('B4R_PORT','8746')))
 url=base+'/api/workspace'
 def post(s,op,deny=False,**kw):
  r=s.post(url,json=dict(op=op,confirm=True,**kw),headers={'Origin':base},timeout=10)
@@ -33,6 +35,14 @@ try:
  post(a,'approve_referral',id=t)
  post(a,'referral_note',id=t,body='Synthetic message')
  assert 'Synthetic message' in str(get(b)) and 'Provider-owl' in str(get(a))
+ key=str(uuid4())
+ for _ in range(2):
+  assert post(a,'referral_note',id=t,body='Retry sample',requestId=key)==t
+ post(a,'referral_note',True,id=t,body='Changed message',requestId=key)
+ post(a,'referral_note',True,id=t,body='Invalid request',requestId='invalid')
+ thread=next(row for row in get(b)['threads'] if row['id']==t)
+ assert [n['body'] for n in thread['notes']]==['Synthetic message','Retry sample']
+ assert key not in str(thread)
  post(c,'referral_note',True,id=t,body='blocked')
  assert t not in str(get(c))
  post(a,'forget_memory',revision=rev)

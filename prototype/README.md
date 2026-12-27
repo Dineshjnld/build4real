@@ -106,14 +106,14 @@ Use the country filter across Discover, Opportunities, Projects and Startups. On
 
 The optional Astra navigator calls a locality lookup tool and returns a suggested search radius. The separate Astra career agent calls a server-side role filter. Both use gpt-6.3-astra, receive the submitted query, and have no publishing capability. The seven city-role records include one role with two locations. The sources are [SandSpace](https://www.sandspacetechnologies.com/careers), [Fluentgrid](https://fluentgrid.com/jobs/database-engineer-postgresql/) and [Skyroot](https://www.skyroot.in/careers). Listings are a manual snapshot, not a live vacancy feed. Run `python india_check.py` for local checks. Appending `--live` or running `python scout_check.py` incurs model usage.
 
-For local city commands, first install the optional SDK environment from this directory.
+Offline shortlist parsing and basic map planning use deterministic local Python and need no agent SDKs. Install the optional provider SDK environment below only for model-backed scouting, navigation and query interpretation.
 
 ```powershell
 uv venv --python 3.12 "$env:LOCALAPPDATA/Build4Real/agents-env"
 uv pip install --python "$env:LOCALAPPDATA/Build4Real/agents-env/Scripts/python.exe" -r agent-requirements.txt
 ```
 
-The launcher detects the Windows environment and starts the loopback city service on 8748. Run `python city_check.py` with the app running. Local search uses LangGraph to route a Neuro-SAN coded tool, a Google ADK function tool and an OpenAI Agents SDK skill filter. Exact city names also work without the service.
+The launcher detects the Windows environment and starts the loopback city service on 8748. Run `python city_check.py` with the app running. Offline search uses bounded deterministic parsers and stays available without model providers. OpenAI Agents SDK and Google ADK are loaded only for their explicit provider-backed routes; local planning does not import them.
 
 In Discover, use “online hackathons” for local search. Optional OpenAI and Gemini modes send search text with a fixed city and category catalog to the selected provider. Models return structured filters. The browser calculates counts from listings and never takes URLs from model output. Use fictional queries only. The planner allows four attempts per minute and twelve per hour per service process, separately from the chat gateway. These are request limits, not monetary caps.
 
@@ -131,7 +131,7 @@ Review locally using `python review_startup.py --events list`. Verify the organi
 
 Owners can opt into project hub display after publishing and remove it from Workspace. Visible Discover tabs refresh every 15 seconds. City points are approximate. Company links are manually selected public pages, with no claim of partnership or current vacancies.
 
-Run these commands from this folder with Rust, Python 3, and PostgreSQL 18 command-line tools including initdb and pg_ctl on PATH. The demo starts a separate loopback database on port 55476. Keep its data and credentials under the current user's local application data directory.
+Run these commands from this folder with Rust, Python 3, and PostgreSQL 18 command-line tools including initdb and pg_ctl on PATH. The local demo starts a separate loopback database on port 55476. Keep its data and credentials under the current user's local application data directory.
 
 ```powershell
 cargo build --locked --manifest-path partner/Cargo.toml
@@ -150,6 +150,14 @@ Run checks in a second terminal with requests, Python Playwright and Chrome inst
 - `python -X utf8 live_check.py --peer` uses real model calls with synthetic inputs.
 
 Ctrl+C stops the web services. Run `python devdb.py stop` separately to stop PostgreSQL. Data persists across restarts. Demo profiles expire after seven days. New demo profiles created under demo-v2 are automatically removed from the live database after expiry. The Rust service checks on startup and every minute while running, removing up to 100 per batch and retrying full batches after one second. Workspace allows early deletion. Earlier demo-v1 profiles are excluded from automatic removal. Delete them in Workspace before expiry. The seven-day demo policy applies to fictional testing only. Production retention, holds, backup erasure, authentication and recovery remain separate release gates.
+
+## Hosted Postgres configuration
+
+The Docker app no longer starts PostgreSQL inside its container. It requires `B4R_DB` (or `DATABASE_URL`) to point to an externally provisioned PostgreSQL database and requires TLS. Its Rust process still must connect as the restricted `b4r_app` role. `B4R_FEED_DB` is optional and uses the separate `b4r_feed` role to refresh only the public referral catalog. Moderation credentials are never passed to the application process.
+
+For a new database, run `python provision_db.py` once from a trusted operator environment with `B4R_MIGRATION_DB`, `B4R_APP_DB_PASSWORD`, `B4R_REVIEW_DB_PASSWORD`, and `B4R_FEED_DB_PASSWORD` set there. The migration URL must be TLS-enabled and its login must be allowed to create roles and schema objects. The script creates restricted roles and applies numbered SQL migrations with checksums. It does not seed sample profiles or projects. Do not put the migration URL or role passwords in the web service environment. Configure the app with the `b4r_app` URL and, when catalog refresh is wanted, the `b4r_feed` URL. Use provider-managed secret settings; never commit these values.
+
+The Render runtime accepts a same-region internal Postgres URL with `sslmode=require`; use `verify-full` when the database provider supplies a CA chain supported by the runtime. The application fails closed when the URL is missing or permits plaintext fallback. Free database plans have lifecycle and availability limits; see [database and recovery notes](../docs/database.md) before using one for persistent accounts.
 
 Run `python retention_check.py` against the local Rust app to test expiry using three unique synthetic profiles. The test waits up to 80 seconds for the running cleanup worker. It changes only the synthetic records' timestamps and cleans up its own fixtures.
 
@@ -211,11 +219,11 @@ The launcher keeps the database credentials in separate files under the same loc
 
 Use “On-site Flutter and Kotlin jobs, online hackathons” to require both skills for a role and search online events independently. “Python or React” accepts either skill. Work arrangements include remote, hybrid, on-site and field-based. Jobs without a listed arrangement are excluded when one is requested. A volunteer project currently has one skill, so it cannot satisfy two distinct required skills. The local parser rejects mixed AND/OR expressions. Run `python criteria_check.py` for mobile checks. Adding `--live` sends a fictional query to Astra and can incur API charges.
 
-Open Discover, select Build shortlist and use Search locally. Example request — “Entry-level Python jobs, projects up to 90 minutes and online hackathons in the next 30 days”. The loopback service runs three parallel LangGraph branches. A Neuro-SAN coded tool recognizes hub names, skill tags and experience. A Google ADK function tool extracts event categories, attendance and dates. An OpenAI Agents SDK function tool extracts a project time budget. These are deterministic rules. No hosted model or API key is needed for this path. The browser intersects the resulting filters with the current agent results. The separate Ask Astra button submits the typed text to OpenAI and may incur usage fees.
+Open Discover, select Build shortlist and use Search locally. Example request — “Entry-level Python jobs, projects up to 90 minutes and online hackathons in the next 30 days”. The loopback service uses bounded deterministic Python parsers for skills, experience, employer, time and event filters. It does not import an agent framework, contact a model or require an SDK environment for this path. The browser intersects the resulting filters with current agent results. The separate Ask Astra button submits the typed text to OpenAI and may incur usage fees.
 
 Local text matching recognizes one hub from assets/hubs.json, known skills, an experience level, one project time budget and one event category, attendance mode and time horizon. Use the map to focus a city outside that vocabulary before submitting the remaining filters. Skills are alternatives. Unrecognized terms may require rephrasing. Earlier matches remain on screen after a rejected request. Use map filters only clears the typed criteria.
 
-Run local_shortlist_check.py with the agents environment to test concurrent tool calls with socket connections disabled during planning. Run `python shortlist_check.py` with the services running for mobile and desktop coverage. Add `--live` to also exercise Astra.
+Run `python local_shortlist_check.py` with system Python 3.12+ to test the no-SDK parser, lazy provider imports, concurrent requests and socket-free behavior. Run `python shortlist_check.py` with the services running for mobile and desktop coverage. Add `--live` to also exercise Astra.
 
 ## Map service startup and fallback
 

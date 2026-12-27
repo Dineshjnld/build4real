@@ -199,8 +199,11 @@ Edited files. Each one has a line near its top saying that it was changed:
   agent or partner call that would start after the 90 seconds ask the same clock, so a
   call that starts while a dialog is open is not skipped as late. An agent whose model
   calls tools on every step until its steps run out fails, instead of giving an empty
-  answer. The LangChain runner (`?runner=langchain`) still gives the empty answer: its
-  loop is in the prebuilt `generated/agent-runner.bundle.js`.
+  answer. The LangChain runner (`?runner=langchain`) uses the external model step helper
+  in `runner.js` to reject a tool request on its final available step. It checks the
+  original argument fragments for complete JSON before accepting assembled calls.
+  Both runners validate the whole batch before dispatch, reject duplicate nonempty
+  call IDs within a batch and allow up to 32 calls per response.
 
 Private context. A value such as a booking code can go to the visitor without any model
 seeing it, as neuro-san's sly_data does. No model request ever holds sly_data.

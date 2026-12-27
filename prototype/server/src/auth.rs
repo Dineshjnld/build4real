@@ -1,30 +1,18 @@
 use super::*;
 use axum::Extension;
-use serde::Deserialize;
-use std::{
-    collections::HashMap,
-    sync::{Arc, Mutex},
-    time::{Duration, Instant},
-};
+use serde::{Deserialize, Serialize};
+use std::{sync::Arc, time::Duration};
 use webauthn_rs::prelude::*;
 
 type Tx<'a> = sqlx::Transaction<'a, sqlx::Postgres>;
 const TTL: Duration = Duration::from_secs(120);
 pub(super) struct Auth {
     web: Webauthn,
-    flows: Mutex<HashMap<String, (Instant, Flow)>>,
-    starts: Mutex<Vec<Instant>>,
 }
+#[derive(Serialize, Deserialize)]
 enum Flow {
     Register(Session, String, PasskeyRegistration),
     Verify(Option<Session>, DiscoverableAuthentication),
-}
-impl Auth {
-    pub(super) fn discard_expired(&self) {
-        if let Ok(mut flows) = self.flows.lock() {
-            flows.retain(|_, (at, _)| at.elapsed() < TTL);
-        }
-    }
 }
 pub(super) fn setup() -> Result<Arc<Auth>, Box<dyn std::error::Error>> {
     let rp = if hosted(){Url::parse(&origin())?}else{Url::parse(&format!("http://localhost:{}", port()))?};
@@ -32,11 +20,7 @@ pub(super) fn setup() -> Result<Arc<Auth>, Box<dyn std::error::Error>> {
         .rp_name("Build4Real demo")
         .timeout(TTL)
         .build()?;
-    Ok(Arc::new(Auth {
-        web,
-        flows: Mutex::new(HashMap::new()),
-        starts: Mutex::new(Vec::new()),
-    }))
+    Ok(Arc::new(Auth { web }))
 }
 fn invalid() -> Fail {
     Fail(
@@ -101,7 +85,7 @@ pub(super) fn device(h: &HeaderMap) -> String {
     };
     format!("{browser} on {os}")
 }
-#[derive(PartialEq, Eq)]
+#[derive(PartialEq, Eq, Serialize, Deserialize)]
 pub(super) struct Session {
     pub owner: String,
     id: String,
@@ -175,6 +159,28 @@ pub(super) struct Begin {
     confirm: bool,
     label: Option<String>,
 }
+async fn reserve_start(pool: &PgPool) -> Result<(), Fail> {
+    let mut tx = pool.begin().await?;
+    sqlx::query("SELECT pg_advisory_xact_lock(hashtext('build4real:auth-start-capacity'))")
+        .execute(&mut *tx)
+        .await?;
+    sqlx::query("DELETE FROM auth_start_attempts WHERE created<=now()-interval '1 minute'")
+        .execute(&mut *tx)
+        .await?;
+    let attempts = sqlx::query_scalar::<_, i64>(
+        "SELECT count(*) FROM auth_start_attempts WHERE created>now()-interval '1 minute'",
+    )
+    .fetch_one(&mut *tx)
+    .await?;
+    if attempts >= 60 {
+        return Err(limit());
+    }
+    sqlx::query("INSERT INTO auth_start_attempts DEFAULT VALUES")
+        .execute(&mut *tx)
+        .await?;
+    tx.commit().await?;
+    Ok(())
+}
 pub(super) async fn begin(
     State(pool): State<PgPool>,
     Extension(auth): Extension<Arc<Auth>>,
@@ -185,14 +191,7 @@ pub(super) async fn begin(
     if !input.confirm {
         return Err(bad());
     }
-    {
-        let mut times = auth.starts.lock().map_err(|_| limit())?;
-        times.retain(|t| t.elapsed() < Duration::from_secs(60));
-        if times.len() >= 60 {
-            return Err(limit());
-        }
-        times.push(Instant::now());
-    }
+    reserve_start(&pool).await?;
     let current = session(&pool, &h).await?;
     let (public, flow) = match (input.op.as_str(), current, input.label) {
         ("register", Some(s), Some(name)) => {
@@ -251,15 +250,46 @@ pub(super) async fn begin(
     let code = sqlx::query_scalar::<_, String>("SELECT gen_random_uuid()::text")
         .fetch_one(&pool)
         .await?;
-    let mut pending = auth.flows.lock().map_err(|_| limit())?;
-    pending.retain(|_, (at, _)| at.elapsed() < TTL);
+    let state = serde_json::to_value(&flow).map_err(|_| invalid())?;
+    let flow_owner = match &flow {
+        Flow::Register(session, _, _) | Flow::Verify(Some(session), _) => {
+            Some(session.owner.clone())
+        }
+        Flow::Verify(None, _) => None,
+    };
+    let mut tx = pool.begin().await?;
+    // Keep capacity and replacement atomic across app replicas. Ceremony state
+    // stays server-side; the browser receives only a random lookup token.
+    sqlx::query("SELECT pg_advisory_xact_lock(hashtext('build4real:auth-flow-capacity'))")
+        .execute(&mut *tx)
+        .await?;
+    sqlx::query("DELETE FROM auth_flows WHERE expires<=now()")
+        .execute(&mut *tx)
+        .await?;
     if let Some(old) = cookie(&h, "b4r_flow=") {
-        pending.remove(old);
+        sqlx::query("DELETE FROM auth_flows WHERE flow_hash=sha256(convert_to($1,'UTF8'))")
+            .bind(old)
+            .execute(&mut *tx)
+            .await?;
     }
-    if pending.len() >= 128 {
+    let pending = sqlx::query_scalar::<_, i64>(
+        "SELECT count(*) FROM auth_flows WHERE expires>now()",
+    )
+        .fetch_one(&mut *tx)
+        .await?;
+    if pending >= 128 {
         return Err(limit());
     }
-    pending.insert(code.clone(), (Instant::now(), flow));
+    sqlx::query(
+        "INSERT INTO auth_flows(flow_hash,state,expires,owner_id)
+         VALUES (sha256(convert_to($1,'UTF8')),$2,now()+interval '120 seconds',$3::uuid)",
+    )
+    .bind(&code)
+    .bind(state)
+    .bind(flow_owner)
+    .execute(&mut *tx)
+    .await?;
+    tx.commit().await?;
     Ok((
         [(
             "set-cookie",
@@ -301,15 +331,16 @@ pub(super) async fn finish(
 ) -> Result<Response, Fail> {
     guard(&h)?;
     let code = cookie(&h, "b4r_flow=").ok_or_else(invalid)?;
-    let (at, flow) = auth
-        .flows
-        .lock()
-        .map_err(|_| limit())?
-        .remove(code)
-        .ok_or_else(invalid)?;
-    if at.elapsed() >= TTL {
-        return Err(invalid());
-    }
+    let stored = sqlx::query_scalar::<_, Value>(
+        "DELETE FROM auth_flows
+         WHERE flow_hash=sha256(convert_to($1,'UTF8')) AND expires>now()
+         RETURNING state",
+    )
+    .bind(code)
+    .fetch_optional(&pool)
+    .await?
+    .ok_or_else(invalid)?;
+    let flow = serde_json::from_value::<Flow>(stored).map_err(|_| invalid())?;
     let current = session(&pool, &h).await?;
     let mut tx = pool.begin().await?;
     let (owner, key) = match flow {

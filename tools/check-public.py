@@ -9,6 +9,15 @@ import json
 
 from playwright.sync_api import sync_playwright
 
+REPO = Path(__file__).resolve().parents[1]
+VERCEL_CONFIG = json.loads((REPO / "vercel.json").read_text("utf-8"))
+PUBLIC_CSP = next(
+    header["value"]
+    for rule in VERCEL_CONFIG["headers"]
+    for header in rule["headers"]
+    if header["key"].lower() == "content-security-policy"
+)
+
 
 class PreviewServer(ThreadingHTTPServer):
     # A cold start requests the page, fonts, module graph and catalog in parallel.
@@ -22,6 +31,10 @@ class Handler(SimpleHTTPRequestHandler):
 
     def log_message(self, *args):
         pass
+
+    def end_headers(self):
+        self.send_header("Content-Security-Policy", PUBLIC_CSP)
+        super().end_headers()
 
     def handle(self):
         try:

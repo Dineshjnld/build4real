@@ -23,7 +23,7 @@ with sync_playwright() as pw:
  q=p.locator
  p.get_by_role('button',name='Runs',exact=True).click()
  meter=q('.chat-usage')
- expect(meter).to_contain_text('No model calls')
+ expect(meter).to_contain_text('No provider calls recorded')
  for i in [1,2]:
   q('#ask').click()
   q('#ns-input').fill('SyntheticPrompt'+str(i))
@@ -55,7 +55,7 @@ with sync_playwright() as pw:
   assert not issues,issues
  q('#ask').click()
  q('#ns-newchat').click()
- expect(meter).to_contain_text('No model calls')
+ expect(meter).to_contain_text('No provider calls recorded')
  p.keyboard.press('Escape')
  q('.scout-switch [data-view=messages]').click()
  expect(events).to_contain_text('No chat traffic yet')

@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="assets/agent-avatar.css">
 <link rel="stylesheet" href="assets/project-agent.css">
 <link rel="stylesheet" href="assets/referral-agents.css">
-<meta name="theme-color" content="#f6f6f3"></head>
+<meta name="theme-color" content="#f6f6f3"><link rel="agent-manifest" href="./agent-manifest.json"></head>
 <body data-screen="home" data-theme="light" class="site-view"><a href="#home-title" id="skip-main">Skip to main content</a><header><a class="brand" href="#home"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" width="34" height="34" aria-hidden="true"><path fill="#095b47" fill-rule="evenodd" d="M5 3h15a10 10 0 010 20H5zm7 7v6h8a3 3 0 000-6z"/><path fill="#b5db36" fill-rule="evenodd" d="M10 17h15a10 10 0 110 20H10zm7 7v6h8a3 3 0 000-6z"/><path fill="#598714" d="M10 17h15l4 1a10 10 0 01-9 5H10z"/></svg><span>Build4Real</span></a>
 <button type="button" id="rail-toggle" aria-label="Hide navigation" aria-controls="primary-links" aria-expanded="true" aria-keyshortcuts="Control+Backslash Meta+Backslash">
  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.75" y="4" width="18.5" height="16" rx="3"/><path d="M9 4v16"/><path class="rail-arrow" d="m16.5 9-3 3 3 3"/></svg>
@@ -17,26 +17,25 @@
 <nav id="primary-links" aria-label="Main">
  <a href="#home"><span>Discover</span></a>
  <a href="#projects"><span>Projects</span></a>
- <a href="#builders"><span>Builders</span></a>
- <a href="#mission" title="Agent network and observability"><span>Network</span></a>
+ <a href="#opportunities"><span>Jobs</span></a>
+ <a href="#referrals"><span>Referrals</span></a>
  <a href="#messages"><span>Messages</span></a>
  <button class="rail-all" id="more-trigger" type="button" aria-expanded="false" aria-controls="more-views" popovertarget="more-views">More</button>
 </nav>
-<div class="tools"><a id="my-agent" href="#agent" aria-label="My agent" title="My agent"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="6.8" width="18" height="14.2" rx="5"/><path d="M12 6.8V3M10 3h4M8.5 12.5v2.8M15.5 12.5v2.8M1 13v2M23 13v2"/></svg><span>My agent</span></a><a id="my-profile" href="#profile" aria-label="My profile" title="My profile"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4.5 20v-1a5 5 0 0 1 5-5h5a5 5 0 0 1 5 5v1"/></svg><span>My profile</span></a><button id="work-menu" aria-label="Workspace shortcuts" aria-haspopup="dialog" aria-keyshortcuts="Control+. Meta+." title="Workspace shortcuts (Ctrl + .)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M9 9H6a3 3 0 1 1 3-3v12a3 3 0 1 1-3-3h12a3 3 0 1 1-3 3V6a3 3 0 1 1 3 3Z"/></svg><span>Shortcuts</span></button><button id="show" data-count="0" aria-label="My plan (0)" title="My plan (0)"><span>My plan</span><b class="plan-badge" aria-hidden="true">0</b></button> <button id="ask" class="primary" aria-haspopup="dialog" aria-controls="bot"><span>Ask AI</span></button></div></header>
+<div class="tools"><a id="my-agent" href="#agent" aria-label="My agent" title="My agent"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="6.8" width="18" height="14.2" rx="5"/><path d="M12 6.8V3M10 3h4M8.5 12.5v2.8M15.5 12.5v2.8M1 13v2M23 13v2"/></svg><span>My agent</span></a><a id="my-profile" href="#profile" aria-label="My profile" title="My profile"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4.5 20v-1a5 5 0 0 1 5-5h5a5 5 0 0 1 5 5v1"/></svg><span>My profile</span></a><button id="work-menu" aria-label="Workspace shortcuts" aria-haspopup="dialog" aria-keyshortcuts="Control+. Meta+." title="Workspace shortcuts (Ctrl + .)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M9 9H6a3 3 0 1 1 3-3v12a3 3 0 1 1-3-3h12a3 3 0 1 1-3 3V6a3 3 0 1 1 3 3Z"/></svg><span>Shortcuts</span></button><button id="show" data-count="0" aria-label="My plan 0 saved" title="My plan (0)"><span>My plan</span> <b class="plan-badge">0</b></button> <button id="ask" class="primary" aria-haspopup="dialog" aria-controls="bot"><span>Ask AI</span></button></div></header>
 <div id="more-views" role="navigation" aria-label="More destinations" popover="auto">
  <div class="view-group">
   <h2>Explore</h2>
   <div id="more-places">
-   <a href="#discover">Map</a><a href="#opportunities">Jobs &amp; events</a>
-   <a href="#startups">Companies</a><a href="#referrals">Referrals</a>
+   <a href="#discover">Map</a><a href="#builders">Builders</a>
+   <a href="#startups">Companies</a><a href="#workspace">Workspace</a>
   </div>
  </div>
  <div class="view-group">
-  <h2>Tools</h2>
+  <h2>Agent tools</h2>
   <div>
-   <a href="#workspace">Workspace</a><a href="#studio">Agent studio</a>
-   <a href="#playground">Playground</a><a href="#knowledge">Knowledge</a>
-   <a href="/assets/start.html" class="guide-link">Field guide</a>
+   <a href="#mission">Agent network</a><a href="#studio">Agent studio</a>
+   <a href="#workspace/profile">Set up my agent</a><a href="#agent/log">Activity history</a><a href="#playground">Playground</a><a href="#knowledge">Knowledge</a>
   </div>
  </div>
  <div class="view-actions">
@@ -132,7 +131,7 @@
     <div id="earth-places"></div>
    </div>
    </div>
-   <div id="hub-strip" aria-label="Featured cities"></div>
+   <div id="hub-strip" role="group" aria-label="Featured cities"></div>
   </section>
   <footer class="explore-footer"><span id="explore-source"></span><a href="assets/cities/credits.txt" target="_blank" rel="noreferrer">Photo credits</a></footer>
  </div>
@@ -237,7 +236,7 @@
     <button id="show-scan" aria-controls="scan-detail" aria-expanded="false">View checks</button></div>
   </div>
   <div id="agents"></div>
-  <div class="scan-actions"><button id="run-agents">Refresh</button></div>
+  <div class="scan-actions"><a href="#agent">Agent room</a><button id="run-agents">Refresh</button></div>
  </div>
  <div id="scan-detail" hidden>
   <div class="scan-head"><strong>Local checks</strong><span id="scan-area"></span><button id="scan-filter">Edit filters</button></div>
@@ -248,8 +247,8 @@
 </section>
 <button id="city-insight" hidden></button>
 <div id="city-sort"><h3>Explore cities <span id="city-total"></span></h3><select id="city-order" aria-label="Sort cities"><option value="roles">Top roles</option><option value="listings">Most listings</option><option value="name">City name</option></select></div>
-<div id="suggested" aria-label="Cities with listings"></div>
-<button id="try-scout">Find roles with Astra</button>
+<div id="suggested" role="group" aria-label="Cities with listings"></div>
+<button id="try-scout">Find roles with AI Scout</button>
 </div>
 <section id="city-desk" aria-label="City explorer" hidden>
 <details id="compare-picker"><summary>Compare cities</summary>
@@ -273,13 +272,13 @@
 <input type="search" id="locality" placeholder="City, village or locality" aria-label="Locality" maxlength="140">
 <label>Within <input type="number" id="radius" min="1" max="500" value="50" required> km</label>
 <button class="primary">Search locally</button></form>
-<button id="india-ai">✧ Ask Astra to locate a place</button>
-<small>Only the Astra button sends search text to OpenAI. Charges may apply.</small>
+<button id="india-ai">✧ Ask AI to locate a place</button>
+<small>Only the AI button sends search text to OpenAI. Charges may apply.</small>
 <p id="india-status" role="status"></p><div id="places"></div><div id="nearby"></div>
 <small>Approximate locations adapted from <a href="https://www.geonames.org/" target="_blank" rel="noreferrer">GeoNames</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a></small>
 </section>
 <div id="standard-search">
-<label class="planner">Search mode <select id="planner"><option value="plan">Local</option><option value="scout">Astra · Career agent</option><option value="openai">OpenAI · Compare</option><option value="gemini">Gemini</option></select></label>
+<label class="planner">Search mode <select id="planner"><option value="plan">Local</option><option value="scout">Build4Real AI · Career scout</option><option value="openai">OpenAI · Compare</option><option value="gemini">Gemini</option></select></label>
 <small id="ai-disclosure" hidden>Only your search text goes to the selected AI provider. Avoid personal details. Provider charges may apply.</small>
 <form id="city-form"><input id="city-query" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="world-results" autocomplete="off" required maxlength="150" aria-label="Ask the map" placeholder="Search a city or ask the map"><button class="primary" aria-label="Explore city">→</button></form>
 <div id="world-results" role="listbox" aria-label="Matching cities" hidden></div>
@@ -343,8 +342,8 @@
 <label for="brief-query">What should Scout find?</label>
 <textarea id="brief-query" required maxlength="200" rows="3" placeholder="Entry-level Python jobs, projects up to 90 minutes and online hackathons in the next 30 days"></textarea>
 <small>Use “Python and React” for both skills or “Python or React” for either. Try “On-site Flutter jobs” to filter by work arrangement.</small>
-<small>Only this text goes to OpenAI when you ask Astra. Charges may apply. Leave out personal information.</small>
-<div class="brief-actions"><button id="brief-local" class="primary">Search locally</button><button id="brief-astra">Ask Astra</button><button type="reset">Use map filters only</button></div>
+<small>Only this text goes to OpenAI when you ask AI. Charges may apply. Leave out personal information.</small>
+<div class="brief-actions"><button id="brief-local" class="primary">Search locally</button><button id="brief-astra">Ask AI</button><button type="reset">Use map filters only</button></div>
 </form>
 <section id="refinements" hidden aria-label="Refine shortlist">
 <div id="criteria" aria-label="Applied search filters"></div>
@@ -373,14 +372,14 @@
 <section id="project-tools" hidden>
 <form id="ask-projects"><label for="project-intent">Narrow these projects</label>
 <input id="project-intent" required maxlength="145" placeholder="Python or React in Vijayawada, up to 90 minutes">
-<small>Ask Astra sends only this request to OpenAI. Charges may apply. Matching runs locally within your map filters.</small>
-<div><button class="primary">Ask Astra</button> <button type="reset">Clear request</button></div></form>
+<small>Ask AI sends only this request to OpenAI. Charges may apply. Matching runs locally within your map filters.</small>
+<div><button class="primary">Ask AI</button> <button type="reset">Clear request</button></div></form>
 <p id="project-plan" role="status"></p>
 </section>
 <section id="event-tools" hidden>
 <form id="ask-events"><label for="event-intent">Describe the events you want</label><input id="event-intent" required maxlength="145" placeholder="Coding contests under 3 hours in the next 30 days">
-<small>Ask Astra sends this text to OpenAI. Charges may apply. The listing search runs locally.</small>
-<button class="primary">Ask Astra</button></form>
+<small>Ask AI sends this text to OpenAI. Charges may apply. The listing search runs locally.</small>
+<button class="primary">Ask AI</button></form>
 <div id="quick-events"><button data-kind="short">Up to 2 hours</button><button data-kind="weekend">Weekend starts</button><button data-kind="beginner">Beginner friendly</button><button data-kind="all">Clear</button></div>
 <p id="event-plan" role="status"></p>
 <details id="contest-plan">
@@ -501,5 +500,4 @@
  </section>
  <div class="guide-return"><div class="ask-delivery" role="status" id="ask-delivery"></div><button type="button" id="guide-resume">Guides</button></div>
 </template>
-</main><script src="assets/supercluster.js"></script><script type="module" src="./workspace.js"></script><script type="module" src="./app.js"></script></body></html>
-
+</main><script src="assets/supercluster.js"></script><script type="module" src="./workspace.js"></script><script type="module" src="./app.js"></script><script type="module" src="./assets/route-walker.js"></script></body></html>

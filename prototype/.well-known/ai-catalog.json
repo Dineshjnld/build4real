@@ -1,0 +1,38 @@
+{
+  "schema": "nanda-ai-catalog/v1",
+  "id": "build4real",
+  "name": "Build4Real",
+  "summary": "Open-web career, referral, hackathon, and open-source collaboration agent network with local sly_data privacy isolation.",
+  "homepage": "https://build4real.onrender.com/",
+  "llmsTxt": "https://build4real.onrender.com/llms.txt",
+  "protocols": {
+    "nsdeploy": "https://build4real.onrender.com/.well-known/nsdeploy.json",
+    "a2a": "https://build4real.onrender.com/.well-known/agent-card.json",
+    "mcpServerCard": "https://build4real.onrender.com/.well-known/mcp/server-card.json",
+    "agentManifest": "https://build4real.onrender.com/agent-manifest.json"
+  },
+  "agents": [
+    { "id": "navigator", "role": "entry", "network": "build4real" },
+    { "id": "directory_scout", "role": "specialist", "federatedPeers": ["hackathon_board"] },
+    { "id": "matcher", "role": "specialist" },
+    { "id": "referral_guide", "role": "specialist" },
+    { "id": "project_lead", "role": "specialist" }
+  ],
+  "federation": {
+    "imports": [
+      {
+        "slot": "hackathon_board",
+        "peer": "Deadline Desk",
+        "url": "https://deadline-desk-agent.pages.dev/deadline_desk",
+        "piiPolicy": "zero-pii"
+      }
+    ]
+  },
+  "datasets": [
+    {
+      "name": "gov-challenges",
+      "url": "https://build4real.onrender.com/assets/gov-challenges.json",
+      "description": "Curated official public civic and government innovation portals"
+    }
+  ]
+}

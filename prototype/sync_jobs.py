@@ -1,11 +1,11 @@
-"""Refresh only approved public Greenhouse boards. Never fetch listing URLs."""
+"""Refresh approved public Greenhouse, Lever, and Ashby boards. Never fetch listing URLs."""
 import json, re, html, os, tempfile,threading,time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime,timezone
 from pathlib import Path
 from feed_store import publish
 
-from urllib.request import build_opener,HTTPRedirectHandler
+from urllib.request import build_opener,HTTPRedirectHandler,Request
 
 assets=Path(__file__).with_name('assets')
 destination=assets/'jobs.json'
@@ -13,6 +13,9 @@ boards={'doordashindia':'DoorDash India','accordionindia':'Accordion India',
         'redwoodsoftware':'Redwood Software','envoyglobalinc':'Envoy Global','gitlab':'GitLab',
         'coherehealth':'Cohere Health','zenoti':'Zenoti','twilio':'Twilio',
         'stripe':'Stripe','groww':'Groww','druva':'Druva','mongodb':'MongoDB','elastic':'Elastic'}
+lever_boards={'palantir':'Palantir','plaid':'Plaid','mistral':'Mistral AI','wealthfront':'Wealthfront'}
+ashby_boards={'linear':'Linear','ramp':'Ramp','notion':'Notion','vercel':'Vercel'}
+all_boards={**boards,**lever_boards,**ashby_boards}
 # These boards use a branded destination. Enforce exact paths, including the job ID.
 branded={
     'stripe':('https://stripe.com/jobs/search','https://stripe.com/jobs/search?gh_jid={}'),
@@ -22,11 +25,19 @@ branded={
     'elastic':('https://jobs.elastic.co/jobs','https://jobs.elastic.co/jobs?gh_jid={0}&gh_jid={0}')
 }
 def destinations(board,key):
+    if board in lever_boards:
+        base='https://jobs.lever.co/'+board
+        return base,base+'/'+key
+    if board in ashby_boards:
+        base='https://jobs.ashbyhq.com/'+board
+        return base,base+'/'+key
     base='https://job-boards.greenhouse.io/'+board
     career,template=branded.get(board,(base,base+'/jobs/{}'))
     return career,template.format(key)
 places={c.casefold():c for c in json.loads((assets/'hubs.json').read_text('utf8'))}
-places.update({'bangalore':'Bengaluru','new york city':'New York','gurugram':'Gurugram','gurgaon':'Gurugram'})
+places.update({'bangalore':'Bengaluru','new york city':'New York','nyc':'New York',
+               'sf':'San Francisco','gurugram':'Gurugram','gurgaon':'Gurugram',
+               'new delhi':'Delhi','bengaluru':'Bengaluru'})
 INDIA_CITIES={'Hyderabad','Gurugram','Bengaluru','Chennai','Delhi','Mumbai','Pune','Noida','Kolkata',
               'Ahmedabad','Jaipur','Kochi','Indore','Coimbatore','Visakhapatnam','Vijayawada',
               'Tirupati','Nellore','Kakinada','Guntur','Warangal'}
@@ -95,13 +106,44 @@ def extract_skills(title,text):
 class NoRedirect(HTTPRedirectHandler):
     def redirect_request(self,*args):return None
 
-def fetch(board):
-    with build_opener(NoRedirect()).open('https://boards-api.greenhouse.io/v1/boards/'+board+'/jobs?content=true',timeout=15) as r:
+def fetch_json(url):
+    req=Request(url,headers={'User-Agent':'Build4Real-Jobs-Sync/1.0','Accept':'application/json'})
+    with build_opener(NoRedirect()).open(req,timeout=15) as r:
         raw=r.read(16*1024*1024+1)
         if len(raw)>16*1024*1024:raise ValueError('size')
-        data=json.loads(raw)
+        return json.loads(raw)
+
+def fetch(board):
+    if board in lever_boards:
+        data=fetch_json('https://api.lever.co/v0/postings/'+board+'?mode=json')
+        if not isinstance(data,list):raise ValueError('format')
+        return data
+    if board in ashby_boards:
+        data=fetch_json('https://api.ashbyhq.com/posting-api/job-board/'+board+'?includeCompensation=true')
         if not isinstance(data.get('jobs'),list):raise ValueError('format')
         return data['jobs']
+    data=fetch_json('https://boards-api.greenhouse.io/v1/boards/'+board+'/jobs?content=true')
+    if not isinstance(data.get('jobs'),list):raise ValueError('format')
+    return data['jobs']
+
+def resolve_location(location,is_remote=False):
+    raw=(location or '').strip()
+    has_remote=bool(is_remote or re.search(r'\bremote\b',raw,re.I))
+    parts=[p.strip() for p in re.split(r'[,;/|()]+',raw) if p.strip()]
+    matched_city=None
+    for part in parts:
+        cleaned=re.sub(r'\b(remote|hybrid|onsite|on-site|in-office)\b','',part,flags=re.I).strip(' -–')
+        candidate=places.get(cleaned.casefold())
+        if candidate:
+            if candidate=='Hyderabad' and 'pakistan' in raw.casefold():
+                continue
+            matched_city=candidate
+            break
+    if matched_city:
+        return matched_city,('Remote' if has_remote else None)
+    if has_remote:
+        return 'Remote','Remote'
+    return None,None
 
 def arrangement(text):
     """Accept explicit role declarations or employer workplace tags."""
@@ -135,19 +177,76 @@ def experience(text):
     if not int(low)<=int(high or 80)<=80:return None
     return [int(low),int(high) if high else None]
 
+def extract_lever(board,jobs,now):
+    rows={}
+    for job in jobs:
+        key=str(job.get('id') or '').strip()
+        if not key or not re.fullmatch(r'[A-Za-z0-9_-]{4,80}',key):continue
+        career,target=destinations(board,key)
+        hosted_url=str(job.get('hostedUrl') or '').rstrip('/')
+        if hosted_url and hosted_url!=target:continue
+        cats=job.get('categories') or {}
+        loc=str(cats.get('location') or '').strip()
+        workplace=str(job.get('workplaceType') or '').lower()
+        city,loc_mode=resolve_location(loc,is_remote=(workplace=='remote'))
+        if not city:continue
+        title=html.unescape(str(job.get('text') or '')).strip()
+        if not title or len(title)>180:continue
+        desc_parts=[str(job.get('descriptionPlain') or job.get('description') or ''),
+                    str(job.get('additionalPlain') or job.get('additional') or '')]
+        for lst in (job.get('lists') or []):
+            desc_parts.append(str(lst.get('text') or ''))
+            desc_parts.append(str(lst.get('content') or ''))
+        text=re.sub('<[^>]*>',' ',html.unescape(' '.join(desc_parts)))
+        tags=extract_skills(title,text)
+        stable=(key,city)
+        rows[stable]=dict(id=board+'-'+key,city=city,company=lever_boards[board],role=title,skills=tags,
+            years=experience(text),url=target,board=career,feed=board,
+            checked=now.isoformat(),deadline=None,source='Lever')
+        mode=loc_mode or ('Hybrid' if workplace=='hybrid' else 'On-site' if workplace=='onsite' else arrangement(text))
+        if mode:rows[stable]['mode']=mode
+    return list(rows.values())
+
+def extract_ashby(board,jobs,now):
+    rows={}
+    for job in jobs:
+        key=str(job.get('id') or '').strip()
+        if not key or not re.fullmatch(r'[A-Za-z0-9_-]{4,80}',key):continue
+        career,target=destinations(board,key)
+        job_url=str(job.get('jobUrl') or '').rstrip('/')
+        if job_url and job_url!=target:continue
+        loc=str(job.get('location') or '').strip()
+        is_remote=bool(job.get('isRemote')) or str(job.get('workplaceType') or '').lower()=='remote'
+        city,loc_mode=resolve_location(loc,is_remote=is_remote)
+        if not city:continue
+        title=html.unescape(str(job.get('title') or '')).strip()
+        if not title or len(title)>180:continue
+        raw_desc=str(job.get('descriptionPlain') or job.get('descriptionHtml') or '')
+        text=re.sub('<[^>]*>',' ',html.unescape(raw_desc))
+        tags=extract_skills(title,text)
+        stable=(key,city)
+        rows[stable]=dict(id=board+'-'+key,city=city,company=ashby_boards[board],role=title,skills=tags,
+            years=experience(text),url=target,board=career,feed=board,
+            checked=now.isoformat(),deadline=None,source='Ashby')
+        wt=str(job.get('workplaceType') or '').lower()
+        mode=loc_mode or ('Hybrid' if wt=='hybrid' else 'On-site' if wt in ('onsite','on-site') else arrangement(text))
+        if mode:rows[stable]['mode']=mode
+    return list(rows.values())
+
 def extract(board,jobs,now):
+    if board in lever_boards:
+        return extract_lever(board,jobs,now)
+    if board in ashby_boards:
+        return extract_ashby(board,jobs,now)
     rows={}
     for job in jobs:
         raw=job['absolute_url']
         key=str(job['id'])
         career,target=destinations(board,key)
         if not key.isascii() or not key.isdigit() or raw!=target:continue
-        location=job['location']['name'].strip()
-        city=places.get(location.split(',')[0].strip().casefold())
-        if not city or re.search(r'\b(remote|hybrid|or)\b|[;/]',location,re.I):continue
-        if any(x.strip().casefold() in places for x in location.split(',')[1:]):continue
-        if city=='Hyderabad' and location not in ('Hyderabad','Hyderabad, India','Hyderabad, Telangana, India'):continue
-        if city not in INDIA_CITIES:continue
+        location=(job.get('location') or {}).get('name','').strip()
+        city,loc_mode=resolve_location(location)
+        if not city:continue
         deadline=job.get('application_deadline')
         if deadline and datetime.fromisoformat(deadline)<=now:continue
         title=html.unescape(job['title']).strip()
@@ -160,7 +259,7 @@ def extract(board,jobs,now):
         rows[stable]=dict(id=board+'-'+key,city=city,company=boards[board],role=title,skills=tags,
             years=experience(text),url=target,board=career,feed=board,
             checked=now.isoformat(),deadline=deadline,source='Greenhouse')
-        mode=arrangement(text)
+        mode=loc_mode or arrangement(text)
         if mode:rows[stable]['mode']=mode
     return list(rows.values())
 
@@ -172,8 +271,8 @@ def snapshot(reader=fetch):
             return extract(b,raw,now),dict(board=b,available=True,received=len(raw))
         except Exception as e:
             return [],dict(board=b,available=False,reason=type(e).__name__)
-    with ThreadPoolExecutor(max_workers=3) as pool:
-        parts=list(pool.map(collect,boards))
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        parts=list(pool.map(collect,all_boards))
     return dict(checked=now.isoformat(),boards=[s for _,s in parts],jobs=[r for rows,_ in parts for r in rows])
 
 refresh_lock=threading.Lock()

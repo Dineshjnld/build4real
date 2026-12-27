@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "updated": "2026-12-26",
+  "description": "Curated official public-sector, government, and civic digital public goods innovation portals and open challenges.",
+  "challenges": [
+    {
+      "id": "sih-india",
+      "name": "Smart India Hackathon (SIH)",
+      "organizer": "Ministry of Education's Innovation Cell & AICTE, Government of India",
+      "region": "India",
+      "category": "Civic Hackathon",
+      "themes": ["Digital Public Infrastructure", "Smart Automation", "Clean Tech", "Healthcare", "Agriculture"],
+      "url": "https://www.sih.gov.in/",
+      "official": true
+    },
+    {
+      "id": "mygov-innovate-india",
+      "name": "Innovate India — MyGov Challenges",
+      "organizer": "MyGov / Digital India, Ministry of Electronics & IT",
+      "region": "India",
+      "category": "Government Innovation Portal",
+      "themes": ["GovTech", "Public Policy", "AI for India", "Open Innovation"],
+      "url": "https://innovateindia.mygov.in/",
+      "official": true
+    },
+    {
+      "id": "us-challenge-gov",
+      "name": "Challenge.gov — U.S. Federal Prize Competitions",
+      "organizer": "U.S. General Services Administration (GSA)",
+      "region": "United States / Global (select tracks)",
+      "category": "Government Innovation Portal",
+      "themes": ["Public Health", "Cybersecurity", "Climate", "Civic Data", "AI Safety"],
+      "url": "https://www.challenge.gov/",
+      "official": true
+    },
+    {
+      "id": "un-dpga",
+      "name": "Digital Public Goods Alliance (DPGA) Registry",
+      "organizer": "Digital Public Goods Alliance (UN-endorsed)",
+      "region": "Global",
+      "category": "Digital Public Goods",
+      "themes": ["Open Source", "SDGs", "Digital Public Infrastructure", "Open Standards"],
+      "url": "https://digitalpublicgoods.net/",
+      "official": true
+    },
+    {
+      "id": "eu-interoperable-europe",
+      "name": "Interoperable Europe Portal",
+      "organizer": "European Commission",
+      "region": "European Union / Global Open Source",
+      "category": "Civic Open Source",
+      "themes": ["Interoperability", "Open Source GovTech", "Digital Public Services"],
+      "url": "https://interoperable-europe.ec.europa.eu/",
+      "official": true
+    },
+    {
+      "id": "ogp-singapore",
+      "name": "Open Government Products (OGP) Public Tech",
+      "organizer": "GovTech Singapore",
+      "region": "Singapore / Global Open Source",
+      "category": "Civic Open Source",
+      "themes": ["Civic Engineering", "Public Infrastructure", "Open Source"],
+      "url": "https://www.open.gov.sg/",
+      "official": true
+    }
+  ]
+}

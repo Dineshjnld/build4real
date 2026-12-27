@@ -5,12 +5,14 @@ export const networkNodes=new Map([
  ['navigator',{title:'Navigator',description:'Routes your question to a specialist.'}],
  ['directory_scout',{title:'Directory scout',description:'Finds companies, roles and upcoming events by city.'}],
  ['website_read_directory',{title:'Directory search',description:'Reads public employer, job and event indexes.'}],
+ ['hackathon_board',{title:'Deadline Desk peer',description:'Federated HTTPS partner agent for live hackathon and prize contest deadlines (zero PII).'}],
  ['matcher',{title:'Task matcher',description:'Filters sample tasks by skill and available time.'}],
  ['website_read_open_tasks',{title:'Read tasks',description:'Reads open tasks from the fictional project board.'}],
  ['referral_guide',{title:'Referral guide',description:'Finds a practice question about testing, debugging or ownership.'}],
  ['website_read_referral_example',{title:'Sample question',description:'Reads a fictional referral question by topic. It cannot access candidate notes or messages.'}],
  ['project_lead',{title:'Project lead',description:'Looks up a sample project by ID and explains what the reviewer expects.'}],
- ['website_read_project_brief',{title:'Project brief',description:'Reads the first task and review criteria for a fictional project. It cannot join a team or post updates.'}]
+ ['website_read_project_brief',{title:'Project brief',description:'Reads the first task and review criteria for a fictional project. It cannot join a team or post updates.'}],
+ ['website_confirm_sample_commitment',{title:'Confirm sample commitment',description:'Records a fictional sample commitment locally after explicit visitor confirmation. Never contacts real people or submits an application.'}]
 ])
 export const networkName=id=>networkNodes.get(id)?.title
 // Follow the published links rather than relying on the order of tool definitions.
@@ -18,10 +20,10 @@ export function networkBranches(tools){
  const specs=new Map((Array.isArray(tools)?tools:[]).filter(t=>networkNodes.has(t?.name)).map(t=>[t.name,t]))
  const children=id=>{
   const links=specs.get(id)?.tools
-  return Array.isArray(links)?[...new Set(links)].filter(name=>specs.has(name)):[]
+  return Array.isArray(links)?[...new Set(links)].filter(name=>specs.has(name)||networkNodes.has(name)):[]
  }
  return children('navigator').filter(id=>id!=='navigator'&&!id.startsWith('website_'))
-  .map(id=>[id,children(id).filter(name=>name.startsWith('website_'))])
+  .map(id=>[id,children(id).filter(name=>name.startsWith('website_')||!specs.has(name))])
 }
 const labels=new Map([
  ['run','Ask AI'],['agent','Agent'],['model_call','Model'],['remote_call','Partner agent'],

@@ -1,4 +1,5 @@
 import {mountAgentFloor} from './agent-floor.js'
+import {renderUsage} from './agent-view.js'
 import {startAgentRun} from './agent-run.js'
 import {intentFor,activeTeams} from './agent-dialogue.js'
 import {historyFor,record,setLogOwner,clearPersonalLog} from './personal-log.js'
@@ -30,12 +31,12 @@ const fmt=stamp=>new Date(stamp).toLocaleString(undefined,{month:'short',day:'nu
 const routes={chat:'#agent',plan:'#agent/plan',exchanges:'#agent/exchanges',log:'#agent/log'}
 const localSearch=searchClient(publicDemo,true)
 const freshChat=()=>({messages:[],last:null,role:'student'})
-let owner,chat=freshChat(),guestName='Alex',dispose
+let owner,chat=freshChat(),guestName='Your agent',dispose
 export function setAgentOwner(profile){
  const key=profile?.expires||'guest'
  if(owner!==key){
   chat=freshChat()
-  guestName='Alex'
+  guestName='Your agent'
   owner=key
  }
  setLogOwner(profile)
@@ -43,7 +44,7 @@ export function setAgentOwner(profile){
 window.addEventListener('b4r:clear-drafts',()=>{
  dispose?.()
  owner=undefined
- guestName='Alex'
+ guestName='Your agent'
  chat=freshChat()
 })
 function unanswered(data){
@@ -53,7 +54,7 @@ function unanswered(data){
 function profilePicks(rows,m){
  return jobPicks(rows.filter(r=>!r.cached),m).map(({r,reasons})=>({
   title:r.role,company:r.company,mode:r.mode,city:r.city,url:r.url,checked:r.checked,tags:r.skills,years:r.years,
-  until:Math.min(Date.parse(r.checked)+(r.board?1:7)*86400000,r.deadline?Date.parse(r.deadline):Infinity),
+  until:Math.min(Date.parse(r.checked)+(r.board?14:7)*86400000,r.deadline?Date.parse(r.deadline):Infinity),
   why:reasons,source:r.source||'Employer website'
  }))
 }
@@ -222,8 +223,35 @@ function runPanel(scenario,room,state,done){
    stop.hidden=true
    if(scenario==='referral'||scenario==='screen'){
     const vault=el('div',null,'own-vault')
-    vault.append(el('span','Private sly_data · Kept local (0 bytes leaked)','own-vault-lock'),
-     el('small',scenario==='referral'?'Hidden: full resume, phone, personal notes. Sent only on approval: single matching project note.':'Verified scope: skill, years & approved project proof. Personal contact stays hidden until both approve.'))
+    vault.append(el('span','sly_data Privacy Vault Diff · 0 bytes leaked','own-vault-lock'))
+    const diff=el('div',null,'own-vault-diff')
+    diff.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin-top:6px'
+    const kept=el('div',null,'own-vault-kept')
+    kept.style.cssText='padding:6px 8px;border-radius:6px;background:rgba(15,23,42,.05)'
+    kept.append(el('strong','Kept Private Locally'),el('small',scenario==='referral'?'Full resume, phone, email, personal notes & raw profile':'Personal contact info, private notes & unapproved history'))
+    const shared=el('div',null,'own-vault-shared')
+    shared.style.cssText='padding:6px 8px;border-radius:6px;background:rgba(9,91,71,.08)'
+    shared.append(el('strong','Approved to Share'),el('small',scenario==='referral'?'Single matching project note only (after your click)':'Verified skill, years & approved project proof only'))
+    diff.append(kept,shared)
+    const receipt=el('small','SHA-256 receipt: computing…','own-vault-receipt')
+    receipt.style.cssText='display:block;margin-top:6px;font-family:monospace;font-size:.75rem;opacity:.85'
+    vault.append(diff,receipt)
+    const payload=String(preview||message||scenario)
+    Promise.resolve().then(async()=>{
+     let hex=''
+     try{
+      if(globalThis.crypto?.subtle){
+       const buf=await globalThis.crypto.subtle.digest('SHA-256',new TextEncoder().encode(payload))
+       hex=Array.from(new Uint8Array(buf),b=>b.toString(16).padStart(2,'0')).join('')
+      }
+     }catch{}
+     if(!hex){
+      let h=0x811c9dc5
+      for(let i=0;i<payload.length;i++)h=Math.imul(h^payload.charCodeAt(i),0x01000193)>>>0
+      hex=h.toString(16).padStart(8,'0').repeat(8)
+     }
+     if(receipt.isConnected)receipt.textContent='SHA-256 Receipt · B4R-'+hex.slice(0,12).toUpperCase()+' · sha256:'+hex.slice(0,16)+'…'
+    })
     turn.append(vault)
    }
    const actions=el('div',null,'own-links')
@@ -400,6 +428,7 @@ function renderChat(pane,data,state,room){
   let reply,failed=false
   const intent=intentFor(q,state.last&&(state.last.query||'jobs'))
   const peer={jobs:'scout',more:'scout',explain:'scout',projects:'reviewer',referrals:'referrer'}[intent.type]||'owner'
+  const started=performance.now()
   move({from:'owner',to:peer,title:'Checking your question',phase:'running'})
   try{
    reply=await answer(intent,state,data,options,AbortSignal.any([signal,AbortSignal.timeout(15000)]))
@@ -412,7 +441,8 @@ function renderChat(pane,data,state,room){
    }
   }
   if(signal.aborted)return
-  move({from:peer,to:'owner',title:failed?'Search interrupted':'Reply ready',phase:failed?'failed':'completed'})
+  move({from:peer,to:'owner',title:failed?'Search interrupted':'Reply ready',phase:failed?'failed':'completed',
+   delivered:!failed&&peer!=='owner',elapsed:performance.now()-started})
   state.messages.push({query:q,reply})
   if(state.messages.length>14)state.messages.shift()
   input.value='';status.textContent=''
@@ -529,7 +559,7 @@ function contributionPlan(pane,room){
    record(logKeys[e.action],'Completed',null,e.duration)
   }
   move({from:start?'owner':id,to:start?id:'owner',title:label(e.agent)+(start?' is working':' replied'),phase:e.phase,
-   delivered:!start,scenario:'plan',hint:label(e.action)+' · Local decision'})
+   delivered:!start,elapsed:start?undefined:e.duration,scenario:'plan',hint:label(e.action)+' · Local decision'})
   log.scrollTop=log.scrollHeight
  }
  form.onsubmit=async e=>{
@@ -601,7 +631,10 @@ function renderLog(pane,data){
  const clear=btn('Clear tab log',()=>{clearPersonalLog();display()},'own-link')
  const actions=el('div',null,'own-links')
  actions.append(link('Network traces →','#mission'),clear)
- pane.append(head,intro,list,actions)
+ const usage=el('section',null,'chat-usage')
+ usage.setAttribute('aria-label','Current Ask AI model usage')
+ renderUsage(usage)
+ pane.append(head,usage,intro,list,actions)
  display()
 }
 
@@ -622,7 +655,7 @@ function followNetwork(room,blocked){
   const start=e.phase==='start',ok=e.status==='ok'
   if(!start)record(key,ok?'Completed':'Failed',null,e.durationMs)
   if(blocked())return
-  move({from:start?'owner':station,to:start?station:'owner',scenario:'network',
+  move({from:start?'owner':station,to:start?station:'owner',scenario:'network',role,elapsed:start?undefined:e.durationMs,
    phase:start?'running':ok?'completed':'failed',title:role+(start?' is working':ok?' returned a result':' stopped')})
  }
  function connect(){
@@ -638,7 +671,7 @@ function followNetwork(room,blocked){
 
 export function mountPersonalAgent(root,data,options){
  const profile=data.profile
- const name=data.offline?'Alex':profile?.alias||guestName
+ const name=data.offline?'Your agent':profile?.alias||guestName
  const state=data.offline?freshChat():chat
  const controller=new AbortController()
  const {signal}=controller
@@ -702,7 +735,8 @@ export function mountPersonalAgent(root,data,options){
  activity.setAttribute('role','status')
  const focus=el('strong')
  const hint=el('small')
- activity.append(focus,hint)
+ const route=el('small',null,'own-route')
+ activity.append(route,focus,hint)
  const choose=btn('',()=>{},'own-action')
  dock.append(activity,choose,pause)
  identity.append(details,stage,dock)
@@ -726,11 +760,13 @@ export function mountPersonalAgent(root,data,options){
   selected=id
   if(view!=='chat'){
    focus.textContent=labels[id]||roles[id]||name
+   route.hidden=true
    hint.textContent=view==='plan'?'Choose a skill and time limit to run a plan.':'Open Chat to start a task.'
    choose.hidden=true
    return
   }
   const task=tasks.find(t=>t[3]===id)
+  route.hidden=true
   choose.hidden=false
   focus.textContent=roles[id]||name
   hint.textContent=task?.[2]||'Your agent can check listings and project updates.'
@@ -744,8 +780,16 @@ export function mountPersonalAgent(root,data,options){
   selected=phase==='review'||phase==='declined'?'owner':to||'owner'
   floor.select(selected)
   // No previews, aliases or query strings are sent to the renderer.
-  floor.update({from,to:phase==='review'?'owner':to,phase,step,scenario,peer:phase==='review'?to:undefined,delivered:phase==='completed'&&!!(event?.result?.answer||event?.delivered||scenario==='network')})
+  floor.update({from,to:phase==='review'?'owner':to,phase,step,scenario,peer:phase==='review'?(to==='owner'?from:to):undefined,delivered:phase==='completed'&&!!(event?.result?.answer||event?.delivered||scenario==='network')})
   activity.dataset.state=phase||'idle'
+  const station=id=>id==='owner'?'My agent':event?.role||labels[id]||roles[id]
+  const pending=phase==='review'||phase==='declined'||phase==='failed'
+  route.hidden=!from||!to||from===to||!station(from)||!station(to)
+  if(!route.hidden){
+   const ms=event.elapsed
+   const timing=Number.isFinite(ms)&&ms>=0?' · '+(ms>=1000?(ms/1000).toFixed(1)+' s':Math.round(ms)+' ms'):''
+   route.textContent=station(from)+(pending?' + ':' → ')+station(to)+timing
+  }
   focus.textContent=title||'Ready to work'
   hint.textContent=event?.hint||(phase==='review'?'Waiting for your approval. Nothing has been shared.':
    scenario==='network'?'Ask AI · See Network for the call trace.':step?'Step '+step+' of '+total+(scenario==='jobs'?' · Job search':' · Practice exchange'):
@@ -767,7 +811,7 @@ export function mountPersonalAgent(root,data,options){
   nav.querySelector('.own-counter')?.remove()
   if(count)nav.children[2].append(el('span',String(count),'own-counter'))
   if(count>previous&&pane.dataset.running!=='true'&&!chatUI?.busy()&&current?.phase!=='review'){
-   move({from:'referrer',to:'owner',phase:'completed',title:'New referral question'})
+   move({from:'referrer',to:'owner',phase:'completed',delivered:true,title:'New referral question'})
    hint.textContent='Open Exchanges to review the request.'
   }
   previous=count

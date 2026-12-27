@@ -4,7 +4,7 @@ from pathlib import Path
 import subprocess
 from devdb import base,port
 
-schema=(Path(__file__).parent/'server/src/schema.sql').read_text(encoding='utf8')
+schema=(Path(__file__).parent/'server/migrations/0001_initial_schema.sql').read_text(encoding='utf8')
 migration=schema[schema.index('INSERT INTO account_sessions(owner_id,session_hash,device,issued,expires)'):schema.index('ALTER TABLE people ALTER COLUMN session_migrated')]
 sql="""
 BEGIN;

@@ -100,8 +100,8 @@ export function visor(T,active){
 
 // Project a smooth sphere onto a superellipsoid. A power above two makes
 // broader faces and rounded edges without seams or bevel textures.
-export function shellGeometry(T,power){
- const geometry=new T.SphereGeometry(1,48,32)
+export function shellGeometry(T,power,columns=48,rows=32){
+ const geometry=new T.SphereGeometry(1,columns,rows)
  const {position,normal}=geometry.attributes
  const p=new T.Vector3()
  const slope=n=>Math.sign(n)*Math.abs(n)**(power-1)

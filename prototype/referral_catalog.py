@@ -10,6 +10,7 @@ from pathlib import Path
 import sync_jobs
 from sync_employers import sources
 from devdb import base, port
+from db_connection import libpq_environment
 
 ASSETS = Path(__file__).with_name('assets')
 PAGES = {
@@ -45,15 +46,27 @@ def eligible(row, source, now):
     checked = stamp(row['checked'])
     parent = stamp(source['checked'])
     if 'boards' in source:
-        board, number = key.rsplit('-',1)
-        board_url, job_url = sync_jobs.destinations(board, number)
-        if not (board in sync_jobs.boards and name==sync_jobs.boards[board]
-                and city in sync_jobs.places.values() and number.isascii() and number.isdigit()
-                and row.get('board')==board_url and url==job_url
-                and all(s in sync_jobs.skills for s in skills)
-                and any(b.get('board')==board and b.get('available') is True for b in source['boards'])):
+        feed = row.get('feed')
+        if not isinstance(feed, str) or not feed:
+            feed, job_key = key.rsplit('-', 1)
+        else:
+            if not key.startswith(feed + '-'):
+                return None
+            job_key = key[len(feed) + 1:]
+        all_boards = getattr(sync_jobs, 'all_boards', sync_jobs.boards)
+        if feed not in all_boards or not job_key or not job_key.isascii():
             return None
-        lifetime=timedelta(days=1)
+        if feed in sync_jobs.boards and not job_key.isdigit():
+            return None
+        board_url, job_url = sync_jobs.destinations(feed, job_key)
+        valid_cities = set(sync_jobs.places.values()) | {'Remote'}
+        if not (name == all_boards[feed]
+                and city in valid_cities
+                and row.get('board') == board_url and url == job_url
+                and all(s in sync_jobs.skills for s in skills)
+                and any(b.get('board') == feed and b.get('available') is True for b in source['boards'])):
+            return None
+        lifetime=timedelta(days=14)
     else:
         if (source['careers'],source['name'],source['city'])!=(url,name,city):
             return None
@@ -98,9 +111,16 @@ def publish(rows):
     for key,job,url,skills,checked,until,low,high in rows:
         writer.writerow((key,job,url,'{'+','.join(skills)+'}',checked,until,low,high))
     buf.write("\\.\nNOTIFY b4r_referrals, 'catalog'; COMMIT;\n")
-    env=dict(os.environ,PGCLIENTENCODING='UTF8',PGPASSWORD=(base/'b4r_feed-password').read_text().strip())
-    result=subprocess.run(['psql','-X','-q','-v','ON_ERROR_STOP=1','-h','127.0.0.1','-p',port,
-                           '-U','b4r_feed','-d','postgres'],env=env,input=buf.getvalue().encode(),
+    keep=('PATH','SYSTEMROOT','WINDIR','TEMP','TMP','HOME')
+    env={key:os.environ[key] for key in keep if key in os.environ}
+    remote=os.environ.get('B4R_FEED_DB')
+    if remote:
+        env.update(libpq_environment(remote))
+    else:
+        env.update(PGHOST='127.0.0.1',PGPORT=port,PGUSER='b4r_feed',
+                   PGPASSWORD=(base/'b4r_feed-password').read_text().strip(),
+                   PGDATABASE='postgres',PGSSLMODE='disable',PGCLIENTENCODING='UTF8')
+    result=subprocess.run(['psql','-X','-q','-v','ON_ERROR_STOP=1'],env=env,input=buf.getvalue().encode(),
                           capture_output=True,timeout=10)
     if result.returncode:
         raise RuntimeError('Could not commit referral catalog')
@@ -116,6 +136,8 @@ def read(name,default):
 
 def update(previous=None):
     rows=collect(read('jobs.json',{}),read('employers.json',[]),datetime.now(timezone.utc))
+    if previous is None and not rows:
+        raise RuntimeError('No validated referral listings were available; the existing catalog was left unchanged.')
     if rows!=previous:
         publish(rows)
         print('Referral catalog updated:',len(rows),'eligible listings',flush=True)

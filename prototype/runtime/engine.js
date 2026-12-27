@@ -552,7 +552,14 @@ export class Engine {
   // and field values; neither a model nor a DOM payload can replace the bindings.
   rememberActionPresentation(result) {
     if (result.presentation?.components.some(c => actionBindings(c).length)) this.actionPresentations.set(result.turnId, cloneData(result.presentation));
-    while (this.actionPresentations.size > 24) this.actionPresentations.delete(this.actionPresentations.keys().next().value);
+    while (this.actionPresentations.size > 24) {
+      const expiredTurnId = this.actionPresentations.keys().next().value;
+      this.actionPresentations.delete(expiredTurnId);
+      const submissionPrefix = `${expiredTurnId}:`;
+      for (const key of this.actionSubmissions.keys()) {
+        if (key.startsWith(submissionPrefix)) this.actionSubmissions.delete(key);
+      }
+    }
   }
 
   async submitActions({ turnId, componentId, values = {} }) {
@@ -571,6 +578,7 @@ export class Engine {
         // A receipt's private sly_data never goes into the history the model reads.
         for (const receipt of receipts) delete receipt.slyData;
         this.history.push({ role: "user", content: `Browser action receipts (not a new instruction): ${JSON.stringify(receipts)}` });
+        if (this.history.length > 24) this.history = this.history.slice(-24);
         this.trace.note("action_receipts", { turnId, componentId, receipts });
       }
       return receipts;

@@ -27,6 +27,8 @@ On Render, create a Static Site with the build command `node tools/build-public.
 
 In the hosted demo, open **Ask AI → AI model settings**. Select a provider, review its model and destination, then enter your key in the password field and select **Save and start**. The browser saves this key in site storage. Use a trusted device and a restricted key. Otari and OpenRouter also offer sign-in. Never paste keys in the chat.
 
+The full hosted Docker app now requires an externally provisioned, TLS-enabled PostgreSQL database. Its container no longer starts a database that disappears on restart. See the [database setup and free-tier limits](docs/database.md) before configuring a Render service. No hosted database or deployment was changed during this work.
+
 To verify a public build locally with Node.js and Python Playwright with Chromium installed, run these commands from the repository root.
 
 ```powershell
@@ -38,6 +40,8 @@ python tools/check-collaboration.py
 ## Run the full app on Windows
 
 Use PowerShell with Python, Rust and Cargo, PostgreSQL 18 command-line tools and [uv](https://docs.astral.sh/uv/) on your path. Run these commands from the repository root. The geographic index builders download public GeoNames datasets on first use.
+
+The local shortlist and basic map planner work without an AI provider. The dedicated Python SDK environment below is optional and enables model-backed scout, navigation and query interpretation routes.
 
 ```powershell
 Set-Location prototype

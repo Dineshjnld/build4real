@@ -3,6 +3,18 @@ import assert from 'node:assert/strict'
 import {activeTeams,intentFor,safeEvent} from './assets/agent-dialogue.js'
 import {isProjectAgentNote,projectAgentNote} from './assets/project-agent.js'
 import {recordedSteps} from './assets/mission-traces.js'
+import {accumulateUsage,emptyUsage} from './assets/agent-view.js'
+
+test('usage separates missing timing from zero and counts only reported provider tokens',()=>{
+ const stats=emptyUsage()
+ const end={kind:'model_call',phase:'end',status:'ok',durationMs:90,usage:{prompt_tokens:10,completion_tokens:2}}
+ for(const override of [{mock:true},{phase:'start'},{kind:'agent'},{},
+  {durationMs:0,status:'failed',usage:null},
+  {durationMs:null,interrupted:true,usage:{prompt_tokens:-1,completion_tokens:2}}]){
+  accumulateUsage(stats,{...end,...override})
+ }
+ assert.deepEqual(stats,{calls:3,failed:1,interrupted:1,reported:1,input:10,output:2,elapsed:90,timed:2})
+})
 
 test('public searches, saved preferences and follow-ups remain separate',()=>{
  for(const q of ['Find jobs for me','Which jobs match my skills?', 'my job picks'])assert.equal(intentFor(q).personal,true)

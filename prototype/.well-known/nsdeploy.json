@@ -11,7 +11,13 @@
       "url": "build4real"
     }
   ],
-  "imports": [],
+  "imports": [
+    {
+      "name": "hackathon_board",
+      "description": "Open prize contests and hackathons directory (Deadline Desk)",
+      "url": "https://deadline-desk-agent.pages.dev/deadline_desk"
+    }
+  ],
   "link_updates": {
     "mode": "browser-local"
   }

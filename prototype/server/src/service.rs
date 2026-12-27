@@ -38,12 +38,9 @@ fn conflict() -> Fail {
 }
 impl From<sqlx::Error> for Fail {
     fn from(e: sqlx::Error) -> Self {
-        eprintln!(
-            "Database request failed: {}",
-            e.as_database_error()
-                .map(|x| x.message())
-                .unwrap_or("connection or decoding")
-        );
+        let code = e.as_database_error().and_then(|db| db.code())
+            .filter(|code| code.len() == 5 && code.bytes().all(|b| b.is_ascii_uppercase() || b.is_ascii_digit()));
+        eprintln!("Database request failed ({})", code.as_deref().unwrap_or("unavailable"));
         Fail(StatusCode::SERVICE_UNAVAILABLE, "Workspace unavailable.")
     }
 }
@@ -65,11 +62,29 @@ fn port() -> u16 {
         .unwrap_or(8746)
 }
 fn guard(h: &HeaderMap) -> Result<(), Fail> {
-    if h.get("origin").and_then(|x| x.to_str().ok()) != Some(origin().as_str()) {
+    let Some(req_origin) = h.get("origin").and_then(|x| x.to_str().ok()) else {
+        return Err(Fail(StatusCode::FORBIDDEN, "Origin denied."));
+    };
+    let primary = origin();
+    let allowed = req_origin == primary
+        || (hosted()
+            && !public_host().is_empty()
+            && req_origin == format!("https://{}", public_host()));
+    if !allowed {
         return Err(Fail(StatusCode::FORBIDDEN, "Origin denied."));
     }
     Ok(())
 }
+async fn ready(State(pool): State<PgPool>) -> StatusCode {
+    let probe = sqlx::query_scalar::<_, bool>(
+        "SELECT current_user='b4r_app' AND has_table_privilege('account_sessions','SELECT') AND has_table_privilege('auth_flows','INSERT')"
+    ).fetch_one(&pool);
+    match tokio::time::timeout(std::time::Duration::from_secs(2), probe).await {
+        Ok(Ok(true)) => StatusCode::OK,
+        _ => StatusCode::SERVICE_UNAVAILABLE,
+    }
+}
+
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     if hosted() {
@@ -96,6 +111,21 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
           AND NOT pg_has_role(current_user,'b4r_review','MEMBER')
           AND NOT pg_has_role(current_user,'b4r_feed','MEMBER')
           AND NOT has_table_privilege('referral_catalog','INSERT,UPDATE,DELETE')
+          AND has_table_privilege('auth_flows','SELECT')
+          AND has_table_privilege('auth_flows','INSERT')
+          AND has_table_privilege('auth_flows','DELETE')
+          AND NOT has_table_privilege('auth_flows','UPDATE')
+          AND NOT has_table_privilege('auth_flows','TRUNCATE')
+          AND has_table_privilege('github_preview_attempts','SELECT')
+          AND has_column_privilege('github_preview_attempts','owner_id','INSERT')
+          AND has_table_privilege('github_preview_attempts','DELETE')
+          AND NOT has_table_privilege('github_preview_attempts','UPDATE')
+          AND NOT has_table_privilege('github_preview_attempts','TRUNCATE')
+          AND has_table_privilege('auth_start_attempts','SELECT')
+          AND has_table_privilege('auth_start_attempts','INSERT')
+          AND has_table_privilege('auth_start_attempts','DELETE')
+          AND NOT has_table_privilege('auth_start_attempts','UPDATE')
+          AND NOT has_table_privilege('auth_start_attempts','TRUNCATE')
           AND NOT has_column_privilege('referral_reports','state','UPDATE,INSERT')
           AND NOT has_column_privilege('people','referral_hold','UPDATE,INSERT')
         FROM pg_roles WHERE rolname=current_user
@@ -107,12 +137,13 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let authenticator = auth::setup()?;
     tokio::spawn(scouts::worker(pool.clone()));
     let cleanup = pool.clone();
-    let pending_auth = authenticator.clone();
     tokio::spawn(async move {
         loop {
-            pending_auth.discard_expired();
             if sqlx::query("DELETE FROM account_sessions WHERE expires<=now()").execute(&cleanup).await.is_err(){
                 eprintln!("Session cleanup deferred.");
+            }
+            if sqlx::query("DELETE FROM auth_flows WHERE expires<=now()").execute(&cleanup).await.is_err(){
+                eprintln!("Passkey flow cleanup deferred.");
             }
             let delay = match sqlx::query_scalar::<_,i64>("SELECT expire_demo_batch()")
                 .fetch_one(&cleanup).await {
@@ -128,6 +159,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     });
     let mut app=Router::new()
  .route("/healthz",get(||async{"ok"}))
+ .route("/readyz",get(ready))
  .route("/api/studio",get(studio::read).post(studio::save))
  .route("/api/workspace",get(api::board).post(api::action))
  .route("/api/auth/status",get(auth::status))
@@ -151,7 +183,12 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
  .route("/api/ai/chat/completions",post(ai::chat))
  .route("/agent-manifest.json",get(||async{
  let mut m:Value=serde_json::from_str(include_str!("../../agent-manifest.json")).unwrap();
- if hosted(){ m["allowed_peers"]=json!([]);return Json(m); }
+ if hosted(){
+     if let Some(peers)=m.get_mut("allowed_peers").and_then(Value::as_array_mut){
+         peers.retain(|p|p.as_str().is_some_and(|s|s.starts_with("https://")));
+     }
+     return Json(m);
+ }
  m["llm_router"]=json!({"base_url":format!("{}/api/ai",origin()),"publisher_funded":true,"mock":false});
  Json(m)
  }))
@@ -164,8 +201,14 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
  .nest_service("/assets",ServeDir::new("assets"))
  .route_service("/bridge/action-bridge.html",ServeFile::new("bridge/action-bridge.html"))
  .route_service("/bridge/agent-manifest.json",ServeFile::new("bridge/agent-manifest.json"))
+ .route_service("/bridge/bridge-actions.js",ServeFile::new("bridge/bridge-actions.js"))
+ .route_service("/llms.txt",ServeFile::new("llms.txt"))
  .route_service("/.well-known/nsdeploy.json",ServeFile::new(".well-known/nsdeploy.json"))
  .route_service("/.well-known/nsdeploy-agent.json",ServeFile::new(".well-known/nsdeploy-agent.json"))
+ .route_service("/.well-known/agent-card.json",ServeFile::new(".well-known/agent-card.json"))
+ .route_service("/.well-known/agent.json",ServeFile::new(".well-known/agent.json"))
+ .route_service("/.well-known/ai-catalog.json",ServeFile::new(".well-known/ai-catalog.json"))
+ .route_service("/.well-known/mcp/server-card.json",ServeFile::new(".well-known/mcp/server-card.json"))
  .route_service("/agent-mcp.json",ServeFile::new("agent-mcp.json"))
  .nest_service("/runtime",ServeDir::new("runtime"));
     for f in [
@@ -202,7 +245,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                 let public = matches!(
                     req.uri().path(),
                     "/links.json" | "/agent-manifest.json" | "/build4real.network.json"
-                    | "/agent-mcp.json" | "/.well-known/nsdeploy.json" | "/.well-known/nsdeploy-agent.json"
+                    | "/agent-mcp.json" | "/bridge/agent-manifest.json" | "/bridge/bridge-actions.js"
+                    | "/llms.txt" | "/.well-known/nsdeploy.json" | "/.well-known/nsdeploy-agent.json"
+                    | "/.well-known/agent-card.json" | "/.well-known/agent.json"
+                    | "/.well-known/ai-catalog.json" | "/.well-known/mcp/server-card.json"
                 );
                 let mut r = next.run(req).await;
                 let h = r.headers_mut();
@@ -210,7 +256,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                     let cookies:Vec<_>=h.get_all("set-cookie").iter().filter_map(|v|v.to_str().ok()).map(|v|format!("{v}; Secure")).collect();
                     h.remove("set-cookie");
                     for cookie in cookies { h.append("set-cookie",cookie.parse().unwrap()); }
-                    h.insert("content-security-policy","base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; connect-src 'self' https://tiles.openfreemap.org https://api.otari.ai https://eu.api.otari.ai https://otari.ai https://openrouter.ai https://api.openai.com https://generativelanguage.googleapis.com https://api.groq.com https://api.anthropic.com blob: data:".parse().unwrap());
+                    h.insert("strict-transport-security","max-age=31536000".parse().unwrap());
+                    h.insert("content-security-policy","default-src 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data: blob:; font-src 'self' data:; worker-src 'self' blob:; media-src 'self' blob:; connect-src 'self' https://tiles.openfreemap.org https://deadline-desk-agent.pages.dev https://api.otari.ai https://eu.api.otari.ai https://otari.ai https://openrouter.ai https://api.openai.com https://generativelanguage.googleapis.com https://api.groq.com https://api.anthropic.com blob: data:".parse().unwrap());
                 }
                 if bridge {
                     h.insert("content-security-policy","default-src 'none'; script-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'".parse().unwrap());

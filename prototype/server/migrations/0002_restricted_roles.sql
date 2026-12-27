@@ -1,4 +1,4 @@
--- Run only in the private demo cluster after schema.sql.
+-- Applied only by the privileged database migration tool after the base schema.
 REVOKE CREATE ON SCHEMA public FROM PUBLIC;
 REVOKE ALL ON FUNCTION expire_demo_batch() FROM PUBLIC;
 REVOKE ALL ON FUNCTION close_team_thread() FROM PUBLIC;

@@ -223,7 +223,7 @@ function currentListings(rows,now){
  for(const r of rows){
   if(!r.checked||!r.url?.startsWith('https://')||r.id.startsWith('curated-'))continue
   const start=Date.parse(r.checked)
-  const end=Math.min(start+(r.board?1:7)*86400000,r.deadline?Date.parse(r.deadline):Infinity)
+  const end=Math.min(start+(r.board?14:7)*86400000,r.deadline?Date.parse(r.deadline):Infinity)
   if(!(end>now&&end>start))continue
   if(start>now){until=Math.min(until,start);continue}
   until=Math.min(until,end)

@@ -15,13 +15,17 @@ async function send(route,payload){
  return result
 }
 let leaving=false,busy=false,expiryTimer,expected,checking
-function resetPage(){
+function resetPage(clearProfile=true){
  if(leaving)return
  leaving=true
+ if(clearProfile)window.dispatchEvent(new Event('b4r:clear-drafts'))
  document.body.replaceChildren()
  location.reload()
 }
-channel?.addEventListener('message',event=>{if(event.data==='changed')resetPage()})
+channel?.addEventListener('message',event=>{
+ if(event.data==='changed')resetPage()
+ if(event.data==='verified')resetPage(false)
+})
 export function changedAccount(){channel?.postMessage('changed')}
 
 export function watchAccount(profile){
@@ -86,7 +90,7 @@ function row(icon,title,sub,current,action,id){
   (current?'<span class="ac-now">Current</span>':'<button data-op="'+action+'" data-id="'+text(id)+'">'+(action==='remove_key'?'Remove':'End')+'</button>')+'</li>'
 }
 function summary(s){
- if(!s.signedIn)return '<div class="ac-intro">'+shield+'<div><h3>Welcome back</h3><p>Use a passkey you saved on this computer to return to your local workspace.</p></div></div>'+
+ if(!s.signedIn)return '<div class="ac-intro">'+shield+'<div><h3>Welcome back</h3><p>Use a passkey saved for this site to return to your workspace.</p></div></div>'+
   primary('login','Sign in with a passkey')+'<button data-op="join">Create a demo profile</button><p>A demo profile expires after seven days. Sign-in won’t extend its lifetime.</p>'
  const stale=s.protected&&!s.fresh
  const keys=s.keys.map(k=>row('key',k.label,k.used?'Used '+date(k.used):'Added '+date(k.added),k.current,'remove_key',k.id))
@@ -147,8 +151,9 @@ export function accountControls(themeButton,join){
  const ceremony=(op,label)=>run(async()=>{
   message.textContent='Continue in the passkey window.'
   await verify(op,label,abort.signal)
-  changedAccount()
-  if(op==='login'||!dialog.open){resetPage();return}
+  if(op==='login'){changedAccount();resetPage();return}
+  channel?.postMessage('verified')
+  if(!dialog.open){resetPage(false);return}
   await refresh(op==='register'?'Passkey added. You can sign in again on this computer.':'Passkey verified for five minutes.')
   setTimeout(checkAccount,0)
  })

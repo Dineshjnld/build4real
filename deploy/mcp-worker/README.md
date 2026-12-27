@@ -1,6 +1,6 @@
 # Build4Real Read-Only MCP Worker
 
-Zero-dependency Cloudflare Worker serving Build4Real's four read-only public actions (`read_directory`, `read_open_tasks`, `read_project_brief`, `read_referral_example`) over JSON-RPC 2.0 MCP with `Access-Control-Allow-Origin: *`.
+Zero-dependency Cloudflare Worker serving four read-only public actions (`read_directory`, `read_open_tasks`, `read_project_brief`, `read_referral_example`), public snapshot resources and guided prompts over JSON-RPC 2.0 MCP with `Access-Control-Allow-Origin: *`. It accepts POST requests only at `/mcp`, requires JSON content and caps request bodies at 64 KiB. All served data is public; the endpoint has no authentication.
 
 ## Deploy
 

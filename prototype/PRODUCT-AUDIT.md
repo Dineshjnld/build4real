@@ -15,7 +15,7 @@ This baseline describes the local prototype before the redesign. It is a code an
 
 ## Scope and integration matrix
 
-All API paths below use the `/api` prefix. The Rust router in `server/src/service.rs` defines the available endpoints. `server/src/schema.sql` defines persisted records. Many writes share POST `/workspace`. A named product area can be a view within an existing journey.
+All API paths below use the `/api` prefix. The Rust router in `server/src/service.rs` defines the available endpoints. The numbered SQL migrations under `server/migrations/` define persisted records and permissions. Many writes share POST `/workspace`. A named product area can be a view within an existing journey.
 
 | Area | Working foundation | Limit or extension |
 |---|---|---|

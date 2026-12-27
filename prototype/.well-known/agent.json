@@ -1,0 +1,72 @@
+{
+  "protocolVersion": "1.0.1",
+  "name": "Build4Real",
+  "description": "Privacy-first multi-agent workspace for discovering verified employers, indexed roles, hackathons, civic innovation challenges, referral preparation, and open-source tasks.",
+  "url": "https://build4real.onrender.com/",
+  "version": "1.0.0",
+  "documentationUrl": "https://build4real.onrender.com/llms.txt",
+  "provider": {
+    "organization": "Build4Real",
+    "url": "https://build4real.onrender.com/"
+  },
+  "capabilities": {
+    "streaming": false,
+    "pushNotifications": false,
+    "stateTransitionHistory": false,
+    "extensions": [
+      {
+        "uri": "https://build4real.onrender.com/.well-known/nsdeploy.json",
+        "description": "Neuro-SAN nsdeploy-link/v1 browser-native multi-agent network and action bridge"
+      }
+    ]
+  },
+  "defaultInputModes": ["text/plain", "application/json"],
+  "defaultOutputModes": ["text/plain", "application/json"],
+  "skills": [
+    {
+      "id": "directory_scout",
+      "name": "Directory Scout",
+      "description": "Find public company career pages, indexed roles, and upcoming hackathons or events by city and keyword, including live deadline federation via Deadline Desk.",
+      "tags": ["jobs", "companies", "events", "hackathons", "directory"],
+      "examples": [
+        "Which companies are in Nellore?",
+        "Find remote Python roles in Hyderabad",
+        "What hackathons have upcoming deadlines?"
+      ]
+    },
+    {
+      "id": "task_matcher",
+      "name": "Task Matcher",
+      "description": "Match open sample open-source tasks by skill (Python, React, Rust, Any) and time budget in minutes.",
+      "tags": ["open-source", "tasks", "matching"],
+      "examples": ["Find a Python task under two hours."]
+    },
+    {
+      "id": "referral_guide",
+      "name": "Referral Guide",
+      "description": "Prepare for a sample referral screening question (testing, debugging, or ownership) with strict local sly_data privacy boundaries.",
+      "tags": ["referrals", "screening", "privacy"],
+      "examples": ["Show a sample testing question from a referrer."]
+    },
+    {
+      "id": "project_lead",
+      "name": "Project Lead",
+      "description": "Read sample project briefs, reviewers, and acceptance criteria, and record explicit confirmation-gated local commitments with SHA-256 receipts.",
+      "tags": ["projects", "briefs", "confirmation-gate"],
+      "examples": ["What will the reviewer check for sample task 1?"]
+    }
+  ],
+  "security": {
+    "privacyModel": "sly_data-vault",
+    "piiTransmission": "none",
+    "humanConfirmationRequiredForWrites": true
+  },
+  "links": {
+    "agentManifest": "https://build4real.onrender.com/agent-manifest.json",
+    "networkDefinition": "https://build4real.onrender.com/build4real.network.json",
+    "nsdeploy": "https://build4real.onrender.com/.well-known/nsdeploy.json",
+    "mcpServerCard": "https://build4real.onrender.com/.well-known/mcp/server-card.json",
+    "aiCatalog": "https://build4real.onrender.com/.well-known/ai-catalog.json",
+    "llmsTxt": "https://build4real.onrender.com/llms.txt"
+  }
+}

@@ -1,7 +1,7 @@
 import {mountPersonalAgent,setAgentOwner} from './assets/personal-agent.js'
 import {referralExchange} from './assets/referral-exchange.js'
 import {installMatch,showMessages,showProfile} from './assets/conversations.js'
-import {confirmReferral} from './assets/referral-stream.js'
+import {confirmReferral,pendingNote,rememberNote,finishNote} from './assets/referral-stream.js'
 import {startupCatalog,combineCompanies,linkLabel,leadTerms,showEvidence,sourceLibrary,paged} from './assets/startup-catalog.js'
 import {companyIcon,indexedIcon} from './assets/company-icon.js'
 const browserSearch=location.protocol==='https:'
@@ -33,6 +33,7 @@ const $=id=>document.getElementById(id)
 import {referralBoard,opportunityModes} from './assets/referrals.js'
 import {installShell,mountLab,labRoutes,logRun,closeLab} from './assets/lab.js'
 import {teamRoom} from './assets/team-room.js'
+import {removalConfirmation} from './assets/removal-confirmations.js'
 import {renderReferralHome,installActions} from './assets/referral-home.js'
 let practice=new URLSearchParams(location.search).get('demo')==='agents'
 function newHub(){
@@ -261,6 +262,15 @@ function form(title,description,fields,payload,submit,after){
  $('form-title').textContent=title
  $('form-error').textContent=''
  f.replaceChildren(para(description))
+ const retryId=payload.op==='referral_note'?pendingNote(payload.id):null
+ let fresh
+ if(retryId){
+  const choice=node('label','Send as a new message instead')
+  fresh=node('input')
+  fresh.type='checkbox'
+  choice.prepend(fresh)
+  f.append(para('Delivery was not confirmed. Check the chat first. Re-enter the same message to retry without posting twice. Sending as new can create a duplicate.'),choice)
+ }
  for(const [name,label,type='text',max=100,initial=''] of fields){
   const l=node('label',label),i=document.createElement(type==='area'?'textarea':type==='select'?'select':'input')
   i.name=name
@@ -294,8 +304,10 @@ function form(title,description,fields,payload,submit,after){
  }
  const b=node('button',submit,'primary')
  b.type='submit';f.append(b)
+ let noteAttempt
  f.onsubmit=async event=>{
   event.preventDefault()
+  if(b.disabled)return
   const v={...payload}
   for(const [key] of fields){
    const i=f.elements.namedItem(key)
@@ -305,10 +317,21 @@ function form(title,description,fields,payload,submit,after){
    if(i.type==='datetime-local')v[key]=i.value?Math.floor(new Date(i.value).getTime()/1000):null
   }
   if(payload.op==='save_schedule'&&v.cities)delete v.city
+  if(v.op==='referral_note'){
+   const reuse=!!retryId&&!fresh.checked
+   if(noteAttempt?.body!==v.body||noteAttempt.reuse!==reuse)
+    noteAttempt={body:v.body,reuse,id:reuse?retryId:crypto.randomUUID()}
+   v.requestId=noteAttempt.id
+  }
   b.disabled=true
   try{
    if(['approve_referral','request_referral','respond_screening','referral_note','offer_referral'].includes(v.op)){
-    await confirmReferral(()=>request(v))
+    await confirmReferral(async()=>{
+     if(v.op==='referral_note')rememberNote(v.id,v.requestId)
+     const result=await request(v)
+     if(v.op==='referral_note')finishNote(v.id,v.requestId)
+     return result
+    })
    }else await request(v)
    $('editor').close();f.replaceChildren()
    await refresh('Saved.')
@@ -330,8 +353,9 @@ function join(after){
   panel.showModal()
   return
  }
- form('Create a demo profile',(browserSearch?'Temporary server. Everything may disappear on restart. ':'')+'Choose a fictional alias. Your alias appears on projects you publish and applications you send. After seven days your profile expires. The local server automatically deletes it, your projects, submissions, applications and team messages during cleanup. You can delete sooner in Workspace. Add a passkey under Account to sign back in. There is no password reset.',[
- ['alias','Display alias','text',40],['adult','I am 18 or older.','checkbox'],['consent','I agree to store this demo profile locally for collaboration.','checkbox']
+ const hosted=location.protocol==='https:'
+ form('Create a demo profile',(hosted?'This server can lose data on restart. ':'')+'Use fictional details. People can see your alias on projects you publish and applications you send. After seven days, the server deletes your profile, projects, submissions, applications and team messages. You can delete them sooner in Workspace. Add a passkey in Account to sign back in. There is no password reset.',[
+ ['alias','Display alias','text',40],['adult','I am 18 or older.','checkbox'],['consent',hosted?'I agree to store this demo profile on the Build4Real server for collaboration.':'I agree to store this demo profile locally for collaboration.','checkbox']
  ],{op:'start'},'Create profile',after)
 }
 function create(){
@@ -807,7 +831,7 @@ function referralDesk(manual=null,hub=null,snapshot=data){
   search.focus()
  }
  function remove(label,op,id){
-  return button(label,()=>{if(confirm(label+'? '+(op==='forget_memory'?'This removes all skills, notes, schedules and alerts. ':'')+'Associated requests, messages and outcomes will be deleted for both people.'))act({op,id,revision:m?.revision,confirm:true})})
+  return button(label,()=>{if(confirm(removalConfirmation(label,op)))act({op,id,revision:m?.revision,confirm:true})})
  }
  const blockEffect='Blocking removes all referral chats, requests and outcomes between you, for both people. It hides future matches. Team projects are separate.'
  const formatTime=value=>new Date(value).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})
@@ -1794,10 +1818,10 @@ async function getSchedule(){
   const r=await fetch('/assets/events.json',{cache:'no-store',signal:AbortSignal.timeout(5000)})
   if(!r.ok)throw Error()
   const data=await r.json()
-  if(!(Date.now()-Date.parse(data.checked)<86400000))throw Error()
+  if(!(Date.now()-Date.parse(data.checked)<14*86400000))throw Error()
   return {rows:data.events.filter(e=>freshCheck(e.checked||data.checked)&&/^https:\/\/([a-z0-9-]+\.devpost\.com\/|codeforces\.com\/contest\/\d+)$/.test(e.url)),
    stamp:formatDate(data.checked),warning:data.unavailable.length?'Unavailable feeds · '+data.unavailable.join(', '):''}
- }catch{return {rows:[],warning:'Public schedule unavailable or over 24 hours old. Check sources to refresh.',stamp:''}}
+ }catch{return {rows:[],warning:'Public schedule unavailable or over 14 days old. Check sources to refresh.',stamp:''}}
 }
 const formatDate=d=>new Date(d).toLocaleString(undefined,{year:'numeric',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'})
 function activeEvents(eligible=inCountry){
@@ -1834,7 +1858,6 @@ function eventCard(e,layout='full'){
  when.dateTime=day
  const action=e.kind==='start'?'Starts':e.kind==='submission'?'Closes':'Apply by'
  when.title=action+' '+eventDate(day)
- when.setAttribute('aria-label',when.title)
  const details=node('details'),summary=node('summary','Details')
  summary.setAttribute('aria-label','Details for '+e.name)
  details.append(summary)
@@ -2706,7 +2729,7 @@ function roleTotal(indexed,samples=0){
 }
 function freshCheck(stamp){
  const age=Date.now()-Date.parse(stamp)
- return age>=0&&age<86400000
+ return age>=0&&age<14*86400000
 }
 async function checkBoards(){
     const response=await fetch('http://127.0.0.1:8748/jobs',{method:'POST',body:'refresh',credentials:'omit',signal:AbortSignal.timeout(35000)})
@@ -2729,7 +2752,7 @@ async function updateRoles(){
  try{
   const feed=await fetch('/assets/jobs.json',{cache:'no-store',signal:AbortSignal.timeout(5000)}).then(r=>r.json())
   const missed=feed.boards.filter(s=>!s.available).length
-  if(!(Date.now()-Date.parse(feed.checked)<86400000))throw Error()
+  if(!(Date.now()-Date.parse(feed.checked)<14*86400000))throw Error()
   jobs=feed.jobs.filter(r=>freshCheck(r.checked)&&(!r.deadline||Date.parse(r.deadline)>Date.now())&&approvedBoardJob(r))
   feedWarning=missed?' · '+missed+' boards unavailable':''
  }catch{feedWarning=' · Board feed missing or stale'}
@@ -3252,7 +3275,7 @@ $('city-form').onsubmit=async event=>{
   await roleData
   if(id!==action)return
   const found=plan.matches.map(id=>roles.find(r=>r.id===id)).filter(r=>r&&inCountry(r.city))
-  const summary=['Astra checked '+plan.checked+' listings',plan.locations.join(' and ')||'all cities',plan.skill||'any skill',plan.years<0?'any experience':plan.years+' years of experience'].join(' · ')+'.'
+  const summary=['Build4Real AI checked '+plan.checked+' listings',plan.locations.join(' and ')||'all cities',plan.skill||'any skill',plan.years<0?'any experience':plan.years+' years of experience'].join(' · ')+'.'
   scouting=true
   displayRoles(found,summary)
   const city=found[0]?.city||plan.locations.find(inCountry)
@@ -3260,7 +3283,7 @@ $('city-form').onsubmit=async event=>{
   if(city)flyCity(city,list[city]);else flyCity(null)
   $('all-cities').hidden=false
   cityLinks();showOpenings()
-  $('city-reply').textContent='Astra found '+found.length+' of '+plan.checked+' listings matching your criteria.'
+  $('city-reply').textContent='Build4Real AI found '+found.length+' of '+plan.checked+' listings matching your criteria.'
   $('role-heading').focus({preventScroll:true})
   $('role-results').scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})
   return
@@ -4037,7 +4060,7 @@ async function indiaSearch(params,ai=false){
  selectedPlace=null
  drawRange(null)
  $('nearby').replaceChildren();$('places').replaceChildren()
- $('india-status').textContent=ai?'Astra is searching the local place index…':'Searching India…'
+ $('india-status').textContent=ai?'Build4Real AI is searching the local place index…':'Searching India…'
  try{
   const r=await fetch('http://127.0.0.1:8748/'+(ai?'navigate':'india'),{method:'POST',credentials:'omit',body:ai?params:JSON.stringify(params),signal:AbortSignal.timeout(ai?28000:6000)})
   const data=await r.json()
@@ -4053,13 +4076,13 @@ async function indiaSearch(params,ai=false){
   }
   if(ai)$('radius').value=data.radius
   const rows=data.places
-  $('india-status').textContent=(ai?'Astra searched for '+data.place+' · '+data.radius+' km. ':'')+(rows.length?'Select a place to search nearby.':'No matching place. Try another spelling or a nearby point.')
+  $('india-status').textContent=(ai?'Build4Real AI searched for '+data.place+' · '+data.radius+' km. ':'')+(rows.length?'Select a place to search nearby.':'No matching place. Try another spelling or a nearby point.')
   for(const p of rows){
    const b=button(p.name,()=>choosePlace(p))
    b.append(line([p.district,p.region,p.km!=null?p.km+' km from point':''].filter(Boolean).join(' · ')))
    $('places').append(b)
   }
- }catch{if(id===indiaRequest)$('india-status').textContent=ai?'Astra unavailable. Try a local search.':'Place search unavailable. Try another location or retry.'}
+ }catch{if(id===indiaRequest)$('india-status').textContent=ai?'Build4Real AI unavailable. Try a local search.':'Place search unavailable. Try another location or retry.'}
 }
 function toggleIndia(on){
  ++indiaRequest;++action;selectedPlace=null
@@ -4787,7 +4810,7 @@ function openBrief(draft=''){
   fromMapQuery=true
   $('brief-query').value=draft
   $('brief-query').dispatchEvent(new Event('input'))
-  $('brief-status').textContent='Draft ready. Choose Search locally or Ask Astra to apply it.'
+  $('brief-status').textContent='Draft ready. Choose Search locally or Ask AI to apply it.'
  }
  $('brief-query').focus({preventScroll:true})
  brief.scrollTop=0
@@ -5053,7 +5076,7 @@ $('follow-form').onsubmit=$('brief-form').onsubmit=async e=>{
  if(!query)return
  const id=++briefVersion,local=e.submitter!==$('brief-astra')
  briefBusy(true)
- $('brief-status').textContent=local?'Checking skills, availability and events locally…':'Astra is reading your criteria…'
+ $('brief-status').textContent=local?'Checking skills, availability and events locally…':'Build4Real AI is reading your criteria…'
  try{
   const started=performance.now()
   const offline=(publicDemo||browserSearch)&&local?browserBrief(query,mapSkills(query,await skillTerms),categories,await cities):null
@@ -5096,7 +5119,7 @@ $('follow-form').onsubmit=$('brief-form').onsubmit=async e=>{
    brief.scrollTop=0
    $('scout-summary').querySelector('button').focus({preventScroll:true})
   }
-  $('brief-status').textContent=(local?'Local filters applied. ':'Astra filters applied locally. ')+(plan.allSkills?'Every requested skill is required. ':'')+(requestedKinds(plan).length<3?'Showing '+kindLabel(plan).toLowerCase()+'.':'Times apply to projects and dates to events.')
+  $('brief-status').textContent=(local?'Local filters applied. ':'AI filters applied locally. ')+(plan.allSkills?'Every requested skill is required. ':'')+(requestedKinds(plan).length<3?'Showing '+kindLabel(plan).toLowerCase()+'.':'Times apply to projects and dates to events.')
  }catch{
   if(id===briefVersion)$('brief-status').textContent='Could not apply this request. Previous results kept. Try a skill, city or time limit.'
  }finally{if(id===briefVersion)briefBusy(false)}
@@ -5143,6 +5166,17 @@ $('feed-toggle').onclick=()=>monitorFeeds(!feedState?'status':feedState.enabled?
 // Tab-scoped watches store the applied filters and listing identities only.
 const watchKey='build4real.watches.v1',watchDialog=$('watch-results')
 let watches=[],watchActive=null,watchSignature='',watchVisible=[],showAllWatched=false,watchCity=''
+window.addEventListener('b4r:clear-drafts',()=>{
+ watches=[]
+ watchActive=null
+ watchVisible=[]
+ watchCity=''
+ showAllWatched=false
+ watchSignature=''
+ watchDialog.close()
+ saveWatches()
+ refreshWatches()
+})
 function openWatch(w,all){
  watchActive=w
  showAllWatched=all
@@ -5314,7 +5348,7 @@ function applyRuntime(status){
  const message=publicDemo?'Directory search runs in this browser. Live AI tools require the full app.':!status?'Local search service unavailable. You can still explore listed cities and use map filters.':
   status.agents==='starting'?'Map search is ready. Agent tools are loading.':
   !ready?'Agent tools unavailable. City search and map filters are available.':
-  !astra?'Local search is available. Astra requires an OpenAI key.':''
+  !astra?'Local search is available. AI search requires an OpenAI key.':''
  for(const el of document.querySelectorAll('.runtime-note')){
   el.hidden=!message
   el.textContent=message

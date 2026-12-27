@@ -1,0 +1,78 @@
+services:
+  - type: web
+    name: build4real
+    runtime: static
+    buildCommand: node tools/build-public.mjs
+    staticPublishPath: dist
+    headers:
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: Strict-Transport-Security
+        value: "max-age=31536000"
+      - path: /*
+        name: Referrer-Policy
+        value: no-referrer
+      - path: /*
+        name: Permissions-Policy
+        value: geolocation=(), camera=(), microphone=()
+      - path: /*
+        name: Content-Security-Policy
+        value: "default-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data: blob:; font-src 'self' data:; worker-src 'self' blob:; media-src 'self' blob:; connect-src 'self' https://deadline-desk-agent.pages.dev https://tiles.openfreemap.org https://api.otari.ai https://eu.api.otari.ai https://otari.ai https://openrouter.ai https://api.openai.com https://generativelanguage.googleapis.com https://api.groq.com https://api.anthropic.com blob: data:"
+      - path: /
+        name: X-Frame-Options
+        value: DENY
+      - path: /
+        name: Content-Security-Policy
+        value: "frame-ancestors 'none'"
+      - path: /index.html
+        name: X-Frame-Options
+        value: DENY
+      - path: /index.html
+        name: Content-Security-Policy
+        value: "frame-ancestors 'none'"
+      - path: /agent-manifest.json
+        name: Access-Control-Allow-Origin
+        value: "*"
+      - path: /agent-mcp.json
+        name: Access-Control-Allow-Origin
+        value: "*"
+      - path: /build4real.network.json
+        name: Access-Control-Allow-Origin
+        value: "*"
+      - path: /links.json
+        name: Access-Control-Allow-Origin
+        value: "*"
+      - path: /llms.txt
+        name: Access-Control-Allow-Origin
+        value: "*"
+      - path: /bridge/agent-manifest.json
+        name: Access-Control-Allow-Origin
+        value: "*"
+      - path: /bridge/bridge-actions.js
+        name: Access-Control-Allow-Origin
+        value: "*"
+      - path: /bridge/action-bridge.html
+        name: Content-Security-Policy
+        value: "base-uri 'none'; object-src 'none'; form-action 'self'; connect-src 'self'"
+      - path: /assets/gov-challenges.json
+        name: Access-Control-Allow-Origin
+        value: "*"
+      - path: /assets/oss-issues.json
+        name: Access-Control-Allow-Origin
+        value: "*"
+      - path: /.well-known/*
+        name: Access-Control-Allow-Origin
+        value: "*"
+
+  - type: web
+    name: build4real-app
+    runtime: docker
+    plan: starter
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /readyz
+    envVars:
+      - key: B4R_DB
+        sync: false

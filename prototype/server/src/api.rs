@@ -344,7 +344,39 @@ pub async fn action(
                     next = Some("review");
                 }
                 "revise" if mine && stage == "review" => next = Some("active"),
-                "ship" if mine && stage == "review" => next = Some("shipped"),
+                "ship" if mine && stage == "review" => {
+                    next = Some("shipped");
+                    // Close Platform 3 -> Platform 1 loop: record verified shipped work
+                    // into the contributor's skill_projects when they have an active
+                    // referral profile (respecting b4r_app least-privilege permissions).
+                    if !member.is_empty() {
+                        let inserted = sqlx::query(r#"
+                            INSERT INTO skill_projects(owner_id,skill,years,project,source,repository,evidence,enabled)
+                            SELECT m.owner_id, p.skill, GREATEST(m.years, 1),
+                              left('Shipped Build4Real project "' || p.name || '": ' || p.first_task || COALESCE(' — Evidence: ' || r.evidence, ''), 500),
+                              'project', NULL,
+                              jsonb_build_object('ownership', left('Shipped verified Build4Real project "' || p.name || '" (' || p.done || ')', 400)),
+                              true
+                            FROM projects p
+                            JOIN requests r ON r.project_id = p.id AND r.state = 'accepted'
+                            JOIN agent_preferences m ON m.owner_id = r.applicant
+                            WHERE p.id = $1::uuid
+                              AND lower(m.skill) <> lower(p.skill)
+                              AND NOT EXISTS (SELECT 1 FROM skill_projects s WHERE s.owner_id = m.owner_id AND lower(s.skill) = lower(p.skill))
+                              AND (SELECT count(*) FROM skill_projects s WHERE s.owner_id = m.owner_id) < 8
+                            ON CONFLICT (owner_id, skill) DO NOTHING
+                        "#)
+                        .bind(&id)
+                        .execute(&mut *tx)
+                        .await?;
+                        if inserted.rows_affected() == 1 {
+                            sqlx::query("UPDATE scout_schedules SET next_at=now() WHERE owner_id=$1::uuid AND NOT paused")
+                                .bind(&member)
+                                .execute(&mut *tx)
+                                .await?;
+                        }
+                    }
+                }
                 "credit" if member == who && stage == "shipped" => {
                     sqlx::query("UPDATE requests SET public_credit=$1 WHERE project_id=$2::uuid AND state='accepted'").bind(v["share"]==true).bind(&id).execute(&mut *tx).await?;
                 }
@@ -475,6 +507,21 @@ async fn referral_action(tx:&mut sqlx::Transaction<'_,sqlx::Postgres>,who:&str,o
          AND b.joined>now()-interval '7 days' ON CONFLICT DO NOTHING RETURNING id::text"#)
          .bind(who).bind(id).bind(revision).bind(record).fetch_optional(&mut **tx).await?.ok_or_else(conflict)
     }
+    if op=="referral_note" {
+        let request_id = match v.get("requestId") {
+            None => None,
+            Some(_) => {
+                let key = field(v,"requestId",36)?;
+                if key.len()!=36 || !key.bytes().enumerate().all(|(i,b)| {
+                    if matches!(i,8|13|18|23) { b==b'-' } else { b.is_ascii_hexdigit() }
+                }) { return Err(bad()) }
+                Some(key)
+            }
+        };
+        return sqlx::query_scalar(include_str!("send_referral_note.sql"))
+            .bind(who).bind(&id).bind(text("body",500)?).bind(request_id)
+            .fetch_optional(&mut **tx).await?.ok_or_else(conflict)
+    }
     let result=match op{
       "stop_offer"=>sqlx::query("DELETE FROM referral_offers WHERE provider::text=$1 AND id::text=$2").bind(who).bind(&id).execute(&mut **tx).await?,
       "close_referral"=>sqlx::query("DELETE FROM referral_threads t USING referral_offers o WHERE t.offer=o.id AND $1 IN (t.seeker::text,o.provider::text) AND t.id::text=$2").bind(who).bind(&id).execute(&mut **tx).await?,
@@ -487,11 +534,6 @@ async fn referral_action(tx:&mut sqlx::Transaction<'_,sqlx::Postgres>,who:&str,o
         AND (o.topic IS NULL OR t.decision IS NOT NULL)
         AND least(a.joined,b.joined)>now()-interval '7 days'
         AND ((t.seeker::text=$1 AND NOT t.seeker_ok) OR (o.provider::text=$1 AND NOT t.provider_ok))"#).bind(who).bind(&id).execute(&mut **tx).await?,
-      "referral_note"=>sqlx::query(r#"INSERT INTO referral_notes(thread,author,body)
-        SELECT t.id,$1::uuid,$3 FROM referral_threads t JOIN referral_offers o ON o.id=t.offer
-        JOIN people a ON a.id=t.seeker JOIN people b ON b.id=o.provider
-        WHERE t.id::text=$2 AND t.seeker_ok AND t.provider_ok AND $1 IN (t.seeker::text,o.provider::text)
-        AND least(a.joined,b.joined)>now()-interval '7 days'"#).bind(who).bind(&id).bind(text("body",500)?).execute(&mut **tx).await?,
       _=>return Err(bad())
     };
     if result.rows_affected()!=1{return Err(conflict())}

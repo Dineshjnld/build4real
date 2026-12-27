@@ -1,0 +1,46 @@
+name: Refresh Build4Real Public Feeds
+
+on:
+  schedule:
+    - cron: "0 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  refresh-feeds:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Sync jobs (Greenhouse, Lever, Ashby)
+        working-directory: prototype
+        run: python3 sync_jobs.py
+
+      - name: Sync public events & hackathons
+        working-directory: prototype
+        run: python3 sync_events.py
+
+      - name: Sync curated open-source GitHub issues
+        working-directory: prototype
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 sync_oss.py
+
+      - name: Upload refreshed feed snapshots for review
+        uses: actions/upload-artifact@v4
+        with:
+          name: build4real-feed-snapshots
+          path: |
+            prototype/assets/jobs.json
+            prototype/assets/events.json
+            prototype/assets/oss-issues.json
+          if-no-files-found: error
+          retention-days: 7

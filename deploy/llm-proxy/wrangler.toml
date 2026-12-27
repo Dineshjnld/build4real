@@ -1,0 +1,17 @@
+name = "build4real-llm-proxy"
+main = "worker.js"
+compatibility_date = "2026-01-01"
+workers_dev = true
+
+[vars]
+DAILY_CALL_LIMIT = 500
+DAILY_OUTPUT_LIMIT = 256000
+DAILY_INPUT_BYTES = 4194304
+
+[[durable_objects.bindings]]
+name = "RATE_LIMITER"
+class_name = "RateLimitBucket"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["RateLimitBucket"]

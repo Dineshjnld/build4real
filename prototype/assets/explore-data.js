@@ -7,14 +7,14 @@ import {samples} from './public-demo.js'
 
 const day=86400000
 const https=value=>typeof value==='string'&&value.startsWith('https://')
-const active=(stamp,now,days=1)=>Date.parse(stamp)<=now&&now<Date.parse(stamp)+days*day
+const active=(stamp,now,days=14)=>Date.parse(stamp)<=now&&now<Date.parse(stamp)+days*day
 const clean=values=>[...new Set(values.filter(x=>typeof x==='string'&&x.length>0))]
 
-export async function loadExploreData(base,demo=false){
+export async function loadExploreData(base,demo=false,{includeDirectory=true}={}){
  const missing=[]
- async function read(path,otherwise){
+ async function read(path,otherwise,cacheMode='default'){
   try{
-   const response=await fetch(new URL(path,base),{credentials:'omit',redirect:'error',cache:'no-store',signal:AbortSignal.timeout(5500)})
+   const response=await fetch(new URL(path,base),{credentials:'omit',redirect:'error',cache:cacheMode,signal:AbortSignal.timeout(5500)})
    if(!response.ok)throw Error('Catalog unavailable')
    return await response.json()
   }catch{
@@ -23,14 +23,15 @@ export async function loadExploreData(base,demo=false){
    return otherwise
   }
  }
- const api=name=>demo?[]:read('api/'+name,[])
+ const api=name=>demo?[]:read('api/'+name,[],'no-store')
  const [directory,boards,pages,schedule,terms,hubs,companies,events,projects,catalog]=await Promise.all([
-  read('assets/startup-index.json'),read('assets/jobs.json',{}),read('assets/employers.json',[]),
+  includeDirectory?read('assets/startup-index.json'):Promise.resolve({rows:[],points:{},sources:{}}),
+  read('assets/jobs.json',{}),read('assets/employers.json',[]),
   read('assets/events.json',{}),read('assets/skill-terms.json',{}),read('assets/hubs.json',{}),
   api('startups'),api('opportunities'),demo?samples().projects:api('openings'),api('referrals/catalog')
  ])
  const now=Date.now(),rows=[]
- if(!Array.isArray(directory.rows)||!directory.rows.length)throw Error('Missing company index')
+ if(includeDirectory&&(!Array.isArray(directory.rows)||!directory.rows.length))throw Error('Missing company index')
  const reviewed=pages.filter(p=>active(p.checked,now,30)&&https(p.careers)&&!p.cached)
  const boardJobs=active(boards.checked,now)?(boards.jobs||[]).filter(j=>!j.cached&&approvedBoardJob(j)):[]
  const ownJobs=reviewed.filter(p=>active(p.checked,now,7)).flatMap(p=>(p.jobs||[]).filter(j=>
@@ -43,7 +44,7 @@ export async function loadExploreData(base,demo=false){
   if(seen.has(job.id))continue
   seen.add(job.id)
   const {company,city,role,id,skills,mode,years,checked,url,board}=job
-  const until=Math.min(Date.parse(checked)+(board?1:7)*day,board?Date.parse(boards.checked)+day:pageExpiry.get(url),
+  const until=Math.min(Date.parse(checked)+(board?14:7)*day,board?Date.parse(boards.checked)+14*day:pageExpiry.get(url),
    job.deadline?Date.parse(job.deadline):Infinity)
   if(!(until>now))continue
   const entry=indexed.get(id)
@@ -74,7 +75,7 @@ export async function loadExploreData(base,demo=false){
  for(const e of uniqueEvents.values()){
   const at=e.kind==='start'?e.starts:e.deadline
   let until=Date.parse(at)+(e.dateOnly?day:0)
-  if(feedEvents.has(e))until=Math.min(until,Date.parse(e.checked||schedule.checked)+day,Date.parse(schedule.checked)+day)
+  if(feedEvents.has(e))until=Math.min(until,Date.parse(e.checked||schedule.checked)+14*day,Date.parse(schedule.checked)+14*day)
   if(!https(e.url)||!(until>now))continue
   rows.push({kind:'events',id:'event:'+e.url,title:e.name,company:e.organizer,city:e.city,url:e.url,
    tags:clean([e.category,...(e.themes||[])]),at,until,dateOnly:e.dateOnly,when:e.kind==='start'?'Starts':'Closes',

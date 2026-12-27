@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import {shortlist,registerActions} from './site-actions.js'
 import {tasks,update,review,match} from './board.js'
+import {removalConfirmation} from './assets/removal-confirmations.js'
 const query={skill:'Python',minutes:120}
 const actions=new Map()
 registerActions({register:x=>actions.set(x.name,x)})
@@ -20,4 +21,7 @@ update(1,true)
 assert.equal(review(1,1),null)
 assert.equal(review(1,3).id,1)
 assert.equal(match([],120,[{open:true,skill:'Rust',minutes:0},{open:1,skill:'Python',minutes:90}]).length,0)
+assert.match(removalConfirmation('Forget preferences','forget_memory'),/Your referral offers and requests made to those offers remain/)
+assert.match(removalConfirmation('Stop offering','stop_offer'),/permanently deletes its requests, messages and outcomes for both members/)
+assert.doesNotMatch(removalConfirmation('Close request','close_referral'),/saved skills|schedules|offers remain/)
 console.log('PASS: action contract, field minimization, budget, stale revisions, malformed input')

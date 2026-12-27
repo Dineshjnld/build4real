@@ -16,7 +16,7 @@ export function updatePlanCount(tasks=taskCount){
  const count=taskCount+listings.size
  const textCount=count>99?'99+':String(count)
  const label=`My plan (${count})`
- launch.setAttribute('aria-label',label)
+ launch.setAttribute('aria-label','My plan '+textCount+(count>99?' ('+count+' saved)':' saved'))
  launch.title=label
  const badge=launch.querySelector('.plan-badge')
  if(badge)badge.textContent=textCount

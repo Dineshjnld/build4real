@@ -4,18 +4,19 @@
 //
 // Two interchangeable implementations of one agent's LLM tool-calling loop:
 //   * runAgentManual   — a dependency-free reference loop (default).
-//   * langGraphRunner   — LangChain.js + LangGraph.js createReactAgent, loaded as a
+//   * runAgentLangChain — LangChain.js model bindings, loaded as a
 //                         pre-bundled browser artifact (runtime/generated/agent-runner.bundle.js).
 // Both share buildToolTable() + dispatchToolCall() so a neuro-san tool (peer agent,
 // sandboxed coded tool, REST/toolbox tool, remote fetched-and-run network) executes
-// identically regardless of which loop drives it. The engine selects via ctx.useLangGraph.
+// identically regardless of which loop drives it. The engine selects via ctx.externalRunner.
 
 import { ChatMessageType, filterSlyData, allowedDownstreamSly, allowedFromDownstreamSly, parseExternalAgent } from "./kernel.js";
 import { actionContext, pickSlyData, proposalRefs } from "./actions.js";
-import { parseAgentResponse, agentPresentationContext, normalizePresentation, consolidateIntakePresentations } from "./cruse.js";
+import { canonical, parseAgentResponse, agentPresentationContext, normalizePresentation, consolidateIntakePresentations } from "./cruse.js";
 import { applyPendingSteering, runInterruptibleModelCall } from "./turn-control.js";
 import { assertModelForRouter, effectiveModel } from "./model.js";
 import { RemoteRegistry } from "./remote.js";
+import { MAX_STREAM_CALLS, parseToolArguments } from "./llm.js";
 
 let invocationSequence = 0;
 
@@ -488,7 +489,22 @@ export function toolFailure(text, cause) {
 // result order. Each sibling receives a private sly_data snapshot; writes are
 // merged back in call order so a faster tool cannot create nondeterministic state.
 // A tool can opt out with parallel_safe=false. Non-GET REST calls are serialized.
+function validateBatch(calls) {
+  if (!Array.isArray(calls) || calls.length > MAX_STREAM_CALLS) throw new Error("Tool batch exceeds the response budget.");
+  const ids = new Set();
+  for (const call of calls) {
+    if (typeof call?.name !== "string" || !call.name.trim() ||
+        !call.args || typeof call.args !== "object" || Array.isArray(call.args)) {
+      throw new Error("Invalid tool call. No tools from this batch were run.");
+    }
+    if (!call.id) continue;
+    if (typeof call.id !== "string" || ids.has(call.id)) throw new Error("Invalid or duplicate tool call ID.");
+    ids.add(call.id);
+  }
+}
+
 export async function executeToolCalls(ctx, calls, parentSpan, chain, { maxConcurrency = 4 } = {}) {
+  validateBatch(calls);
   if (!calls.length) return [];
   if (!ctx.slyData) ctx.slyData = {};
   const initialSly = { ...(ctx.slyData || {}) };
@@ -540,6 +556,10 @@ export async function executeToolCalls(ctx, calls, parentSpan, chain, { maxConcu
   return results;
 }
 
+// One composition spans the parent, sibling agents and remote calls of a turn.
+// Keep payloads out of traces and drop the ledger with its composition.
+const writeAttempts = new WeakMap();
+
 export async function dispatchToolCall(ctx, entry, args, parentSpan, chain) {
   const { trace } = ctx;
 
@@ -567,6 +587,18 @@ export async function dispatchToolCall(ctx, entry, args, parentSpan, chain) {
       throw new Error("Website action is not callable by this agent.");
     }
     const plan = ctx.actions.prepare({ kind: "action", action: entry.ref, arguments: args });
+    if (registered.effect !== "read" && ctx.composition) {
+      let attempts = writeAttempts.get(ctx.composition);
+      if (!attempts) writeAttempts.set(ctx.composition, attempts = new Set());
+      // Reserve before awaiting confirmation. A decline or an unknown result
+      // must not cause another agent to prompt again or retry the operation.
+      const key = JSON.stringify([entry.ref, canonical(plan[0].args)]);
+      if (attempts.has(key)) {
+        return { action: entry.ref, status: "not_started",
+          message: "Duplicate write skipped. Check the first attempt's receipt. Do not retry or assume success." };
+      }
+      attempts.add(key);
+    }
     // The private keys the action reads go with the call, outside the model's arguments.
     plan[0].slyData = pickSlyData(ctx.slyData, registered.slyData.reads);
     // A partner's write is confirmed in the partner's own window, not on this page.
@@ -717,6 +749,31 @@ function agentModel(ctx, spec) {
   return effectiveModel(ctx.modelOverride, spec?.llm_config?.model_name, ctx.network.config?.llm_config?.model_name);
 }
 
+// Validate the assembled LangChain message before the bundle marks the model
+// span successful. Its partial JSON parser can repair truncated arguments.
+export function externalModelStep(ctx, agentName) {
+  const spec = ctx.network.getAgentSpec(agentName);
+  const limit = Math.min(spec?.max_steps || ctx.network.config.max_steps || 12, ctx.maxSteps || Infinity);
+  let steps = 0;
+  return async (turnControl, invoke) => {
+    if (steps >= limit) throw new Error("Model step budget exhausted.");
+    const attempt = await runModelCallInTime(ctx.composition, turnControl, invoke);
+    if (attempt.interrupted) return attempt;
+    steps++;
+    const ai = attempt.value;
+    const finish = ai?.response_metadata?.finish_reason;
+    const calls = ai?.tool_calls ?? [];
+    if (!ai || ai.invalid_tool_calls?.length || (finish && !["stop", "tool_calls"].includes(finish)) ||
+        (finish === "tool_calls" && !calls.length) || (calls.length && !finish)) {
+      throw new Error("Incomplete model response. No tools from this response were run.");
+    }
+    validateBatch(calls);
+    for (const chunk of ai.tool_call_chunks || []) parseToolArguments(chunk.args);
+    if (calls.length && steps >= limit) throw new Error("Model step budget exhausted before a final answer.");
+    return attempt;
+  };
+}
+
 // Dispatcher: the LangChain.js runner when enabled, else the dependency-free
 // reference loop. Either way neuro-san-web owns multi-agent orchestration.
 export async function runAgent(ctx, agentName, userText, parentSpan, chain) {
@@ -761,7 +818,7 @@ export async function runAgent(ctx, agentName, userText, parentSpan, chain) {
     ? await ctx.externalRunner(local, agentName, userText, parentSpan, chain, {
       buildToolTable, dispatchToolCall, executeToolCalls, schemaFor, argsToText,
       applyPendingSteering,
-      runInterruptibleModelCall: (turnControl, invoke) => runModelCallInTime(ctx.composition, turnControl, invoke),
+      runInterruptibleModelCall: externalModelStep(local, agentName),
     })
     : await runAgentManual(local, agentName, userText, parentSpan, chain);
   const result = parseAgentResponse(raw, source);
@@ -829,9 +886,7 @@ export async function runAgentManual(ctx, agentName, userText, parentSpan, chain
       }
       messages.push({ role: "assistant", content: res.content || null, tool_calls: res.toolCalls });
       const calls = res.toolCalls.map((tc) => {
-        let args = {};
-        try { args = tc.function.arguments ? JSON.parse(tc.function.arguments) : {}; }
-        catch { args = { request: tc.function.arguments }; }
+        const args = parseToolArguments(tc.function.arguments);
         return { id: tc.id, name: tc.function.name, args, entry: toolByName.get(tc.function.name) };
       });
       const toolResults = await executeToolCalls(ctx, calls, agentSpan, chain);

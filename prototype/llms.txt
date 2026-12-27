@@ -1,0 +1,26 @@
+# Build4Real
+
+> Open-web career, referral, hackathon, and open-source collaboration workspace powered by a privacy-first Neuro-SAN multi-agent network running in the browser.
+
+## Overview
+Build4Real connects builders, job seekers, employee referrers, and open-source project maintainers across three workflows:
+1. **Jobs & Referrals**: Verified employer career pages, indexed roles, interactive city map, and consent-gated referral screening where private evidence stays local (`sly_data` privacy vault).
+2. **Hackathons & Civic Challenges**: Active hackathons, coding contests, and curated official public-sector / civic innovation portals, federated with the HTTPS partner agent Deadline Desk (`hackathon_board`).
+3. **Open-Source Collaboration**: Time-boxed sample and community project briefs with explicit review criteria and human-in-the-loop commitment confirmation.
+
+## Multi-Agent Network (`build4real`)
+- `navigator` (front-man): Routes requests to specialists and enforces `sly_data` allowlists (`approved_skill_tag`, `approved_city`, `approved_topic` downstream; `referral_receipt_code`, `verified_evidence_digest` upstream).
+- `directory_scout`: Searches public employer pages, indexed roles, and events (`website_read_directory`), and delegates live hackathon/deadline queries to federated peer `hackathon_board` with zero PII.
+- `matcher`: Matches open sample contribution tasks by skill and time budget (`website_read_open_tasks`).
+- `referral_guide`: Provides sample referral screening questions and checklists (`website_read_referral_example`).
+- `project_lead`: Retrieves project briefs (`website_read_project_brief`) and handles explicit confirmation-gated local commitments (`website_confirm_sample_commitment`).
+
+## Discovery & Protocol Endpoints
+- [Agent Manifest](https://build4real.onrender.com/agent-manifest.json): Neuro-SAN / nsdeploy Stage 1 manifest and action registry
+- [Network Graph](https://build4real.onrender.com/build4real.network.json): Neuro-SAN agent topology and `sly_data` policy
+- [Federation Links](https://build4real.onrender.com/links.json): Approved federated peer slots (`hackathon_board`)
+- [nsdeploy Link Descriptor](https://build4real.onrender.com/.well-known/nsdeploy.json): `nsdeploy-link/v1` exports and imports
+- [A2A Agent Card](https://build4real.onrender.com/.well-known/agent-card.json): A2A v1.0.1 agent card (alias: `/.well-known/agent.json`)
+- [MCP Server Card](https://build4real.onrender.com/.well-known/mcp/server-card.json): SEP-2127 MCP capability metadata
+- [AI Catalog](https://build4real.onrender.com/.well-known/ai-catalog.json): NANDA AI Catalog descriptor
+- [Gov & Civic Challenges](https://build4real.onrender.com/assets/gov-challenges.json): Curated official public civic innovation portals

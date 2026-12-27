@@ -42,15 +42,13 @@ body.site-view[data-screen]>header #show[data-saved] .plan-badge{color:white;bac
 body.site-view[data-screen]>header #show[data-saved]:after{display:none}
 body.site-view[data-screen] #primary-links [href="#projects"]{--icon:url(folders.svg)}
 body.site-view[data-screen] #primary-links [href="#builders"]{--icon:url(users-round.svg)}
-body.site-view[data-screen] #primary-links [href="#mission"]{--icon:url(nav-mission.svg)}
 body.site-view[data-screen] #primary-links [href="#messages"]{--icon:url(messages.svg)}
 #more-views [href="#opportunities"]{--icon:url(calendar-days.svg)}
-#more-views [href="#referrals"]{--icon:url(nav-referrals.svg)}
 #more-views [href="#discover"]{--icon:url(map.svg)}
 @media(min-width:769px){
  body.site-view[data-screen][data-theme]>header nav#primary-links{margin-left:clamp(20px,3vw,64px);gap:clamp(14px,1.8vw,32px)}
 }
-@media(min-width:769px) and (max-width:1220px){
+@media(min-width:769px) and (max-width:1300px){
  body.site-view[data-screen][data-theme]>header nav#primary-links{margin-left:16px;gap:14px}
  body.site-view[data-screen][data-theme]>header :is(#ask,#my-profile,#my-agent,#show){padding:0 9px;margin-left:3px;font-size:12.5px;gap:5px}
  body.site-view[data-screen][data-theme]>header #show .plan-badge{min-width:18px;height:18px;font-size:10.5px;padding:0 4px}

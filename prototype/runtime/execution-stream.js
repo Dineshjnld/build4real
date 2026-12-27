@@ -10,13 +10,34 @@ class AsyncEventQueue {
     this.waiters = [];
     this.closed = false;
     this.error = null;
+    this.droppedEvents = 0;
   }
 
   push(value) {
     if (this.closed) return;
+    const terminal = value.type === "turn.completed" || value.type === "turn.failed";
     const waiter = this.waiters.shift();
+    if (terminal && waiter) value.droppedEvents = this.droppedEvents;
     if (waiter) waiter.resolve({ value, done: false });
-    else this.values.push(value);
+    else {
+      const previous = this.values.at(-1);
+      if (value.type === "agent.output.delta" && previous?.type === value.type &&
+          previous.id === value.id && previous.visibility === value.visibility &&
+          previous.delta.length + value.delta.length <= 4096 &&
+          previous.turnId === value.turnId && previous.source?.origin === value.source?.origin &&
+          previous.source?.network === value.source?.network && previous.source?.agent === value.source?.agent) {
+        this.values[this.values.length - 1] = { ...value, delta: previous.delta + value.delta };
+        return;
+      }
+      if (this.values.length >= MAX_QUEUED_EVENTS) {
+        const replaceable = this.values.findIndex((event) =>
+          event.type === "agent.output.delta" || event.type === "tool.progress");
+        this.values.splice(replaceable < 0 ? 0 : replaceable, 1);
+        this.droppedEvents++;
+      }
+      if (terminal) value.droppedEvents = this.droppedEvents;
+      this.values.push(value);
+    }
   }
 
   close() {
@@ -54,6 +75,8 @@ class AsyncEventQueue {
 
   [Symbol.asyncIterator]() { return this; }
 }
+
+export const MAX_QUEUED_EVENTS = 2048;
 
 function preview(value, limit = 240) {
   const text = typeof value === "string" ? value : JSON.stringify(value ?? "");

@@ -5,6 +5,20 @@ import { assertModelForRouter, normalizeModelName } from "./model.js";
 import { ProviderError } from "./provider-error.js";
 import { ProviderHttpError } from "./provider-http-error.js";
 
+export const MAX_STREAM_CALLS = 32;
+
+export function parseToolArguments(raw) {
+  if (typeof raw === "string") {
+    try {
+      const args = JSON.parse(raw.trim() || "{}");
+      if (args && typeof args === "object" && !Array.isArray(args)) return args;
+    } catch {
+      // Do not include provider output or a JSON parser excerpt in errors.
+    }
+  }
+  throw new Error("Invalid tool arguments. No tools from this response were run.");
+}
+
 function hostOf(url) {
   try { return new URL(url).host; } catch { return url || "?"; }
 }
@@ -179,12 +193,7 @@ export class LlmClient {
   async _readSse(resp, onContentDelta, span, signal) {
     const reader = resp.body.getReader();
     const cancel = () => reader.cancel(signal?.reason).catch(() => {});
-    signal?.addEventListener("abort", cancel, { once: true });
-    if (signal?.aborted) {
-      await cancel();
-      signal.throwIfAborted();
-    }
-    const dec = new TextDecoder();
+    const dec = new TextDecoder("utf-8", { fatal: true });
     let buf = "";
     let content = "";
     const toolCalls = []; // one slot per call: its index when free, otherwise the next one
@@ -192,15 +201,21 @@ export class LlmClient {
     // byId: each call id -> its slot.
     const slots = { byIndex: new Map(), byId: new Map() };
     let finishReason = null;
+    let terminal = false;
+    let callCount = 0;
     let usage = null;
     let model = null;
 
     const handleChunk = (json) => {
+      if (!json || json.error) throw new Error("The model stream failed before completion.");
       if (json.model) model = json.model;
       if (json.usage) usage = json.usage;
       const choice = json.choices?.[0];
       if (!choice) return;
       const delta = choice.delta || {};
+      if (finishReason && (delta.content || delta.tool_calls?.length)) {
+        throw new Error("Unexpected model data after the response ended.");
+      }
       if (delta.content) {
         content += delta.content;
         if (!signal?.aborted) {
@@ -210,7 +225,14 @@ export class LlmClient {
       }
       if (delta.tool_calls) {
         for (const tc of delta.tool_calls) {
+          if (tc.index != null && (!Number.isInteger(tc.index) || tc.index < 0 || tc.index >= MAX_STREAM_CALLS)) {
+            throw new Error("Tool call index outside the response budget.");
+          }
+          if ([tc.function?.name, tc.function?.arguments, tc.id].some(v => v != null && typeof v !== "string")) {
+            throw new Error("Invalid tool call fragment.");
+          }
           const idx = LlmClient.toolCallSlot(toolCalls, tc, slots);
+          if (!toolCalls[idx] && ++callCount > MAX_STREAM_CALLS) throw new Error("Too many tool calls in one response.");
           if (!toolCalls[idx]) toolCalls[idx] = { id: tc.id, type: "function", function: { name: "", arguments: "" } };
           if (tc.id) toolCalls[idx].id = tc.id;
           if (tc.function?.name) toolCalls[idx].function.name += tc.function.name;
@@ -223,32 +245,56 @@ export class LlmClient {
       if (choice.finish_reason) finishReason = choice.finish_reason;
     };
 
+    let exhausted = false;
+    signal?.addEventListener("abort", cancel, { once: true });
     try {
-      for (;;) {
+      signal?.throwIfAborted();
+      stream: for (;;) {
         const { value, done } = await reader.read();
         signal?.throwIfAborted();
-        if (done) break;
-        buf += dec.decode(value, { stream: true });
+        exhausted = done;
+        buf += done ? dec.decode() + "\n" : dec.decode(value, { stream: true });
         let nl;
         while ((nl = buf.indexOf("\n")) >= 0) {
           const line = buf.slice(0, nl).trim();
           buf = buf.slice(nl + 1);
           if (!line || !line.startsWith("data:")) continue;
           const payload = line.slice(5).trim();
-          if (payload === "[DONE]") continue;
-          try {
-            handleChunk(JSON.parse(payload));
-          } catch {
-            /* ignore malformed keep-alive lines */
+          if (!payload) continue;
+          if (payload === "[DONE]") {
+            terminal = true;
+            break stream;
           }
+          let chunk;
+          try {
+            chunk = JSON.parse(payload);
+          } catch {
+            throw new Error("Unreadable model stream. Please retry.");
+          }
+          handleChunk(chunk);
+          signal?.throwIfAborted();
         }
+        if (done) break;
       }
     } finally {
       signal?.removeEventListener("abort", cancel);
+      // Never wait on a remote cancellation acknowledgement to finish a turn.
+      if (!exhausted) cancel();
+      reader.releaseLock();
     }
 
-    // A call with no arguments can arrive as ""; send it back as valid JSON.
-    for (const t of toolCalls) if (t && !t.function.arguments.trim()) t.function.arguments = "{}";
+    if (finishReason && !["stop", "tool_calls"].includes(finishReason)) {
+      throw new Error("The model stopped before completing its response.");
+    }
+    if ((!terminal && !finishReason) || (finishReason === "tool_calls" && !callCount)) {
+      throw new Error("Incomplete model response. Please retry.");
+    }
+    for (const t of toolCalls) {
+      if (!t) continue;
+      if (!t.function.name.trim()) throw new Error("Missing tool name.");
+      parseToolArguments(t.function.arguments);
+      if (!t.function.arguments.trim()) t.function.arguments = "{}";
+    }
 
     return { content, toolCalls: toolCalls.filter(Boolean), finishReason, usage, model };
   }

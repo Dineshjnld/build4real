@@ -32,11 +32,23 @@ pub async fn chat(headers: HeaderMap, Json(v): Json<Value>) -> Result<Response, 
     let mut payload = json!({"model":"gpt-4.1-mini","stream":true,"stream_options":{"include_usage":true},"messages":messages,"max_completion_tokens":500,"store":false});
     if let Some(tools) = v.get("tools") {
         if !tools.as_array().is_some_and(|a| {
-            a.len() <= 6
+            a.len() <= 12
                 && a.iter().all(|t| {
                     matches!(
                         t["function"]["name"].as_str(),
-                        Some("matcher" | "website_read_open_tasks" | "directory_scout" | "website_read_directory")
+                        Some(
+                            "matcher"
+                                | "directory_scout"
+                                | "referral_guide"
+                                | "project_lead"
+                                | "website_read_open_tasks"
+                                | "website_read_directory"
+                                | "website_read_referral_example"
+                                | "website_read_project_brief"
+                                | "website_confirm_sample_commitment"
+                                | "hackathon_board"
+                                | "render_cruse"
+                        )
                     )
                 })
         }) {

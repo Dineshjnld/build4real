@@ -1,10 +1,7 @@
 use super::*;
 use axum::extract::{Path, Query};
 use serde::Deserialize;
-use std::{
-    sync::Mutex,
-    time::{Duration, Instant},
-};
+use std::time::Duration;
 
 #[derive(Deserialize)]
 #[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
@@ -78,6 +75,41 @@ fn repo_name(value: &str) -> Result<String, Fail> {
     Ok(raw.to_owned())
 }
 
+// Accept one explicit public GitHub pull request reference:
+// https://github.com/{owner}/{repo}/pull/{number} or {owner}/{repo}/pull/{number}.
+fn pr_ref(value: &str) -> Option<(String, u64)> {
+    let raw = value
+        .trim()
+        .strip_prefix("https://github.com/")
+        .unwrap_or(value.trim());
+    let raw = raw.strip_suffix('/').unwrap_or(raw);
+    let mut parts = raw.split('/');
+    let owner = parts.next()?;
+    let name = parts.next()?;
+    let kind = parts.next()?;
+    let num_str = parts.next()?;
+    if parts.next().is_some() || kind != "pull" {
+        return None;
+    }
+    if num_str.is_empty() || num_str.len() > 12 || !num_str.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    let number = num_str.parse::<u64>().ok().filter(|n| *n > 0)?;
+    let repo = repo_name(&format!("{owner}/{name}")).ok()?;
+    Some((repo, number))
+}
+
+fn repo_or_pr_ref(value: &str) -> Result<String, Fail> {
+    if let Some((repo, number)) = pr_ref(value) {
+        let formatted = format!("{repo}/pull/{number}");
+        if formatted.len() <= 140 {
+            return Ok(formatted);
+        }
+        return Err(bad());
+    }
+    repo_name(value)
+}
+
 pub(super) async fn change(
     tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
     who: &str,
@@ -132,7 +164,7 @@ pub(super) async fn change(
             let project=plain(&project,500)?;
             let repo=match (source.as_str(),repository.as_deref()){
                 ("project"|"resume",None|Some(""))=>None,
-                ("github",Some(value))=>Some(repo_name(value)?),
+                ("github",Some(value))=>Some(repo_or_pr_ref(value)?),
                 _=>return Err(bad())
             };
             if !(0..=80).contains(&years){return Err(bad())}
@@ -203,19 +235,35 @@ pub(super) struct Lookup {
     revision: String,
 }
 
-// Keep only per-owner timestamps in process memory. The unauthenticated
-// GitHub requests also share a process cap. No repository names in logs.
-fn reserve(who: &str) -> Result<(), Fail> {
-    static TIMES: Mutex<Vec<(String, Instant)>> = Mutex::new(vec![]);
-    let mut times = TIMES.lock().map_err(|_| conflict())?;
-    times.retain(|(_, stamp)| stamp.elapsed() < Duration::from_secs(3600));
-    if times.len() >= 45 || times.iter().filter(|(owner, _)| owner == who).count() >= 10 {
+// The locked database transaction makes both quotas shared across replicas.
+// Reservations are recorded before an outbound request, including failures.
+async fn reserve(pool: &PgPool, who: &str) -> Result<(), Fail> {
+    let mut tx = pool.begin().await?;
+    sqlx::query("SELECT pg_advisory_xact_lock(hashtext('build4real:github-preview-capacity'))")
+        .execute(&mut *tx)
+        .await?;
+    sqlx::query("DELETE FROM github_preview_attempts WHERE created<=now()-interval '1 hour'")
+        .execute(&mut *tx)
+        .await?;
+    let reserved = sqlx::query_scalar::<_, bool>(
+        "INSERT INTO github_preview_attempts(owner_id)
+         SELECT $1::uuid
+         WHERE (SELECT count(*) FROM github_preview_attempts WHERE created>now()-interval '1 hour')<45
+           AND (SELECT count(*) FROM github_preview_attempts
+                WHERE owner_id=$1::uuid AND created>now()-interval '1 hour')<10
+         RETURNING true",
+    )
+    .bind(who)
+    .fetch_optional(&mut *tx)
+    .await?
+    .is_some();
+    if !reserved {
         return Err(Fail(
             StatusCode::TOO_MANY_REQUESTS,
             "Repository preview limit reached. Try again later.",
         ));
     }
-    times.push((who.to_string(), Instant::now()));
+    tx.commit().await?;
     Ok(())
 }
 fn unavailable() -> Fail {
@@ -224,6 +272,65 @@ fn unavailable() -> Fail {
         "Could not check that public repository. Check the name or use a project note.",
     )
 }
+async fn check_pull_request(
+    client: &reqwest::Client,
+    repo: &str,
+    number: u64,
+) -> Result<Value, Fail> {
+    let mut response = client
+        .get(format!("https://api.github.com/repos/{repo}/pulls/{number}"))
+        .header("Accept", "application/vnd.github+json")
+        .send()
+        .await
+        .map_err(|_| unavailable())?;
+    if response.status() != StatusCode::OK {
+        return Err(unavailable());
+    }
+    let mut bytes = vec![];
+    while let Some(part) = response.chunk().await.map_err(|_| unavailable())? {
+        if bytes.len() + part.len() > 262144 {
+            return Err(unavailable());
+        }
+        bytes.extend_from_slice(&part);
+    }
+    let data: Value = serde_json::from_slice(&bytes).map_err(|_| unavailable())?;
+    summarize_pr(repo, number, &data)
+}
+
+fn summarize_pr(repo: &str, number: u64, data: &Value) -> Result<Value, Fail> {
+    let base_repo = &data["base"]["repo"];
+    if base_repo["private"] != false
+        || !base_repo["full_name"]
+            .as_str()
+            .is_some_and(|n| n.eq_ignore_ascii_case(repo))
+        || data["merged"] != true
+    {
+        return Err(unavailable());
+    }
+    let author = data["user"]["login"]
+        .as_str()
+        .filter(|s| !s.is_empty() && s.len() <= 60)
+        .ok_or_else(unavailable)?;
+    let commit_sha = data["merge_commit_sha"]
+        .as_str()
+        .or_else(|| data["head"]["sha"].as_str())
+        .filter(|s| s.len() >= 7 && s.len() <= 64 && s.bytes().all(|b| b.is_ascii_hexdigit()))
+        .ok_or_else(unavailable)?;
+    let changed_files = data["changed_files"].as_u64().unwrap_or(0);
+    let language = base_repo["language"].as_str().filter(|s| s.len() <= 60);
+    Ok(json!({
+        "repository": base_repo["full_name"],
+        "pull_request": number,
+        "merged": true,
+        "author": author,
+        "commit_sha": commit_sha,
+        "changed_files": changed_files,
+        "language": language,
+        "archived": base_repo["archived"] == true,
+        "fork": base_repo["fork"] == true
+    }))
+}
+
 pub(super) async fn repository(
     State(pool): State<PgPool>,
     h: HeaderMap,
@@ -233,18 +340,25 @@ pub(super) async fn repository(
     if !v.confirm {
         return Err(bad());
     }
-    let repo = repo_name(&v.repository)?;
+    let pr = pr_ref(&v.repository);
+    let repo = match &pr {
+        Some((r, _)) => r.clone(),
+        None => repo_name(&v.repository)?,
+    };
     let who = api::identity(&pool, &h).await?;
     if !sqlx::query_scalar::<_,bool>("SELECT EXISTS(SELECT 1 FROM agent_preferences m JOIN people p ON p.id=m.owner_id
             WHERE p.id=nullif($1,'')::uuid AND p.notice='demo-v2' AND p.joined>now()-interval '7 days' AND m.revision::text=$2)")
           .bind(&who).bind(v.revision).fetch_one(&pool).await?{return Err(conflict())}
-    reserve(&who)?;
+    reserve(&pool, &who).await?;
     let client = reqwest::Client::builder()
         .user_agent("Build4Real-Local-Preview/1")
         .redirect(reqwest::redirect::Policy::none())
         .timeout(Duration::from_secs(7))
         .build()
         .map_err(|_| unavailable())?;
+    if let Some((pr_repo, number)) = pr {
+        return check_pull_request(&client, &pr_repo, number).await.map(Json);
+    }
     let mut response = client
         .get(format!("https://api.github.com/repos/{repo}"))
         .header("Accept", "application/vnd.github+json")
@@ -309,5 +423,30 @@ mod tests {
         assert!(summarize("other/project", &repo).is_err());
         repo["private"] = json!(true);
         assert!(summarize("test/repo", &repo).is_err());
+    }
+
+    #[test]
+    fn merged_pull_request_proof() {
+        assert_eq!(
+            pr_ref("https://github.com/build4real/demo/pull/42").unwrap(),
+            ("build4real/demo".to_string(), 42)
+        );
+        assert!(pr_ref("https://github.com/build4real/demo/pull/0").is_none());
+        assert!(pr_ref("https://github.com/build4real/demo/pull/42/files").is_none());
+        assert!(pr_ref("https://github.com/build4real/demo/issues/42").is_none());
+        let mut pr = json!({
+            "merged": true,
+            "user": {"login": "octocat"},
+            "merge_commit_sha": "a1b2c3d4e5f67890",
+            "changed_files": 4,
+            "base": {"repo": {"private": false, "full_name": "Build4Real/Demo", "language": "Rust", "archived": false, "fork": false}}
+        });
+        let summary = summarize_pr("build4real/demo", 42, &pr).unwrap();
+        assert_eq!(summary["merged"], json!(true));
+        assert_eq!(summary["author"], json!("octocat"));
+        assert_eq!(summary["changed_files"], json!(4));
+        assert_eq!(summary["language"], json!("Rust"));
+        pr["merged"] = json!(false);
+        assert!(summarize_pr("build4real/demo", 42, &pr).is_err());
     }
 }

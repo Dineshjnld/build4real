@@ -77,7 +77,6 @@ body[data-screen] #lab-palette form{float:none;position:static;width:100%;margin
 #more-views [href="#workspace"]{--icon:url(panels-top-left.svg)}
 #more-views [href="#startups"]{--icon:url(building-2.svg)}
 #more-views [href="#builders"]{--icon:url(users-round.svg)}
-#more-views .guide-link{--icon:url(circle-help.svg)}
 #more-views [href="#mission"]{--icon:url(nav-mission.svg)}
 #more-views [href="#studio"]{--icon:url(nav-studio.svg)}
 #more-views [href="#playground"]{--icon:url(nav-playground.svg)}
@@ -88,7 +87,6 @@ body[data-screen] #lab-palette form{float:none;position:static;width:100%;margin
 #more-views [data-launch=lab-theme]{--icon:url(monitor.svg)}
 @media(max-width:768px){
  #more-views{top:auto;bottom:calc(74px + env(safe-area-inset-bottom));max-height:calc(100dvh - 86px - env(safe-area-inset-bottom))}
- #more-views .guide-link{display:none}
  body.site-view[data-screen][data-theme]>header #primary-links .rail-all:is(.current,[aria-expanded=true]){background:var(--wash);color:var(--accent)}
 }
 @media(max-width:460px){

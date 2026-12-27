@@ -45,7 +45,7 @@ function validComponent(c) {
 
 // Exact duplicates are safe to remove mechanically. Semantic merging belongs to
 // the parent LLM: similar labels can still describe distinct people or actions.
-function canonical(value) {
+export function canonical(value) {
   if (Array.isArray(value)) return value.map(canonical);
   if (!object(value)) return value;
   return Object.fromEntries(Object.keys(value).sort().map((k) => [k, canonical(value[k])]));

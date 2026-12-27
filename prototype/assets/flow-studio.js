@@ -86,7 +86,7 @@ export function mountFlow(root,context){
  const host=el('div','wf'),bar=el('div','wf-bar'),tools=el('div','wf-tools'),stage=el('div','wf-stage'),canvas=el('div','wf-canvas'),plane=el('div','wf-plane'),inspector=el('div','wf-side'),trace=el('div','wf-trace'),status=el('div','wf-status')
  const wrap=el('div','wf-wrap'),map=el('div','wf-mini')
  status.setAttribute('role','status')
- canvas.tabIndex=0;canvas.setAttribute('aria-label','Workflow canvas')
+ canvas.tabIndex=0;canvas.setAttribute('role','region');canvas.setAttribute('aria-label','Workflow canvas')
  const legend=el('div','wf-legend')
  canvas.append(plane);wrap.append(canvas,map,legend);stage.append(wrap,inspector)
  host.append(bar,tools,stage,status,trace);root.replaceChildren(host)

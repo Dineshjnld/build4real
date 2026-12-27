@@ -29,7 +29,7 @@ fn workflow(v: &Value) -> bool {
     let Some(nodes) = v["nodes"].as_array() else {
         return false;
     };
-    if !v.as_object().is_some_and(|obj| obj.len() == 2)
+    if v.as_object().is_none_or(|obj| obj.len() != 2)
         || !label(&v["name"], 54)
         || !(1..=16).contains(&nodes.len())
     {
@@ -37,7 +37,7 @@ fn workflow(v: &Value) -> bool {
     }
     let mut ids = std::collections::HashSet::new();
     for node in nodes {
-        if !node.as_object().is_some_and(|o| o.len() == 7)
+        if node.as_object().is_none_or(|o| o.len() != 7)
             || !node["id"]
                 .as_u64()
                 .is_some_and(|id| id > 0 && id < 1000000 && ids.insert(id))

@@ -5,7 +5,7 @@ from typing import Literal
 from agents import Agent, Runner, ModelSettings, OpenAIResponsesModel, function_tool
 from openai import AsyncOpenAI
 from map_planner import credential,reserve
-from map_planner import categories
+from agent_catalog import categories
 
 from datetime import datetime,timezone,timedelta
 assets=Path(__file__).with_name('assets')

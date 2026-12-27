@@ -1,0 +1,49 @@
+{
+  "schemaVersion": "2025-11-25",
+  "protocol": "mcp/server-card",
+  "sep": "SEP-2127",
+  "serverInfo": {
+    "name": "build4real",
+    "title": "Build4Real Public Discovery & Action Bridge",
+    "version": "1.0.0",
+    "description": "Read-only public employer directory, open-source task matcher, project brief reader, and sample referral guide exposed via browser WebMCP and action bridge.",
+    "websiteUrl": "https://build4real.onrender.com/"
+  },
+  "transport": {
+    "type": "browser-bridge",
+    "bridgeUrl": "https://build4real.onrender.com/bridge/action-bridge.html",
+    "manifestUrl": "https://build4real.onrender.com/bridge/agent-manifest.json"
+  },
+  "capabilities": {
+    "tools": {
+      "listChanged": false
+    },
+    "resources": {
+      "subscribe": false,
+      "listChanged": false
+    }
+  },
+  "tools": [
+    {
+      "name": "read_directory",
+      "description": "Find public company career pages, indexed roles, or events by city and keyword.",
+      "annotations": { "readOnlyHint": true, "destructiveHint": false, "openWorldHint": false }
+    },
+    {
+      "name": "read_open_tasks",
+      "description": "Read up to three fictional open tasks for one skill and a maximum time in whole minutes.",
+      "annotations": { "readOnlyHint": true, "destructiveHint": false, "openWorldHint": false }
+    },
+    {
+      "name": "read_referral_example",
+      "description": "Read one sample referrer question and checklist for testing, debugging, or ownership.",
+      "annotations": { "readOnlyHint": true, "destructiveHint": false, "openWorldHint": false }
+    },
+    {
+      "name": "read_project_brief",
+      "description": "Read a fictional project brief, reviewer, and acceptance check by public task ID.",
+      "annotations": { "readOnlyHint": true, "destructiveHint": false, "openWorldHint": false }
+    }
+  ],
+  "documentation": "https://build4real.onrender.com/llms.txt"
+}
