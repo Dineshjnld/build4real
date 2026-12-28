@@ -109,6 +109,14 @@ pub async fn board(State(pool): State<PgPool>, h: HeaderMap, axum::extract::Quer
     let info=sqlx::query_scalar::<_,Value>(r#"WITH people AS (SELECT * FROM people WHERE joined>now()-interval '7 days'),
  me AS (SELECT (SELECT id FROM people WHERE id=nullif($1,'')::uuid) u)
  SELECT jsonb_build_object(
+ 'eventTeams',COALESCE((SELECT jsonb_agg(jsonb_build_object(
+ 'id',t.id,'title',t.title,'capacity',t.capacity,'milestone',t.milestone,
+ 'lead',o.alias,'mine',t.owner_id=me.u,
+ 'invite',CASE WHEN t.owner_id=me.u THEN t.invite END,
+ 'members',COALESCE((SELECT jsonb_agg(jsonb_build_object('alias',a.alias,'role',m.role) ORDER BY a.alias,m.member)
+ FROM event_members m JOIN people a ON a.id=m.member WHERE m.team=t.id),'[]')) ORDER BY t.id)
+ FROM event_teams t JOIN people o ON o.id=t.owner_id
+ WHERE t.owner_id=me.u OR EXISTS(SELECT 1 FROM event_members m WHERE m.team=t.id AND m.member=me.u)),'[]'),
  'submissions',COALESCE((SELECT jsonb_agg(jsonb_build_object('id',id,'name',name,'category',category,'city',city,'deadline',deadline,'state',CASE WHEN deadline<=now() THEN 'expired' ELSE state END) ORDER BY submitted DESC) FROM opportunities WHERE owner_id=me.u),'[]'),
  'startup',(SELECT jsonb_build_object('id',id,'name',name,'city',city,'careers',careers,'state',state,'sector',sector,'summary',summary,'website',website,'work_mode',work_mode) FROM startups WHERE owner_id=me.u),
  'profile',(SELECT jsonb_build_object('alias',alias,'skills',skills,'availability',availability,'sharing',sharing,'expires',joined+interval '7 days','automatic',notice='demo-v2',
@@ -119,7 +127,7 @@ pub async fn board(State(pool): State<PgPool>, h: HeaderMap, axum::extract::Quer
  'owner',o.alias,'mine',coalesce(p.owner_id=me.u,false),
  'hub',CASE WHEN p.owner_id=me.u OR (p.stage='open' AND o.joined>now()-interval '7 days') THEN p.hub END,
  'requests',COALESCE((SELECT jsonb_agg(jsonb_build_object('id',r.id,'alias',a.alias,'note',r.note,'state',r.state,'evidence',r.evidence,'credit',r.public_credit)) FROM requests r JOIN people a ON a.id=r.applicant WHERE r.project_id=p.id AND (r.applicant=me.u OR p.owner_id=me.u)),'[]'),
- 'updates',COALESCE((SELECT jsonb_agg(jsonb_build_object('alias',a.alias,'note',z.note) ORDER BY z.created) FROM updates z JOIN people a ON a.id=z.author_id WHERE z.project_id=p.id AND (p.owner_id=me.u OR EXISTS(SELECT 1 FROM requests r WHERE r.project_id=p.id AND r.applicant=me.u AND r.state='accepted'))),'[]'),
+ 'updates',COALESCE((SELECT jsonb_agg(jsonb_build_object('alias',a.alias,'note',z.note,'mine',z.author_id=me.u) ORDER BY z.created) FROM updates z JOIN people a ON a.id=z.author_id WHERE z.project_id=p.id AND (p.owner_id=me.u OR EXISTS(SELECT 1 FROM requests r WHERE r.project_id=p.id AND r.applicant=me.u AND r.state='accepted'))),'[]'),
  'credit',(SELECT a.alias FROM requests r JOIN people a ON r.applicant=a.id WHERE p.stage='shipped' AND r.project_id=p.id AND r.state='accepted' AND r.public_credit)
  ) row_data FROM projects p JOIN people o ON p.owner_id=o.id WHERE p.stage!='paused' OR p.owner_id=me.u OR EXISTS(SELECT 1 FROM requests r WHERE r.applicant=me.u AND r.project_id=p.id)
  ) f),'[]'),
@@ -181,6 +189,72 @@ pub async fn action(
     auth::guard_write(&mut tx,&who,&h,op=="delete").await?;
     let mut id = String::new();
     match op.as_str() {
+        "team_create" | "team_join" | "team_preview" | "team_rotate" | "team_leave" | "team_close" | "team_goal" => {
+            if op!="team_preview" && v["confirm"]!=true{return Err(bad())}
+            if op=="team_create" {
+                let limit=v["capacity"].as_i64().filter(|n|(2..=12).contains(n)).ok_or_else(bad)?;
+                id=sqlx::query_scalar("INSERT INTO event_teams(owner_id,title,capacity)
+                    SELECT $1::uuid,$2,$3 WHERE (SELECT count(*) FROM event_teams WHERE owner_id=$1::uuid)<10 RETURNING id::text")
+                    .bind(&who).bind(field(&v,"title",120)?).bind(limit as i32).fetch_optional(&mut *tx).await?.ok_or_else(conflict)?;
+            }else if matches!(op.as_str(),"team_join"|"team_preview"){
+                let code=field(&v,"invite",36)?;
+                let (key,title,lead,capacity)=sqlx::query_as::<_,(String,String,String,i32)>(
+                    "SELECT t.id::text,t.title,p.alias,t.capacity FROM event_teams t JOIN people p ON p.id=t.owner_id
+                    WHERE t.invite::text=$1 AND t.owner_id<>$2::uuid AND p.joined>now()-interval '7 days' FOR UPDATE OF t")
+                    .bind(code).bind(&who).fetch_optional(&mut *tx).await?.ok_or_else(conflict)?;
+                if op=="team_preview" {
+                    return Ok(Json(json!({"id":key,"title":title,"lead":lead,"capacity":capacity})).into_response())
+                }
+                if field(&v,"id",36)?!=key{return Err(conflict())}
+                id=sqlx::query_scalar("INSERT INTO event_members(team,member,role)
+                    SELECT $1::uuid,$2::uuid,$3 WHERE (SELECT count(*) FROM event_members WHERE team=$1::uuid)<$4
+                    AND (SELECT count(*) FROM event_members WHERE member=$2::uuid)<20
+                    ON CONFLICT DO NOTHING RETURNING team::text")
+                    .bind(key).bind(&who).bind(field(&v,"role",60)?).bind(capacity-1).fetch_optional(&mut *tx).await?.ok_or_else(conflict)?;
+            }else{
+                id=field(&v,"id",36)?;
+                let sql=match op.as_str(){
+                    "team_leave"=>"DELETE FROM event_members WHERE team::text=$1 AND member=$2::uuid",
+                    "team_close"=>"DELETE FROM event_teams WHERE id::text=$1 AND owner_id=$2::uuid",
+                    "team_rotate"=>"UPDATE event_teams SET invite=gen_random_uuid() WHERE id::text=$1 AND owner_id=$2::uuid",
+                    _=>"UPDATE event_teams SET milestone=$3 WHERE id::text=$1 AND owner_id=$2::uuid",
+                };
+                let mut query=sqlx::query(sql).bind(&id).bind(&who);
+                if op=="team_goal"{query=query.bind(field(&v,"milestone",250)?)}
+                if query.execute(&mut *tx).await?.rows_affected()!=1{return Err(conflict())}
+            }
+        }
+        "load_plan" | "save_plan" => {
+            sqlx::query("INSERT INTO private_plans(owner_id,entries) VALUES($1::uuid,'[]') ON CONFLICT DO NOTHING")
+                .bind(&who).execute(&mut *tx).await?;
+            if op=="save_plan" {
+                let revision=field(&v,"revision",36)?;
+                let rows=v["entries"].as_array().ok_or_else(bad)?;
+                if v["confirm"]!=true || rows.len()>100 || v["entries"].to_string().len()>60000 {
+                    return Err(bad());
+                }
+                for row in rows {
+                    let fields=row.as_object().ok_or_else(bad)?;
+                    for (key,value) in fields {
+                        let limit=match key.as_str(){
+                            "url"=>2048,"title"|"detail"|"note"=>500,"city"=>120,"status"|"kind"=>40,"due"=>10,_=>return Err(bad())
+                        };
+                        if value.as_str().is_none_or(|s|s.chars().count()>limit||s.contains('\0')){return Err(bad())}
+                    }
+                    field(row,"title",500)?;
+                    if !matches!(row["kind"].as_str(),Some("job"|"company"|"event"|"project")){return Err(bad())}
+                    let url=field(row,"url",2048)?;
+                    if !(url.starts_with("https://")||url.starts_with("#projects/")){return Err(bad())}
+                }
+                let updated=sqlx::query("UPDATE private_plans SET entries=$1,revision=gen_random_uuid() WHERE owner_id=$2::uuid AND revision::text=$3")
+                    .bind(&v["entries"]).bind(&who).bind(revision).execute(&mut *tx).await?;
+                if updated.rows_affected()!=1{return Err(Fail(StatusCode::CONFLICT,"Plan changed. Restore before saving."))}
+            }
+            let plan=sqlx::query_scalar::<_,Value>("SELECT jsonb_build_object('revision',revision,'entries',entries) FROM private_plans WHERE owner_id=$1::uuid")
+                .bind(&who).fetch_one(&mut *tx).await?;
+            tx.commit().await?;
+            return Ok(Json(plan).into_response());
+        }
         "workspace_view" => {
             let view = field(&v,"view",16)?;
             if v["confirm"] != true || !matches!(view.as_str(),"overview"|"jobs"|"offers"|"inbox"|"projects"|"startup")
@@ -338,6 +412,16 @@ pub async fn action(
                     if (mine || member == who) && matches!(stage.as_str(), "active" | "review") =>
                 {
                     sqlx::query("INSERT INTO updates(project_id,author_id,note) VALUES($1::uuid,$2::uuid,$3)").bind(&id).bind(&who).bind(field(&v,"note",500)?).execute(&mut *tx).await?;
+                    // Deliver only an invalidation after commit. The browser must
+                    // reauthenticate to read the private project discussion.
+                    for recipient in [&owner, &member] {
+                        if !recipient.is_empty() {
+                            sqlx::query("SELECT pg_notify('b4r_referrals',$1)")
+                                .bind(recipient)
+                                .execute(&mut *tx)
+                                .await?;
+                        }
+                    }
                 }
                 "submit" if member == who && stage == "active" => {
                     sqlx::query("UPDATE requests SET evidence=$1 WHERE project_id=$2::uuid AND state='accepted'").bind(field(&v,"evidence",500)?).bind(&id).execute(&mut *tx).await?;

@@ -4,6 +4,16 @@ Updated: 2026-12-27
 
 ## Current state
 
+- Both builds open on the city map. Chromium verified the live street overlay, worker handoff, meeting effects, activity history, pause, reduced motion, switching to Hyderabad, overview and WebGL fallback. The 71 JavaScript tests and public route sweep passed. City agents are animated SVG overlays on a 3D vector map. They use public catalog snapshots and do not represent other users or live model conversations.
+
+- Migration 0009 adds private event teams independent of two-person projects. The rebuilt local server passed four-account API tests and desktop-to-mobile invitation acceptance. Codes are reusable until rotated or full. No invitations were sent externally. Event eligibility and registration remain with organizers.
+
+- Rebuilt the Rust app and restarted the normal local launcher. Readiness returned 200. The new plan_browser_check.py used a real temporary profile to verify map landing, note persistence and reload against PostgreSQL. The browser test deletes its temporary account.
+- Team discussion polls the authenticated community board every five seconds on visible Projects pages with an accepted team. The two-browser community check verified delivery of an approved local agent preview, plus application, review, shipping, credit and cleanup. Referral inbox notifications still use SSE. No live LLM or external invitation was exercised.
+
+- Added migration 0008 for private plans and explicit save/merge controls. The disposable HTTP fixture verified two owners, stale revisions, unauthorized access and unsafe URL rejection. A third profile could not read the referral conversation. The recipient received a live SSE invalidation and retrieved the committed referral. The test does not cover a hosted proxy or two physical devices.
+- Personalized job results now check exact opted-in offers under both tool permissions. Incoming notes update the agent room after the authenticated snapshot refresh. Event listings support local editable team drafts. The mobile draft check passed. See [map workspace](map-workspace.md) for setup and boundaries.
+
 - Verified the production Docker build with Docker Desktop using `docker build --pull=false --progress=plain -t build4real-release-check .`. The corrected allowlist reduced the sent build context from 1.44 GB to 15.65 MB. The Rust 1.95 Linux release build completed and the image assembled successfully (about 71.6 MB).
 - Inspected the resulting image: it runs as UID/GID 65534, uses `python3 render_demo.py` as its entry point, and includes the frontend, agent runtime, bridge, well-known manifests, embedded hub/role data, and migrations `0001`–`0007`. A direct runtime-path check passed. Startup with the Render host set but no database URL exits with the expected “Configure B4R_DB” error, so the hosted launcher fails closed when persistence is missing.
 - The first image attempt exposed omitted embedded JSON files in `.dockerignore`; after allowing the required assets and hosted static/runtime files, the full image build and path checks passed. No deployment or hosted database was changed. Earlier entries below that said Cargo or Docker were unavailable describe the state at those inspection points.
@@ -196,3 +206,30 @@ Updated: 2026-12-27
 - Confirmed the personal room follows `window.__nsweb.trace` agent start/end events for the declared Build4Real network and maps directory scout, matcher, referral guide and project lead to their floor stations. Approval and delivery states are driven by the corresponding room workflows; the idle four-visit sequence remains explicitly labeled “Team walk demo.” The header agent icon also indicates active remote calls. No animation treats model text as executable instructions or sends trace payloads to the renderer.
 - Public challenge submission still needs a public HTTPS URL built from the final revision, a short entrant-narrated browser demo uploaded publicly to YouTube, and screenshots. These are not complete from local checks, and no deployment or external submission was performed.
 - Added [`docs/hackathon-submission.md`](hackathon-submission.md) with a fact-checked project-description draft, browser demo beats, submission checklist and clear limits on what local conformance proves. Captured three 1440px browser screenshots in `research/hackathon-submission/`; the agent-room image shows an actual local scout run and handoff. `git diff --check` reports no whitespace errors.
+
+### Street walkers and team agent link
+
+Open / or #world with street detail enabled. Three.js renders articulated robots in MapLibre's 3D custom layer using its WebGL context, projection and depth buffer. Route vertices are stored in Mercator coordinates. Labels and the meeting signal remain interface overlays. The route planner explores connected visible transportation geometry, then each walker patrols the selected route at its own pace. Movement is illustrative and screen-relative. This is not a pedestrian routing service or live user tracking. SVG remains available if the 3D custom renderer fails to initialize.
+
+In Projects, open an active or in-review team discussion with an accepted contributor. Agent link sends a fixed question as an approved update. The other browser recognizes the latest question, drafts a rule-based reply from the shared brief and waits for approval. A new update supersedes the pending question. Message labels are plain text and do not authenticate identity. Project access and revisions are enforced by the service. Team sync checks every five seconds while visible and idle. The static export does not include this service.
+
+Local browser checks use prototype/city_browser_check.py and prototype/community_check.py --no-webgl with the local services running.
+### Full-screen world and team exchanges
+
+The world route fills the viewport when street rendering is enabled. Overview returns to listings. The jointed figures are stylized pedestrians, intentionally enlarged for legibility. Each browser derives its local patrol from visible street tiles. A meeting illustrates a private exchange on each participant's map. No user GPS or continuous avatar position is transmitted.
+
+Open Team agents in both sessions of an accepted project. Approve a fixed question, review the recipient's locally generated answer and approve the reply. Committed updates notify both team members through the existing PostgreSQL listener and authenticated event stream. The stream sends only a sync signal. Each client fetches its authorized view and uses the server's mine flag to distinguish authors. Team messaging also works with WebGL disabled. Run python prototype/community_check.py --world for the paired browser test, or append --no-webgl for fallback coverage.
+
+### Opportunity meetings
+
+In the full local app, My matches lists eligible referral offers, jobs with known experience ranges, and related events. A signed-in agent automatically visits virtual stops on visible mapped roads. The map illustrates a meeting by opportunity ID. Street geometry depends on the view, so the two screens can show different streets. A marker does not verify an office address, a real-world visit or a participant's GPS position.
+
+The owner opens Host agent meeting for an available offer or an open project named for a current event. The applicant chooses Meet on map for the same listing. Both authorize a policy and a review window. The agents can only exchange proposals after arrival.
+
+Referral eligibility uses saved skills, experience range, interest, availability and existing contact checks. A provider with a screening topic counters a direct introduction with a screening request. A candidate can decline screening. An agreement opens a separate review step for sending the referral request. Project text and years require confirmation, and sharing a screening answer is a separate choice. Both sides approve before the introduction reveals aliases. The app cannot verify whether a referral was submitted to an employer.
+
+Team agents negotiate ownership of the advertised first task or a paired contribution. Task ownership uses a local default of one year of matching experience. This is a product heuristic, not an organizer rule. The applicant checks the advertised task duration against the review window and the event deadline when known. The approved application note records the role and window. The owner still decides on admission. This is project membership, not registration with the organizer.
+
+The ephemeral /api/meeting endpoint uses one host and one eligible visitor per listing on one Rust process. It rechecks authenticated membership and eligibility on each update. Clients exchange task and screening codes and review timing about every 1.5 seconds without exposing private answers, coordinates or aliases. Missing participants expire after 15 seconds. Restarting the process clears rooms. A distributed deployment would need shared room storage.
+
+Run python prototype/agent_meeting_check.py with the local services running. Isolated profiles exercise WebGL arrival, access denial, a screening counteroffer, evidence minimization, mutual referral approvals and an accepted team application. The test uses browser actions for negotiation and submission, then local API calls to simulate follow-up consent and owner acceptance.

@@ -72,3 +72,8 @@ body[data-screen] #content .team-room .project-agent .pa-status:not(:empty){
  .project-agent .pa-questions button{flex:1 1 auto}
  .team-room .tr-thread li.tr-agent-note{grid-template-columns:minmax(0,1fr);gap:5px}
 }
+body #content .team-room .live-agent{padding:16px;display:grid;gap:10px;overflow-wrap:anywhere}
+.live-agent p{margin:0;line-height:1.5}
+.live-agent select{width:100%;min-width:0}
+.live-agent button{justify-self:start}
+.live-agent .live-draft{padding:10px;border-left:3px solid #159b82;background:rgba(21,155,130,.08)}

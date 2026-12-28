@@ -1,3 +1,6 @@
+import {installScout} from './assets/city-scout.js'
+import {teamLink as installCityLink} from './assets/city-team.js'
+const closeCityLink=installCityLink(([self,peer],sent)=>window.dispatchEvent(new CustomEvent('cityexchange',{detail:{self,peer,sent}})))
 import {mountPersonalAgent,setAgentOwner} from './assets/personal-agent.js'
 import {referralExchange} from './assets/referral-exchange.js'
 import {installMatch,showMessages,showProfile} from './assets/conversations.js'
@@ -16,7 +19,7 @@ import {installExplorer} from './assets/explore.js'
 import {accountControls,watchAccount,checkAccount,changedAccount} from './assets/account.js'
 import {quickFind} from './assets/quick-find.js'
 import {openingViews} from './assets/opening-view.js'
-import {exploreDistrict,syncDistricts,previewHub,startMap} from './atlas.js'
+import {flyScout,exploreDistrict,syncDistricts,previewHub,startMap} from './atlas.js'
 import {mountGuides} from './assets/companion.js'
 import {createRoleDirectory,relatedSearches,guideCounts,indexedRoles,explainJob,privateDeskCommand} from './assets/referral-agents.js'
 import {matchBuilders,matchProjects} from './assets/teammates.js'
@@ -33,6 +36,7 @@ const $=id=>document.getElementById(id)
 import {referralBoard,opportunityModes} from './assets/referrals.js'
 import {installShell,mountLab,labRoutes,logRun,closeLab} from './assets/lab.js'
 import {teamRoom} from './assets/team-room.js'
+import {eventTeams} from './assets/event-teams.js'
 import {removalConfirmation} from './assets/removal-confirmations.js'
 import {renderReferralHome,installActions} from './assets/referral-home.js'
 let practice=new URLSearchParams(location.search).get('demo')==='agents'
@@ -518,6 +522,41 @@ function openingPage(root,id){
  panel.append(brief,aside)
  root.append(panel)
 }
+// Read through the existing membership-filtered board. Never replace a pending
+// update or consent preview. Limit background reads to visible team rooms.
+let readingTeam=false,teamPaused=false
+function teamSnapshot(board){
+ return JSON.stringify(board.projects.filter(p=>p.requests.some(r=>r.state==='accepted'))
+  .map(p=>[p.id,p.revision,p.stage,p.updates]))
+}
+if(!publicDemo)setInterval(async()=>{
+ const room=$('content').querySelector('.team-room')
+ if(!room||screen!=='projects'||document.hidden||readingTeam||teamPaused)return
+ const status=room.querySelector('.team-sync')
+ const before=data
+ const busy=()=>document.querySelector('dialog[open],.event-teams[open]')||$('new').disabled||
+  room.querySelector('details[open],select:disabled')||room.querySelector('textarea')?.value
+ if(!status||busy())return
+ readingTeam=true
+ try{
+  const next=await request(null,false,8000)
+  if(!room.isConnected||data!==before||screen!=='projects'||document.hidden||teamPaused)return
+  if(!next.profile||next.profile.expires!==before.profile.expires){
+   window.dispatchEvent(new Event('b4r:clear-drafts'))
+   location.reload()
+   return
+  }
+  if(busy())return
+  if(teamSnapshot(next)!==teamSnapshot(before)){
+   const focused=room.contains(document.activeElement)
+   data=next
+   draw()
+   if(focused)$('content').querySelector('.team-room select')?.focus({preventScroll:true})
+   $('feedback').textContent='Team discussion updated.'
+  }else status.textContent='Checking every 5 seconds'
+ }catch{status.textContent='Sync unavailable · Retrying'}
+ finally{readingTeam=false}
+},5000)
 function discussionAction(p){
  // Only the session-authorized team room knows which threads are available.
  const room=$('content').querySelector('.team-room')
@@ -679,6 +718,7 @@ themeButton.onclick=()=>{
  try{localStorage.setItem('b4r.workspace.theme',themeButton.ariaPressed==='true'?'dark':'light')}catch{}
 }
 const deskPlan=()=>deskQuery?routeDeskQuery(deskQuery):null
+const consent=text=>['confirm',text,'checkbox']
 const refYears=n=>n+' '+(n===1?'year':'years')
 function referralLocation(o){
  return o.job.split(' · ').at(-1)
@@ -712,7 +752,6 @@ function referralDesk(manual=null,hub=null,snapshot=data){
  const title=r=>[r.company,r.role,r.city].join(' · ')
  const skills=[...new Set([...catalog,...index.filter(r=>!r.cached)].flatMap(r=>r.skills))].sort()
  if(m&&!skills.includes(m.skill))skills.push(m.skill)
- const consent=text=>['confirm',text,'checkbox']
  const years=(value=0)=>['years','Years of experience','number',80,value]
  const select=(key,label,items)=>[key,label,'select',0,items]
  function show(name,query=''){
@@ -2373,7 +2412,21 @@ function draw(){
   if(location.hash==='#workspace/projects')leadSection='projects'
  }
  if(screen==='projects'&&location.hash.startsWith('#projects/'))return openingPage(root,location.hash.slice(10))
- if(screen==='projects'&&!publicDemo&&data.profile)teamRoom(root,data,act)
+ if(screen==='projects'&&!publicDemo&&data.profile){
+  eventTeams(root,data.eventTeams,request,act)
+  teamRoom(root,data,act)
+  const room=root.querySelector('.team-room')
+  if(room){
+   const status=node('small','','team-sync')
+   const toggle=button('',()=>{teamPaused=!teamPaused;paint()})
+   function paint(){
+    toggle.textContent=teamPaused?'Resume updates':'Pause updates'
+    status.textContent=teamPaused?'Paused':'Checks every 5 seconds outside edits and previews'
+   }
+   paint()
+   room.append(status,toggle)
+  }
+ }
  if(screen==='referrals'){
   if(!practice){
    memberHub.scope=referralScope
@@ -3757,7 +3810,30 @@ document.addEventListener('visibilitychange',()=>{
  if(!document.hidden&&['discover','startups'].includes(screen))loadDirectory(true)
 })
 if('scrollRestoration' in history)history.scrollRestoration='manual'
-const showExplorer=installExplorer({demo:publicDemo,refer:referralsFor,cityPoints:cities,
+const explorerActions={demo:publicDemo,refer:referralsFor,cityPoints:cities,
+ async group(row){
+  await goToHash('#projects')
+  await refresh()
+  if(screen!=='projects')return
+  const input=$('content').querySelector('.event-teams [name=title]')
+  if(!input)return join(()=>refresh())
+  input.closest('details').open=true
+  input.value=row.title.slice(0,120)
+  input.focus()
+ },
+ async team(row){
+  await goToHash('#projects')
+  if(screen!=='projects')return
+  await refresh()
+  if(screen!=='projects')return
+  create()
+  if(!data?.profile)return
+  const name=$('fields').querySelector('[name=name]')
+  if(!name)return
+  name.value=('Team for '+row.title).slice(0,70)
+  $('fields').querySelector('[name=brief]').value=('Independent team for '+row.title+'. Check eligibility and registration with the organizer. '+row.url).slice(0,500)
+  name.focus()
+ },
  async map(city){
   if(!coordinates[city])await loadDirectory()
   if(screen==='home')mapCityButton(city).click()
@@ -3775,6 +3851,29 @@ const showExplorer=installExplorer({demo:publicDemo,refer:referralsFor,cityPoint
    }
   }
  }
+}
+const showExplorer=installExplorer(explorerActions)
+const cityScout=installScout({
+ demo:publicDemo,read:()=>request(null,true),
+ roles:()=>publicJobs().index.filter(r=>!sampleRole(r)),events:()=>activeEvents(()=>true),
+ group:explorerActions.group,team:explorerActions.team,
+ async review(memory,entry,offer,trigger){
+  const project=entry.record?(await skillDetails(memory.revision,entry.record,'preview')).project:entry.project
+  if(!project||!trigger.isConnected||$('editor').open||!isOpen(offer))throw Error()
+  form('Review referral request',offer.job+' · Provider affiliation is unverified.',[
+   consent('Share this project and experience with the provider.')
+  ],{op:'request_referral',id:offer.id,revision:memory.revision,record:entry.record},'Send request',()=>location.hash='referrals')
+  const preview=node('div',null,'evidence-preview')
+  preview.append(line(offer.skill+' · '+refYears(entry.years)),para(project),line('Only this answer and your experience are shared. Follow-up notes stay private.'))
+  $('fields').firstChild.after(preview)
+ },
+ apply(p,m,term){
+  const draft=term?'I can '+(term.role==='owner'?'own':'pair on')+' the '+p.skill+' task: '+p.task+'. I can meet the '+term.hours+'-hour review window.':'I can help with '+p.skill+'. Can we coordinate on '+p.task+'?'
+  form('Join '+p.name,'Only you and '+p.owner+' can read this introduction.',[
+   ['note','Message to the team owner','area',400,toolEnabled(m,'drafts')?draft.slice(0,400):''],
+   consent('Share this note and my alias with the project owner.')
+  ],{op:'apply',id:p.id,revision:p.revision},'Send introduction',()=>location.hash='projects')
+ }
 })
 const showMatch=installMatch({request:()=>request(null,false,5000),logRun})
 function navigate(){
@@ -3789,7 +3888,14 @@ function navigate(){
  applyOpening=true
  leadSection=''
  deskQuery=''
- const rawHash=location.hash.slice(1)||'home'
+ const rawHash=location.hash.slice(1)||'world'
+ document.body.toggleAttribute('data-world',rawHash==='world')
+ if(rawHash!=='world'){closeCityLink();cityScout.stop()}
+ else{
+  viewCards(false)
+  $('city-tour').hidden=false
+  cityScout.start()
+ }
  const hash=rawHash==='network'?'mission':rawHash
  const route=/^(?:workspace\/(?:messages|runs|projects|profile|access)|agent\/(?:exchanges|plan|log)|messages\/(?:referrals|team|agents)|home\/match)$/.test(hash)?hash.split('/')[0]:hash
  screen=['home','agent','messages','profile','projects','referrals','workspace','builders','startups','opportunities',...Object.keys(labRoutes)].includes(route)?route:'discover'
@@ -3885,10 +3991,11 @@ function navigate(){
    $('agents').setAttribute('aria-busy','true')
    agentSignature=''
   }
-  startMap();window.dispatchEvent(new Event('resize'))
+  startMap();window.dispatchEvent(new Event('cityroute'));window.dispatchEvent(new Event('resize'))
   Promise.allSettled([loadOpenings(),loadDirectory(),loadEvents()]).then(results=>{
    if(visit!==discoverVisit||screen!=='discover')return
    discoverLoading=false
+   if(document.body.hasAttribute('data-world'))cityScout.scan()
    $('agents').removeAttribute('aria-busy')
    if(results.some(r=>r.status==='rejected'))directoryNotice='Some listings are unavailable. Refresh to retry.'
    showOpenings()
@@ -4451,8 +4558,28 @@ $('run-agents').onclick=async()=>{
  const b=$('run-agents')
  $('agent-shelf').setAttribute('aria-busy','true')
  b.disabled=true;b.textContent='Checking listings…'
- try{await updateRoles();await Promise.all([loadDirectory(),loadOpenings(),loadEvents()]);scanAgents()}
- finally{$('agent-shelf').setAttribute('aria-busy','false');b.disabled=false;b.textContent='Matches updated';setTimeout(()=>b.textContent='Refresh matches',2500)}
+ const history=$('map-history'),log=history.querySelector('ol')
+ const entry=node('li'),stamp=new Date().toLocaleTimeString()
+ log.prepend(entry)
+ if(log.children.length>12)log.lastChild.remove()
+ const report=title=>{
+  entry.textContent=stamp+' · '+title
+  history.querySelector('summary').textContent='Scout · '+title
+ }
+ report('Reading listings…')
+ try{
+  await updateRoles()
+  await Promise.all([loadDirectory(),loadOpenings(),loadEvents()])
+  if(screen!=='discover'){report('Left map before results');return}
+  scanAgents()
+  const jobs=agentLists[0].filter(r=>!sampleRole(r))
+  const events=agentLists[1]
+  const cities=new Set([...jobs,...events].map(r=>r.city).filter(c=>c&&c!=='Online'))
+  report(mapScope()+' · '+jobs.length+' indexed roles · '+events.length+' events')
+  entry.append(line('Available snapshots only · Coverage may be incomplete. '+(eventWarning||'')))
+  flyScout(cities)
+ }catch{report('Refresh failed · Try again')}
+ finally{$('agent-shelf').setAttribute('aria-busy','false');b.disabled=false;b.textContent='Refresh matches'}
 }
 $('filter-button').onclick=()=>{
  const panel=$('filter-panel')
@@ -5336,6 +5463,12 @@ setInterval(()=>{if(watches.some(w=>w.expires<=Date.now()))refreshWatches()},300
 installShell(()=>({directory,roles:publicJobs().index,openCompany:showCompany}),viewLinks,async text=>{
  await goToHash('#home')
  if(screen==='home')showExplorer.search(text)
+})
+window.addEventListener('citycatalog',({detail})=>{
+ if(discoverLoading)return
+ const city=detail.city
+ detail.jobs=publicJobs().display.filter(j=>!sampleRole(j)&&!j.cached&&j.city===city).map(j=>j.company)
+ detail.events=activeEvents(()=>true).filter(e=>e.city===city).map(e=>e.name)
 })
 navigate()
 let localReady=true,astraReady=true,probeTimer,probing=false

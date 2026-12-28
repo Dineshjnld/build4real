@@ -1,4 +1,5 @@
 import {mountAgentFloor} from './agent-floor.js'
+import {matchingOffers,incomingCounts} from './referral-agents.js'
 import {renderUsage} from './agent-view.js'
 import {startAgentRun} from './agent-run.js'
 import {intentFor,activeTeams} from './agent-dialogue.js'
@@ -97,8 +98,14 @@ async function jobResponse(intent,state,data,options,signal){
  }
  const text=more?'Here are the next results.':ranked?'I found '+qty(total,'job')+' matching your saved skills and experience.':
   'I found '+qty(total,'job')+(personal?'. These are public listings. Set up matching to rank them for you.':' matching your search.')
- return {text:text+(partial?' Some sources are unavailable.':''),jobs:rows,more:next!=null,
-  links:personal&&!m?[data.profile?['Set up matching','#workspace/profile']:['My profile','#profile']]:[]}
+ const links=personal&&!m?[data.profile?['Set up matching','#workspace/profile']:['My profile','#profile']]:[]
+ let referral=''
+ if(ranked&&toolEnabled(m,'referrals')&&!data.referrals.restricted){
+  const matches=matchingOffers(rows,data.referrals)
+  referral=matches.length?' Referral guide found potential offers for '+matches.join(', ')+'. Affiliation is unverified. Review before requesting.':' No matching open offers in your current snapshot for these results.'
+  if(matches.length)links.push(['Review offers','#referrals'])
+ }
+ return {text:text+(partial?' Some sources are unavailable.':'')+referral,jobs:rows,more:next!=null,links}
 }
 async function answer(intent,state,data,options,signal){
  const profile=data.profile
@@ -805,9 +812,23 @@ export function mountPersonalAgent(root,data,options){
    delivered:shared,title:preview?'Team reply ready':shared?'Update shared':'Delivery unconfirmed'})
  },{signal})
  let previous=unanswered(data).length
+ let inbox=incomingCounts(data.referrals)
+ const incoming=link('Open referral inbox','#messages/referrals')
+ incoming.hidden=true
+ details.append(incoming)
  function sync(){
   if(signal.aborted)return
   const count=unanswered(data).length
+  const nextInbox=incomingCounts(data.referrals)
+  const received=[...nextInbox].some(([id,n])=>n>(inbox.get(id)||0))
+  inbox=nextInbox
+  if(received){
+   incoming.hidden=false
+   incoming.textContent='New reply · Open referral inbox'
+   if(pane.dataset.running!=='true'&&!chatUI?.busy()&&current?.phase!=='review'){
+    move({from:'referrer',to:'owner',phase:'completed',delivered:true,title:'Referral reply received',hint:'Open the referral inbox to read it.'})
+   }
+  }
   nav.querySelector('.own-counter')?.remove()
   if(count)nav.children[2].append(el('span',String(count),'own-counter'))
   if(count>previous&&pane.dataset.running!=='true'&&!chatUI?.busy()&&current?.phase!=='review'){

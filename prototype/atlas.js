@@ -1,3 +1,4 @@
+import {installCity} from './assets/city.js'
 import {placeLabels,cityPhoto} from './assets/place-labels.js'
 import {companyIcon} from './assets/company-icon.js'
 let refreshLabels=()=>{}
@@ -434,6 +435,8 @@ function companyCamera(city,point){
  return {center:[(west+east)/2,(south+north)/2],zoom}
 }
 export function flyCity(city,point){
+ if(document.body.hasAttribute('data-world'))return
+ box.dispatchEvent(new Event('endtour'))
  highlightCompany=null
  resetDistrict()
  clearPair()
@@ -499,6 +502,34 @@ const pinCache=new Map()
 // A city can be represented by its surrounding cluster at this zoom.
 // Previewing a list result never changes the camera or the selected area.
 const representedCities=new WeakMap()
+let flight
+export function flyScout(cities){
+ flight?.cancel()
+ const host=document.querySelector('#map-work .geo')
+ const rect=host.getBoundingClientRect()
+ if(!rect.width||document.hidden||matchMedia('(prefers-reduced-motion: reduce)').matches)return
+ const frames=[]
+ for(const marker of markers){
+  const pin=marker.getElement()
+  if(!representedCities.get(pin)?.some(city=>cities.has(city)))continue
+  const box=pin.getBoundingClientRect()
+  const x=box.left-rect.left+box.width/2-17,y=box.top-rect.top-36
+  if(!box.width||x<0||y<0||x>rect.width-36||y>rect.height-36)continue
+  frames.push({transform:'translate('+x+'px,'+y+'px)',opacity:1})
+  if(frames.length===4)break
+ }
+ if(!frames.length)return
+ const icon=document.createElement('img')
+ icon.src='assets/scout-compass.svg'
+ icon.alt=''
+ icon.className='scout-flight'
+ host.append(icon)
+ flight=icon.animate([{transform:'translate(14px,50px)',opacity:0},...frames,
+  {...frames.at(-1),opacity:0}],{duration:650*(frames.length+1),easing:'ease-in-out'})
+ flight.finished.then(()=>icon.remove(),()=>icon.remove())
+}
+matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',()=>flight?.cancel())
+window.addEventListener('hashchange',()=>flight?.cancel())
 let previewCitiesSet=new Set()
 const hint=document.createElement('div')
 hint.className='hub-hint';hint.hidden=true;hint.setAttribute('aria-hidden','true')
@@ -696,7 +727,7 @@ function overviewLabel(){
  document.getElementById('map-state').textContent=place+' · '+unit
 }
 const reset=(animate=false)=>{
- if(!map)return
+ if(!map||box.dataset.touring)return
  fitOverview=!countryView
  if(countryView){
   if(countryView.center)map.easeTo({center:countryView.center,zoom:4,duration:0})
@@ -751,7 +782,7 @@ export function startMap(){
  base.splice(2,0,{id:'overview-relief',type:'raster',source:'relief',paint:{'raster-fade-duration':0,'raster-opacity':['interpolate',['linear'],['zoom'],4.6,1,streetZoom,0]}})
  base.at(-1).paint={'line-width':1.1,'line-color':'#98a5ac','line-opacity':.8}
  overviewStyle={version:8,sources:{...localStyle.sources,relief},layers:base}
- map=new maplibregl.Map({container:box,style:overviewStyle,...home,renderWorldCopies:false,dragRotate:false,pitchWithRotate:false,attributionControl:false,maxZoom:9,scrollZoom:false,
+ map=new maplibregl.Map({container:box,style:overviewStyle,...home,renderWorldCopies:false,dragRotate:true,pitchWithRotate:true,attributionControl:false,maxZoom:9,scrollZoom:false,
  transformRequest(url){
   const u=new URL(url,location.href)
   if(u.origin!==location.origin&&(!detail||u.origin!=='https://tiles.openfreemap.org'))return {url:'data:,'}
@@ -808,6 +839,7 @@ export function startMap(){
    useTilt=localStorage.getItem('b4r-tilt')==='on'
   }catch{}
   if(useStreets)switchStyle(true,false,useTilt)
+  installCity(map,box,streets,tilt,()=>reset(),()=>{fitOverview=false})
  })
  map.on('click',e=>{
   if(!e.originalEvent.target.closest('.district-marker,.pin,.hub-dot,.hub-cluster,.maplibregl-ctrl'))box.dispatchEvent(new CustomEvent('locate',{detail:{lat:e.lngLat.lat,lon:e.lngLat.lng}}))

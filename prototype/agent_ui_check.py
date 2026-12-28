@@ -42,7 +42,8 @@ with sync_playwright() as pw:
         p.locator('#skill').select_option('Python')
         p.locator('#filter-button').click()
         p.locator('#scout-refresh').click()
-        expect(p.locator('#run-agents')).to_have_text('Matches updated')
+        expect(p.locator('#map-history summary')).to_contain_text('indexed roles',timeout=20000)
+        expect(p.locator('#scout-refresh')).to_be_enabled()
         assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
         assert not errors,errors
         p.close()

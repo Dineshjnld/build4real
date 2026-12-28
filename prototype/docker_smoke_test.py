@@ -159,7 +159,7 @@ def run_smoke(image: str) -> None:
         for path in ("/", "/api/auth/status", "/assets/agent-floor.js"):
             if route_status(port, path) != 200:
                 raise RuntimeError(f"Hosted app route failed: {path}")
-        print("Disposable TLS database roles and migrations 0001–0007: passed")
+        print("Disposable TLS database roles and migrations 0001–0009: passed")
         print("Hosted Docker launcher, TLS connection and restricted-role readiness: passed")
         print("Homepage, auth status and agent-floor asset routes: passed")
     finally:

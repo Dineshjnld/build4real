@@ -1,5 +1,7 @@
 # Build4Real
 
+[Open the city map](http://127.0.0.1:8746/#world) and select **Meet & scout** for a browser-local job and event summary. The street view uses OpenFreeMap tiles and starts in Bengaluru. Choose **Overview** for the regional map or [Listings](http://127.0.0.1:8746/#home) for search. See [map setup and limits](docs/map-workspace.md).
+
 Build4Real connects finding work with building something together. Start with a skill, find an opening with a clear first task and a reviewer, then use a private team discussion to agree on the work and share progress. Builders decide whether to list a profile. Both people approve a referral before chat opens. [Explore a sample project](http://127.0.0.1:8746/#projects/example-1) to see a fictional review and practice an application without sending it.
 
 In the local app, [try a match](http://127.0.0.1:8746/#home/match) to compare a skill with open tasks and listed builders. [Network](http://127.0.0.1:8746/#mission) shows the network, timing, outcomes and errors. **Run demo exchange** walks through a fictional conversation between two agents. [Messages](http://127.0.0.1:8746/#messages) separates private discussions, referral chats and agent activity.
@@ -7,6 +9,12 @@ In the local app, [try a match](http://127.0.0.1:8746/#home/match) to compare a 
 This repository contains a local prototype. Use fictional profile data. Directory pins show approximate areas, and career links do not establish that a company is hiring.
 
 ## Personal agents
+
+In the full app, open **Projects → Event teams** to create a private group for 2–12 people. Share the invitation code privately. Invitees can preview the team and decide whether to share their alias and role. The lead can set a milestone, replace the code or close the group. Refresh to see roster changes. Migration 0009 is required. Run `python prototype/event_team_check.py` against the local development server to test four temporary profiles.
+
+The full app supports explicit **Save to profile** and **Merge saved plan** in My plan with migration 0008. The public static site retains tab-only tracking. Event details include an editable team invitation draft. No registration or invitation is sent.
+
+Signed-in visitors opening the full app at its root start on the map. Open **Map scout → Refresh matches** to review available snapshot counts in **Scout activity**. A compass highlights visible matching cities when motion is enabled. Open a job or project from Discover to compare your own entries with listing facts. Bookmark an item and open **My plan** to record progress, a follow-up date and notes until reload. See [workspace behavior and limits](docs/map-workspace.md).
 
 Open [My agent](http://127.0.0.1:8746/#agent). Guests can try a name for this page session. Every local profile gets an agent with the same display alias. Select one of four 3D workstations by mouse, touch or keyboard. Pause motion or use the interactive still view when WebGL is unavailable.
 

@@ -79,3 +79,14 @@ test('unfiltered job browse ranks India jobs above out-of-region listings while 
  assert.equal(explicit.items.length,1)
  assert.equal(explicit.items[0].city,'Cape Town')
 })
+import {compareFacts} from './assets/compare-facts.js'
+import {test as compareTest} from 'node:test'
+import strictAssert from 'node:assert/strict'
+compareTest('comparison preserves missing facts and distinguishes zero experience',()=>{
+ const row={kind:'jobs',years:[1,3],tags:['Rust','SQL']}
+ strictAssert.match(compareFacts(row,' rust ',''),/Experience unknown.*Matching tags · Rust.*Unconfirmed tags · SQL/s)
+ strictAssert.match(compareFacts(row,'','0'),/Minimum unmet/)
+ strictAssert.match(compareFacts(row,'','1'),/experience met/)
+ strictAssert.match(compareFacts(row,'','4'),/Confirm whether/)
+ strictAssert.match(compareFacts({...row,years:null},'','2'),/Experience unknown/)
+})

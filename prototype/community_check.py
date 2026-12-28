@@ -42,7 +42,7 @@ def visit(page,route):
 
 with sync_playwright() as pw:
     fallback='--no-webgl' in sys.argv
-    browser = pw.chromium.launch(channel='chrome',args=['--disable-webgl'] if fallback else [])
+    browser = pw.chromium.launch(channel='chrome',args=['--disable-webgl'] if fallback else ['--enable-unsafe-swiftshader'])
     owner, helper = [browser.new_page(viewport=dict(width=w, height=810)) for w in (1366, 375)]
     try:
         for page, alias in [(owner, 'Demo Oak'), (helper, 'Demo Pine')]:
@@ -143,8 +143,52 @@ with sync_playwright() as pw:
         room.get_by_label('New team update').fill('Year boundary tests ready')
         click(room,'Post update')
         expect(room).to_contain_text('Year boundary tests ready')
-        click(owner,'Refresh')
-        expect(project(owner)).to_contain_text('Year boundary tests ready')
+        expect(owner.locator('.team-room')).to_contain_text('Year boundary tests ready',timeout=30000)
+        room.locator('.project-agent summary').click()
+        room.locator('.pa-questions button').first.click()
+        preview=room.locator('.pa-preview').inner_text()
+        assert preview.strip()
+        expect(room.locator('.pa-share')).to_be_disabled()
+        expect(owner.locator('.tr-agent-note')).to_have_count(0)
+        room.locator('.project-agent input[type=checkbox]').check()
+        room.locator('.pa-share').click()
+        expect(owner.locator('.tr-agent-note span')).to_have_text(preview,timeout=30000)
+        click(room,'Approve & ask')
+        remote=owner.locator('.live-agent')
+        expect(remote).to_contain_text('Approve & reply',timeout=30000)
+        answer=remote.locator('.live-draft').inner_text()
+        assert 'agent replies' in answer
+        expect(room.locator('.tr-thread')).not_to_contain_text(answer)
+        click(remote,'Approve & reply')
+        expect(room.locator('.tr-thread')).to_contain_text(answer,timeout=30000)
+        if '--world' in sys.argv:
+            for tab in (owner,helper):
+                tab.emulate_media(reduced_motion='reduce')
+                tab.evaluate("location.hash='world'")
+                expect(tab.locator('body')).to_have_attribute('data-world','')
+                if not fallback:
+                    expect(tab.locator('.city-actors.models-ready')).to_be_visible(timeout=90000)
+                    renderer=tab.locator('#atlas canvas.maplibregl-canvas').evaluate('''canvas=>{
+                        const gl=canvas.getContext("webgl2")
+                        if(!gl||gl.isContextLost())return null
+                        const ext=gl.getExtension("WEBGL_debug_renderer_info")
+                        return gl.getParameter(ext?ext.UNMASKED_RENDERER_WEBGL:gl.RENDERER)
+                    }''')
+                    assert renderer
+                    print('WebGL2',renderer,flush=True)
+                    assert tab.locator('#atlas').evaluate('el=>el.clientWidth>=innerWidth-2 && el.clientHeight>=innerHeight-2')
+                print('World ready',tab.viewport_size,flush=True)
+                tab.locator('#team-toggle').click(timeout=60000)
+                expect(tab.locator('#world-team')).to_contain_text('Connected',timeout=60000)
+            click(helper.locator('#world-team'),'Approve question')
+            expect(owner.locator('#world-team')).to_contain_text('Approve reply',timeout=20000)
+            response=owner.locator('#world-team p').last.inner_text()
+            click(owner.locator('#world-team'),'Approve reply')
+            expect(helper.locator('#world-team')).to_contain_text(response,timeout=20000)
+            if not fallback:expect(helper.locator('#city-tour output')).to_contain_text('Message from')
+            for tab in (owner,helper):
+                tab.evaluate("location.hash='projects'")
+                expect(tab.locator('.team-room')).to_be_visible(timeout=30000)
         visit(helper,'workspace')
         for action in ['Request changes', 'Approve and ship']:
             click(helper, 'Refresh')

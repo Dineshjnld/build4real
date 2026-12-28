@@ -30,6 +30,20 @@ export function isOpen(offer){
  return !!offer&&offer.available!==false&&(!offer.source||Date.parse(offer.until)>Date.now())
 }
 
+// Only pass public job identifiers to the guide. Never infer an offer from
+// a shared employer, career portal or skill alone.
+export function matchingOffers(rows,{offers=[],threads=[],memory,restricted}={}){
+ if(restricted||!toolEnabled(memory,'jobs')||!toolEnabled(memory,'referrals'))return []
+ const open=shortlistReferrals(offers,threads,memory)
+ return rows.filter(row=>open.some(o=>o.available===true&&o.source===row.url&&
+  o.job===[row.company,row.title,row.city].join(' · '))).map(r=>r.company+' · '+r.title)
+}
+
+export function incomingCounts(snapshot){
+ return new Map((snapshot?.threads||[]).filter(t=>t.mine&&t.theirs&&t.peer)
+  .map(t=>[t.id,(t.notes||[]).filter(n=>n.mine===false).length]))
+}
+
 // The provider's saved policy is delivered by the server to the member's
 // browser. Only the topic identifier can select a private capability.
 export function challenge(offer,thread){

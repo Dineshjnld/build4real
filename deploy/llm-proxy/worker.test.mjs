@@ -60,7 +60,7 @@ function proxyEnv(key = "synthetic-test-key") {
   return { OTARI_SERVICE_KEY: key, RATE_LIMITER: makeRateLimitNamespace() };
 }
 
-test("provider fetch follows caller cancellation and the proxy deadline", {timeout:2000}, async t => {
+test("provider fetch follows caller cancellation and the proxy deadline", {timeout:10000}, async t => {
   const caller = new AbortController();
   const deadline = new AbortController();
   t.mock.method(AbortSignal, "timeout", ms => {

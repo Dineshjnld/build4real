@@ -10,12 +10,12 @@
 <link rel="stylesheet" href="assets/project-agent.css">
 <link rel="stylesheet" href="assets/referral-agents.css">
 <meta name="theme-color" content="#f6f6f3"><link rel="agent-manifest" href="./agent-manifest.json"></head>
-<body data-screen="home" data-theme="light" class="site-view"><a href="#home-title" id="skip-main">Skip to main content</a><header><a class="brand" href="#home"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" width="34" height="34" aria-hidden="true"><path fill="#095b47" fill-rule="evenodd" d="M5 3h15a10 10 0 010 20H5zm7 7v6h8a3 3 0 000-6z"/><path fill="#b5db36" fill-rule="evenodd" d="M10 17h15a10 10 0 110 20H10zm7 7v6h8a3 3 0 000-6z"/><path fill="#598714" d="M10 17h15l4 1a10 10 0 01-9 5H10z"/></svg><span>Build4Real</span></a>
+<body data-screen="home" data-theme="light" class="site-view"><a href="#home-title" id="skip-main">Skip to main content</a><header><a class="brand" href="#world"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" width="34" height="34" aria-hidden="true"><path fill="#095b47" fill-rule="evenodd" d="M5 3h15a10 10 0 010 20H5zm7 7v6h8a3 3 0 000-6z"/><path fill="#b5db36" fill-rule="evenodd" d="M10 17h15a10 10 0 110 20H10zm7 7v6h8a3 3 0 000-6z"/><path fill="#598714" d="M10 17h15l4 1a10 10 0 01-9 5H10z"/></svg><span>Build4Real</span></a>
 <button type="button" id="rail-toggle" aria-label="Hide navigation" aria-controls="primary-links" aria-expanded="true" aria-keyshortcuts="Control+Backslash Meta+Backslash">
  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.75" y="4" width="18.5" height="16" rx="3"/><path d="M9 4v16"/><path class="rail-arrow" d="m16.5 9-3 3 3 3"/></svg>
 </button>
 <nav id="primary-links" aria-label="Main">
- <a href="#home"><span>Discover</span></a>
+ <a href="#home"><span>Listings</span></a>
  <a href="#projects"><span>Projects</span></a>
  <a href="#opportunities"><span>Jobs</span></a>
  <a href="#referrals"><span>Referrals</span></a>
@@ -215,12 +215,16 @@
  <form id="scout-prompt"><input id="scout-request" type="text" placeholder="Try “Python jobs in Hyderabad”" aria-label="Ask Scout to build a local shortlist" required maxlength="200" autocomplete="off">
  <button type="submit" aria-label="Run local scout" title="Run local scout"></button></form>
 </div>
+<details id="map-history"><summary>Scout activity</summary>
+ <small>Current tab · City and area markers are approximate. Refresh to check available snapshots.</small>
+ <ol></ol><a href="#agent/log">Agent log</a> · <a href="#referrals">Referral offers</a> · <a href="#workspace/projects">My projects</a>
+</details>
 <div class="scout-modes" role="group" aria-label="Map tools">
  <button id="scout-matches" aria-pressed="true" aria-controls="scout-overview">Matches</button>
  <button id="scout-location" aria-pressed="false" aria-controls="city-desk">Location</button>
  <button id="scout-compare" aria-pressed="false" aria-controls="compare-picker">Compare</button>
 </div>
-<div id="scout-overview">
+<div id="scout-overview"><a class="tour-link" href="#world">Explore agent city ↗</a>
  <section id="scout-scope" hidden>
   <div><strong id="scope-name"></strong><button id="scope-clear" aria-label="Clear map selection">Clear</button></div>
   <div id="scope-distance" role="group" aria-label="Radius in kilometres" hidden></div>
@@ -294,6 +298,15 @@
 </div></section>
 </aside>
 <section class="geo" aria-label="Opportunity map"><div id="atlas"></div><div id="map-state">Loading map…</div>
+<div id="city-tour" hidden>
+<strong class="world-title">Build4Real / Agent city <a href="#discover">Overview ↗</a></strong>
+<select aria-label="Agent city"><option>Bengaluru</option><option>Hyderabad</option><option>Mumbai</option><option>Chennai</option><option>Pune</option></select>
+<button id="tour-run">Meet &amp; scout</button><button id="tour-pause">Pause</button>
+<button id="city-picks" aria-expanded="false" aria-controls="city-results">My matches</button>
+<button id="team-toggle" aria-controls="world-team" aria-expanded="false">Team agents</button>
+<output>Loading streets…</output>
+<section id="city-results" hidden aria-label="Opportunity matches"></section>
+<section id="world-team" hidden aria-label="Team agents"></section></div>
 <div id="map-message" hidden></div>
 <button id="area-scan" aria-pressed="false">Search this area</button><div id="map-controls"><button id="fit" title="Fit map" aria-label="Fit map"></button>
 <button id="nearest" title="Places near map centre" aria-label="Places near map centre" aria-controls="point-panel" aria-expanded="false"></button>

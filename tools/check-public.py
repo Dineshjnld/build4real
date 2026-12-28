@@ -165,7 +165,7 @@ def run(base):
         page.on("response", lambda response: problems.add(str(response.status) + " " +
                 urlparse(response.url).path[:100]) if response.status >= 400 and
                 urlparse(response.url).netloc == urlparse(base).netloc else None)
-        page.goto(base + "/", wait_until="domcontentloaded")
+        page.goto(base + "/#home", wait_until="domcontentloaded")
         page.wait_for_selector("html[data-public-demo]", state="attached")
         page.wait_for_selector("#explore-grid .listing-card",timeout=30000)
         assert page.locator('#explore-source').inner_text().startswith('Browser index')
@@ -212,7 +212,7 @@ def run(base):
             return parseInt(count, 10) >= 800 &&
                 document.getElementById('scout-overview').innerText.includes('mapped by area')
         }""", timeout=30000)
-        print("Hyderabad", page.locator("#scout-overview").inner_text()[:60].replace("\n", " "), flush=True)
+        print("Hyderabad", ascii(page.locator("#scout-overview").inner_text()[:60]), flush=True)
         page.locator("#scout-request").fill("Python jobs in Hyderabad")
         page.locator("#scout-request").press("Enter")
         page.wait_for_function("document.getElementById('brief-status').textContent.includes('Local filters applied')")
@@ -265,7 +265,7 @@ def run(base):
                     page.wait_for_selector('#explore-grid article')
                     body=page.locator('#home').inner_text()
                 elif route != "discover":
-                    page.wait_for_function("!document.querySelector('#content[aria-busy]')")
+                    page.locator("#content[aria-busy]").wait_for(state="detached")
                     page.wait_for_selector({'mission':'.mc-strip','studio':'.wf-node'}.get(route,'#content > *:visible'))
                     body = page.locator("#content").inner_text()
                     if not body.strip():

@@ -18,13 +18,32 @@ def prefs(s,**kw):
 try:
  for s,name in [(a,'Seeker-fox'),(b,'Provider-owl'),(c,'Other-jay')]:
   post(s,'start',alias=name,adult=True,consent=True)
+ def plan(session,op='load_plan',**payload):
+  return session.post(url,json=dict(op=op,**payload),headers={'Origin':base},timeout=8)
+ initial=plan(a).json()
+ assert initial['entries']==[]
+ entries=[dict(kind='job',title='Fixture',url='https://example.test/job',note='private')]
+ save=dict(confirm=True,revision=initial['revision'],entries=entries)
+ assert plan(a,'save_plan',**save).ok
+ assert plan(a,'save_plan',**save).status_code==409
+ assert plan(b,'save_plan',**save).status_code==409
+ assert plan(a).json()['entries']==entries and plan(b).json()['entries']==[]
+ assert plan(requests.Session()).status_code==401
+ assert plan(a,'save_plan',confirm=True,revision=plan(a).json()['revision'],entries=[dict(entries[0],url='javascript:x')]).status_code==400
+ print('PASS private plans, isolation, stale revision and URL validation')
  rev=prefs(a)
  offer=post(b,'offer_referral',job=job,skill='Python',years=0)
  br=prefs(b)
  post(b,'request_referral',True,id=offer,revision=br)
  post(a,'request_referral',True,id=offer,revision='stale')
  post(c,'request_referral',True,id=offer,revision=rev)
- t=post(a,'request_referral',id=offer,revision=rev)
+ with b.get(base+'/api/referrals/stream',stream=True,timeout=8) as stream:
+  lines=stream.iter_lines(chunk_size=1)
+  assert next(line for line in lines if line.startswith(b'data:'))==b'data: sync'
+  t=post(a,'request_referral',id=offer,revision=rev)
+  assert next(line for line in lines if line.startswith(b'data:'))==b'data: sync'
+  assert t in str(get(b))
+  print('PASS authenticated SSE wakeup and recipient refresh')
  assert 'Seeker-fox' not in str(get(b)) and 'weather' in str(get(b))
  assert 'weather' not in str(get(c))
  post(c,'approve_referral',True,id=t)

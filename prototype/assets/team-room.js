@@ -88,7 +88,7 @@ export function teamRoom(root,data,act){
    p.id===id&&p.revision===revision&&p.stage===stage&&teammate(p)===accepted
   // Use the same session and revision checks as human updates. Never include
   // profile settings, application notes or private team messages in the brief.
-  const assistant=projectAgent({sender:data.profile.alias,partner:recipient,reviewer:p.mine,stage,task,done},{
+  const transport={
    isCurrent,
    async post(note){
     if(!isCurrent()||entry.value.trim())return false
@@ -102,11 +102,46 @@ export function teamRoom(root,data,act){
      }
     }
    }
-  })
-  pane.append(assistant.panel)
+  }
+  const assistant=projectAgent({sender:data.profile.alias,partner:recipient,reviewer:p.mine,stage,task,done},transport)
+  // These are plain-text requests, never credentials or instructions to execute.
+  // Only match fixed questions. Replies use the recipient's current project brief.
+  const role=p.mine?'Reviewer':'Contributor',peer=p.mine?'Contributor':'Reviewer'
+  const rules=[
+   ['What should we build?',task],
+   ['What will pass review?',done],
+   ['Who acts next?',stage==='review'?'Reviewer checks the submitted evidence.':'Contributor submits work for review.']
+  ]
+  const ask=(from,q)=>'['+from+' agent asks] '+q
+  const incoming=rules.find(([q])=>notes.at(-1)?.note===ask(peer,q))
+  const live=element('section',undefined,'project-agent live-agent')
+  const choice=element('select')
+  choice.setAttribute('aria-label','Question for teammate agent')
+  rules.forEach(([q],i)=>choice.add(new Option(q,i)))
+  const draft=element('p',undefined,'live-draft')
+  const send=element('button',incoming?'Approve & reply':'Approve & ask')
+  send.type='button'
+  const build=()=>incoming?'['+role+' agent replies] '+incoming[1].slice(0,460):ask(role,rules[choice.selectedIndex][0])
+  choice.onchange=()=>draft.textContent=build()
+  choice.onchange()
+  live.append(element('strong','Agent link · '+recipient),element('p',incoming?
+   'Your browser drafted a reply from this project. Review before sharing.':
+   'Send a question to your teammate. Their browser drafts the reply for their approval.'))
+  if(!incoming)live.append(choice)
+  live.append(draft,send)
+  send.onclick=async()=>{
+   if(send.disabled||draft.textContent!==build()||!isCurrent())return
+   send.disabled=choice.disabled=true
+   try{
+    if(await transport.post(build()))return
+   }catch{}
+   send.textContent='Refresh to check delivery'
+  }
+  pane.append(live,assistant.panel)
   entry.oninput=()=>{
    submit.disabled=!entry.value.trim()||entry.value.includes('\0')
    picker.disabled=!!entry.value.trim()
+   send.disabled=picker.disabled
    assistant.setEditing(picker.disabled)
   }
   form.onsubmit=async event=>{

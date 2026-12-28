@@ -77,3 +77,7 @@ The smoke test requires Docker and network access to build a temporary PostgreSQ
 ## Agent floor choreography
 
 Run `python prototype/agent_floor_check.py` with Playwright Chromium installed. The isolated fixture serves local assets through browser routing and substitutes a deterministic timeline for the animation clock. It checks the four visitors, pause during a return, a synthetic task interrupt, reduced motion and disposal at 390 and 920 px. Inspect `research/agent-visits/` for station spacing and gaze. This check does not measure frame rate or run a model.
+
+## Full app browser journeys
+
+With the rebuilt local launcher running on port 8746, run `python prototype/plan_browser_check.py`, `python prototype/agent_ui_check.py` and `python prototype/community_check.py --no-webgl` sequentially. The plan and community checks create temporary demo profiles and delete them afterward. The community check also creates a local test project and verifies that a second browser receives the exact approved agent exchange. Use an isolated development database.

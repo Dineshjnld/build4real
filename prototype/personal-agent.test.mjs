@@ -59,3 +59,19 @@ test('project replies answer only supported topics from shared fields',()=>{
  assert.equal(projectAgentNote(p,'evidence'),'')
  assert.equal(projectAgentNote({...p,stage:'shipped'},'status'),'')
 })
+import {matchingOffers,incomingCounts} from './assets/referral-agents.js'
+import {test as guideTest} from 'node:test'
+import guideAssert from 'node:assert/strict'
+guideTest('guide requires exact job, active permissions and a mutual conversation for notifications',()=>{
+ const job={title:'Engineer',company:'Example',city:'Pune',url:'https://example.test/job'}
+ const memory={skill:'Rust',years:2,interest:'Engineer'}
+ const offer={id:'1',job:'Example · Engineer · Pune',available:true,source:job.url,until:'2099-01-01',minimum:1,skill:'Rust'}
+ const snapshot={memory,offers:[offer]}
+ guideAssert.equal(matchingOffers([job],snapshot).length,1)
+ guideAssert.deepEqual(matchingOffers([{...job,title:'Lead'}],snapshot),[])
+ guideAssert.deepEqual(matchingOffers([job],{...snapshot,restricted:true}),[])
+ guideAssert.deepEqual(matchingOffers([job],{...snapshot,memory:{...memory,paused:true}}),[])
+ const thread={mine:true,theirs:true,peer:'Example',id:'1',notes:[{mine:true},{mine:false}]}
+ guideAssert.equal(incomingCounts({threads:[thread]}).get('1'),1)
+ guideAssert.equal(incomingCounts({threads:[{...thread,mine:false}]}).size,0)
+})

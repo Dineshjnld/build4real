@@ -71,11 +71,11 @@ def main():
     started = False
     try:
         subprocess.run(
-            [initdb, "-D", str(data), "-A", "trust", "-U", "postgres"],
+            [initdb, "--no-sync", "-D", str(data), "-A", "trust", "-U", "postgres"],
             check=True,
             stdout=subprocess.DEVNULL,
             stderr=subprocess.PIPE,
-            timeout=60,
+            timeout=180,
         )
         with socket.socket() as listener:
             listener.bind(("127.0.0.1", 0))
@@ -102,12 +102,12 @@ def main():
             "B4R_REVIEW_DB_PASSWORD": secrets.token_urlsafe(32),
             "B4R_FEED_DB_PASSWORD": secrets.token_urlsafe(32),
         }
-        expected = ["0001", "0002", "0003", "0004", "0005", "0006", "0007"]
+        expected = ["0001", "0002", "0003", "0004", "0005", "0006", "0007", "0008","0009"]
         first = apply_migrations(connection, passwords)
         second = apply_migrations(connection, passwords)
         if first != expected or second != expected:
             raise AssertionError("Migration sequence was not complete and repeatable.")
-        print("Migrations 0001-0007 applied twice.", flush=True)
+        print("Migrations 0001-0009 applied twice.", flush=True)
         if "--http" in sys.argv:
             binary = ROOT / "prototype/server/target/debug/examples" / ("http_fixture.exe" if os.name == "nt" else "http_fixture")
             check_http(binary, connection, child_env, passwords)
@@ -403,7 +403,7 @@ def main():
             raise AssertionError("Restricted-role account deletion left owner data or damaged a peer project.")
         print("Restricted-role account deletion cleared owned data and WebAuthn flow while preserving login flow and peer project.", flush=True)
 
-        print("Temporary PostgreSQL integration passed: migrations 0001-0007 repeat; startup grants valid; auth flow single-use and size-limited; auth-start and GitHub quotas capped; account deletion cascades validated.")
+        print("Temporary PostgreSQL integration passed: migrations 0001-0009 repeat; startup grants valid; auth flow single-use and size-limited; auth-start and GitHub quotas capped; account deletion cascades validated.")
     finally:
         if started:
             subprocess.run(

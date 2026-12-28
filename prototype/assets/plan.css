@@ -37,3 +37,20 @@ body #plan[open]{width:min(540px,94vw);padding:22px;border-radius:17px;color:var
  #saved small{grid-column:1}
  #saved button{grid-area:1/2/3}
 }
+
+#saved fieldset,.fit-check{grid-column:1/-1;min-width:0;border:1px solid var(--b-line);border-radius:12px;padding:12px;display:grid;gap:10px;margin:8px 0}
+#saved fieldset label,.fit-check label{display:grid;gap:5px;font-size:13px}
+#saved fieldset :is(input,select,textarea),#listing-drawer .fit-check input{width:100%;min-width:0;box-sizing:border-box;border:1px solid var(--b-line);background:var(--b-paper);color:inherit;padding:9px;border-radius:8px;font:inherit}
+.fit-check output{font-size:14px;line-height:1.55;white-space:pre-line;overflow-wrap:anywhere}
+.plan-sync{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.plan-sync small{flex-basis:100%}
+#content .event-teams{background:var(--b-paper);border:1px solid var(--b-line);border-radius:16px;padding:18px;margin:12px 0;overflow-wrap:anywhere}
+#content .event-teams summary{cursor:pointer;font-weight:650}
+#content .event-teams label{display:grid;gap:5px;font-size:14px;margin:12px 0}
+#content .event-teams input{box-sizing:border-box;min-width:0;width:100%;max-width:480px;border:1px solid var(--b-line);border-radius:10px;padding:10px;font:inherit}
+#content .event-teams section{border-top:1px solid var(--b-line);margin-top:16px}
+#content .event-teams code{display:block;overflow-wrap:anywhere}
+#listing-drawer details.fit-check{display:block}
+.fit-check summary{cursor:pointer;font-weight:650}
+.fit-check textarea{width:100%;box-sizing:border-box;padding:10px;font:inherit;border:1px solid var(--b-line);border-radius:10px}
+.fit-check[open]>*+*{margin-block-start:10px}

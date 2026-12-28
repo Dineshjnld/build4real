@@ -1,3 +1,4 @@
+import {compareFacts} from './compare-facts.js'
 import {bookmark} from './plan.js'
 import {indexedIcon,companyIcon} from './company-icon.js'
 import {cityPhoto} from './place-labels.js'
@@ -172,6 +173,27 @@ function showDetails(row,context){
  }
  if(row.kind==='events')fact(row.when,row.dateOnly?shortDate(row.at)+' · confirm the time with the organizer':new Date(row.at).toLocaleString())
  drawer.append(facts)
+ if(row.kind==='events')drawer.append(el('p','Eligibility, team size, fees and prizes are unconfirmed. Check the organizer’s rules before registering.'))
+ if(row.kind==='jobs'||row.kind==='projects'){
+  const box=el('fieldset',null,'fit-check')
+  box.append(el('legend','Compare your experience'),el('small','Local only · Clears when you close this listing. Tags indicate overlap, not mandatory requirements.'))
+  const input=(label,type)=>{
+   const wrap=el('label',label),field=el('input')
+   field.type=type
+   if(type==='number'){field.min='0';field.max='100';field.step='any'}
+   else field.maxLength=400
+   wrap.append(field);box.append(wrap)
+   return field
+  }
+  const skills=input('Your skills, separated by commas','text')
+  const years=row.kind==='jobs'?input('Years of relevant experience','number'):null
+  const result=el('output')
+  box.append(result)
+  const update=()=>{result.textContent=compareFacts(row,skills.value,years?.value||'')}
+  box.oninput=update
+  update()
+  drawer.append(box)
+ }
  const actions=el('div',null,'listing-actions')
  const source=el('a',({jobs:'View opening',companies:'Visit source',events:'View event',projects:'View project'})[row.kind])
  if(row.kind==='projects'){
@@ -180,6 +202,29 @@ function showDetails(row,context){
   source.href=row.url;source.target='_blank';source.rel='noopener noreferrer'
  }
  actions.append(source)
+ if(row.kind==='events'){
+  const team=el('details',null,'fit-check')
+  team.append(el('summary','Prepare a team invitation'))
+  const role=el('input')
+  role.placeholder='Role or skill needed'
+  role.setAttribute('aria-label',role.placeholder)
+  role.maxLength=80
+  const draft=el('textarea')
+  draft.rows=5
+  draft.setAttribute('aria-label','Editable invitation draft')
+  const prepare=button('Draft locally',()=>{
+   draft.value='Would you like to team up for '+row.title+'? I’m looking for '+(role.value.trim()||'a teammate')+'. Let’s check eligibility, team size and availability together before registering. '+row.url
+   draft.focus()
+  })
+  team.append(el('p','Private draft only. No invitation or registration is sent.'),role,prepare,draft)
+  const people=el('a',context.demo?'Explore sample teammates':'Find teammates')
+  people.href='#builders'
+  people.onclick=()=>drawer.close()
+  team.append(people)
+  if(!context.demo)team.append(button('Create private team',()=>{drawer.close();context.group(row)}))
+  if(!context.demo)team.append(button('Prepare a project opening',()=>{drawer.close();context.team(row)}))
+  drawer.append(team)
+ }
  if(row.kind==='companies')actions.append(button('Company profile',()=>{drawer.close();context.profile(row)}))
  if(['companies','jobs'].includes(row.kind))actions.append(button('Explore referrals',()=>{drawer.close();context.refer(row.company,row.city)}))
  if(!['Online','Unspecified'].includes(row.city))actions.append(button('Map '+row.city,()=>{drawer.close();context.map(row.city)}))

@@ -8,6 +8,8 @@ Updated: 2026-12-28
 
 ## Local evidence and screenshots
 
+For a reproducible two-person demonstration, open two isolated browser profiles on the full app. Use fictional data. Create one project opening, apply from the other profile and accept. Open Projects in both windows. Ask the teammate’s agent about review criteria, show the private preview and approve it. Keep the receiving window visible with no active draft. The exact approved exchange appears on its next five-second check. This demonstrates rule-based coordination between a reviewer and one contributor. The public static build cannot run this sequence.
+
 These screenshots were captured from the local app on 2026-12-28. Replace them after the final revision is deployed and recheck that public demo data and routes match.
 
 - [Discover and opportunity search](../research/hackathon-submission/01-discover.png)
@@ -17,6 +19,8 @@ These screenshots were captured from the local app on 2026-12-28. Replace them a
 The agent-room capture shows a live local job-search flow: the scout leaves its station, checks the catalog, and returns a result. It is not the idle walk demo. Do not present local URLs, local service status, or synthetic event totals as hosted evidence.
 
 ## Two-minute browser demo plan
+
+For a static demo, show the map refresh, listing comparison, event draft and tab tracker. For a full app demonstration, start a rebuilt server with migration 0008 before demonstrating profile saves. Use disposable accounts for the referral sequence. The static build cannot demonstrate private server persistence. Distinguish the local rules from model-backed calls and the idle walk demo from task responses.
 
 Keep the finished video under two minutes. Record the browser after final deployment and explain it in your own voice; the challenge requires the entrant to explain the project, not AI-generated narration.
 
