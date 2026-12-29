@@ -4,6 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime,timezone
 from pathlib import Path
 from feed_store import publish
+import hyd_jobs
 
 from urllib.request import build_opener,HTTPRedirectHandler,Request
 
@@ -15,7 +16,7 @@ boards={'doordashindia':'DoorDash India','accordionindia':'Accordion India',
         'stripe':'Stripe','groww':'Groww','druva':'Druva','mongodb':'MongoDB','elastic':'Elastic'}
 lever_boards={'palantir':'Palantir','plaid':'Plaid','mistral':'Mistral AI','wealthfront':'Wealthfront'}
 ashby_boards={'linear':'Linear','ramp':'Ramp','notion':'Notion','vercel':'Vercel'}
-all_boards={**boards,**lever_boards,**ashby_boards}
+all_boards={**hyd_jobs.employers,**boards,**lever_boards,**ashby_boards}
 # These boards use a branded destination. Enforce exact paths, including the job ID.
 branded={
     'stripe':('https://stripe.com/jobs/search','https://stripe.com/jobs/search?gh_jid={}'),
@@ -25,6 +26,7 @@ branded={
     'elastic':('https://jobs.elastic.co/jobs','https://jobs.elastic.co/jobs?gh_jid={0}&gh_jid={0}')
 }
 def destinations(board,key):
+    if board in hyd_jobs.employers:return hyd_jobs.links(board,key)
     if board in lever_boards:
         base='https://jobs.lever.co/'+board
         return base,base+'/'+key
@@ -114,6 +116,7 @@ def fetch_json(url):
         return json.loads(raw)
 
 def fetch(board):
+    if board in hyd_jobs.employers:return hyd_jobs.fetch(board,fetch_json,build_opener(NoRedirect()))
     if board in lever_boards:
         data=fetch_json('https://api.lever.co/v0/postings/'+board+'?mode=json')
         if not isinstance(data,list):raise ValueError('format')
@@ -234,6 +237,7 @@ def extract_ashby(board,jobs,now):
     return list(rows.values())
 
 def extract(board,jobs,now):
+    if board in hyd_jobs.employers:return hyd_jobs.extract(board,jobs,now,extract_skills,experience)
     if board in lever_boards:
         return extract_lever(board,jobs,now)
     if board in ashby_boards:

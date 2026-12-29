@@ -3,7 +3,7 @@ from playwright.sync_api import sync_playwright, expect
 
 url = 'http://127.0.0.1:8746/'
 with sync_playwright() as pw:
-    browser = pw.chromium.launch(args=['--enable-unsafe-swiftshader'])
+    browser = pw.chromium.launch(channel='chrome',args=['--enable-webgl'])
     page = browser.new_page(viewport={'width': 1366, 'height': 900})
     errors = []
     page.on('pageerror', lambda e: errors.append(str(e)))
@@ -35,17 +35,17 @@ with sync_playwright() as pw:
     page.click('#tour-pause')
     page.click('#tour-run')
     expect(page.locator('#city-tour output')).to_contain_text('Snapshot', timeout=15000)
-    expect(page.locator('#map-history li').first).to_contain_text('Bengaluru')
+    expect(page.locator('#map-history li').first).to_contain_text('Hyderabad')
     expect(page.locator('.city-bot.meeting')).to_have_count(3,timeout=25000)
     for actor in page.locator('.city-bot').all():
         expect(actor).to_be_in_viewport(ratio=.9)
     page.screenshot(path='research/city-meeting.png')
     page.emulate_media(reduced_motion='reduce')
     expect(page.locator('.city-actors')).to_have_attribute('data-still','')
-    page.select_option('#city-tour select',label='Hyderabad')
+    page.select_option('#city-tour select',label='Bengaluru')
     expect(bot).to_be_visible(timeout=60000)
     page.click('#tour-run')
-    expect(page.locator('#city-tour output')).to_contain_text('Hyderabad ·',timeout=15000)
+    expect(page.locator('#city-tour output')).to_contain_text('Bengaluru ·',timeout=15000)
     page.click('#city-tour a')
     expect(bot).to_be_hidden()
     assert not errors, errors

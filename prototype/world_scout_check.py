@@ -25,6 +25,9 @@ with sync_playwright() as pw:
         expect(panel).to_contain_text('open offers',timeout=30000)
         api(peer,'offer_referral',job=role['job'],listing_key=role['key'],skill='Flutter',years=0,topic='testing')
         expect(panel).to_contain_text(role['job'],timeout=30000)
+        expect(panel).to_contain_text('Ranked in this browser',timeout=30000)
+        button(panel,'Events').click()
+        expect(panel).to_contain_text('Eligibility checks')
         assert not user.request.get(BASE+'referrals').json()['threads']
         assert secret not in panel.inner_text() and project not in panel.inner_text()
         for tab in ['Hackathons','Competitions']:

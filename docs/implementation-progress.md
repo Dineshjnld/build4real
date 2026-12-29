@@ -233,3 +233,31 @@ Team agents negotiate ownership of the advertised first task or a paired contrib
 The ephemeral /api/meeting endpoint uses one host and one eligible visitor per listing on one Rust process. It rechecks authenticated membership and eligibility on each update. Clients exchange task and screening codes and review timing about every 1.5 seconds without exposing private answers, coordinates or aliases. Missing participants expire after 15 seconds. Restarting the process clears rooms. A distributed deployment would need shared room storage.
 
 Run python prototype/agent_meeting_check.py with the local services running. Isolated profiles exercise WebGL arrival, access denial, a screening counteroffer, evidence minimization, mutual referral approvals and an accepted team application. The test uses browser actions for negotiation and submission, then local API calls to simulate follow-up consent and owner acceptance.
+
+### Hyderabad office district
+
+The default city is Hyderabad. The three office cards link to employer-published addresses and independent building pins. The December catalog contains 29 Zenoti roles, 17 Redwood Software roles and 18 Accordion India roles. A role associated with a city does not guarantee attendance at the named office. The other employers have no office-level destination in this view. Distances measure a street endpoint to a property pin. The path uses visible vector tile connections, without a pedestrian access guarantee. Geometry is sourced from OpenFreeMap and OpenStreetMap. Windows, glass and trim are illustrative. The signed-in scout prioritizes mapped offices with eligible matches. For local verification run python prototype/hyderabad_check.py against port 8746.
+
+### Browser inference and opportunity checks
+
+The world scout learns word associations from the current job titles and skill tags in a local module worker (assets/fit-model.js). A multinomial naive Bayes score breaks ranking ties after explicit fit checks. Training rows contain title and skill tags, with enabled skill names used as class labels. No project notes, identity, chat, model API credentials or remote inference calls are required for this ranking. The browser falls back to rules if the worker fails. The app still uses the server for authenticated data, messaging, consent and persistence.
+
+A job card requires both the exact URL and the company, role and city of a shortlisted offer before linking a referral meeting. A provider account does not prove employment. Event recommendations use dates, advertised themes and active team briefs, ranking eligible open tasks by experience and duration. Eligibility criteria absent from the feed need organizer confirmation. Team communication requires two opted-in local sessions.
+
+Run npm --prefix prototype test, python prototype/world_scout_check.py, python prototype/agent_meeting_check.py and python prototype/city_browser_check.py against the local app. These use synthetic local participants where accounts are needed.
+
+### Browser matching and local explanations
+
+Open http://127.0.0.1:8746/#world and expand Browser AI. Enter a skill and years of experience. This form keeps the criteria in the tab. Matching uses catalog tags, experience ranges, a local naive Bayes title model and weighted ranking. Event suggestions still require an organizer rules check.
+
+Opening Browser AI automatically loads cached weights or the same-origin prototype/assets/qwen.gguf file. This local hard link is ignored by Git and excluded from the static export. On other installations, place the tested model there or select the official Qwen2.5-0.5B-Instruct Q4_K_M GGUF linked in the panel. The local development copy is at %LOCALAPPDATA%\Build4Real\models\qwen.gguf. The tested file has SHA256 74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db. The picker checks size and magic only. Use trusted weights. Browser storage is per origin and browser profile. Remove model clears the stored copy. Wllama 4.1.0 prefers hardware WebGPU and falls back to CPU. The worker stays warm for two minutes after use. Run python prototype/gpu_check.py to benchmark cold and warm generation in Chrome. Hyderabad rooftop and street decorations are illustrative. Treat answers as drafts. The model cannot grant permissions, verify employment or send messages.
+
+Map tiles, shared accounts, messages and review records require network services. A trusted reviewer must independently check affiliation before invoking review_referrer(offer_uuid,true) as b4r_review. Use false to revoke. The badge applies to the reviewed offer for at most 30 days while available. No automatic employer lookup. Use fictional profiles in development.
+
+Run npm --prefix prototype test and node tools/build-public.mjs. With the local stack running, run python on prototype/browser_match_check.py, prototype/local_model_check.py, prototype/referrer_review_check.py (psql on PATH), prototype/hyderabad_check.py and prototype/world_scout_check.py individually.
+
+### Hyderabad publisher feeds and employee meetings
+
+The seven office pins are company campuses. The listings describe city-level roles, with no assumption that a given team works in the pinned building. The four direct employer adapters sample public search results and detail pages. Run python prototype/sync_jobs.py to refresh. A static build serves the committed snapshot. The Docker service refreshes while awake after six hours and requires the restricted B4R_FEED_DB connection for catalog updates. Provision through migration 0010 before enabling the full service.
+
+A manual reviewer must validate employee affiliation independently. The meeting endpoint checks the exact offer, reviewer approval, provider, expiration and active listing on each exchange. Applicants can authorize negotiation of a review within 72 hours. Both parties opt in. Project sharing and submission remain separate. Use synthetic demo identities for QA.

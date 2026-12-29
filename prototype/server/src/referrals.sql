@@ -31,6 +31,8 @@ SELECT jsonb_build_object(
             'topics',ARRAY(SELECT jsonb_object_keys(evidence) ORDER BY 1))
            FROM agent_preferences WHERE owner_id=me.id),
  'offers',COALESCE((SELECT jsonb_agg(jsonb_build_object('id',id,'mine',provider=me.id,'job',job,'skill',skill,
+                    'verifiedUntil',(SELECT v.expires FROM referral_attestations v
+                      WHERE v.offer=o.id AND v.provider=o.provider AND v.listing=o.job AND v.expires>now() AND o.available),
                     'minimum',greatest(minimum,min_years),'maximum',max_years,'topic',topic,
                     'source',listing_url,'checked',checked,'until',valid_until,'available',available) ORDER BY job,id)
                     FROM offers o WHERE available OR provider=me.id OR EXISTS(

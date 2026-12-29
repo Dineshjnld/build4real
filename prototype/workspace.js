@@ -1,3 +1,4 @@
+import {affiliation} from './assets/decision.js'
 import {installScout} from './assets/city-scout.js'
 import {teamLink as installCityLink} from './assets/city-team.js'
 const closeCityLink=installCityLink(([self,peer],sent)=>window.dispatchEvent(new CustomEvent('cityexchange',{detail:{self,peer,sent}})))
@@ -7,7 +8,7 @@ import {installMatch,showMessages,showProfile} from './assets/conversations.js'
 import {confirmReferral,pendingNote,rememberNote,finishNote} from './assets/referral-stream.js'
 import {startupCatalog,combineCompanies,linkLabel,leadTerms,showEvidence,sourceLibrary,paged} from './assets/startup-catalog.js'
 import {companyIcon,indexedIcon} from './assets/company-icon.js'
-const browserSearch=location.protocol==='https:'
+const browserSearch=true
 import {publicDemo,samples,directoryPlaces,browserBrief} from './assets/public-demo.js'
 import {installShortcuts} from './assets/workbench.js'
 import {selectView,viewLinks} from './assets/navigation.js'
@@ -228,7 +229,7 @@ function placePicker(select,initial){
   status.textContent='Looking up places…'
   try{
    const code=picker.value
-   const response=await fetch('http://127.0.0.1:8748/'+(code==='IN'?'india':'world'),{method:'POST',credentials:'omit',body:JSON.stringify({term,country:code}),signal:AbortSignal.timeout(6000)})
+   const response=Response.json({places:directoryPlaces(await cities,nation,{term,country:code})})
    if(!response.ok)throw Error()
    const {places}=await response.json()
    if(id!==sequence||!panel.isConnected)return
@@ -1483,7 +1484,7 @@ function referralDesk(manual=null,hub=null,snapshot=data){
     finally{trigger.disabled=false}
     if(!item.isConnected||$('editor').open)return
    }
-   form('Review referral request',o.job+' · Employer affiliation is unverified.',[consent('Share this project and experience with the provider.')],{op:'request_referral',id:o.id,revision:m.revision,record:entry.record},'Send request',()=>show('Inbox'))
+   form('Review referral request',o.job+' · '+affiliation(o),[consent('Share this project and experience with the provider.')],{op:'request_referral',id:o.id,revision:m.revision,record:entry.record},'Send request',()=>show('Inbox'))
    const preview=node('div',null,'evidence-preview')
    preview.append(line('Your answer · '+refYears(entry.years)),node('strong','What did you build with '+o.skill+'?'),para(project))
    if(entry.record)preview.append(line('Source · '+sourceNames[entry.source]+'. Only the text above and your experience are shared.'))
@@ -3860,7 +3861,7 @@ const cityScout=installScout({
  async review(memory,entry,offer,trigger){
   const project=entry.record?(await skillDetails(memory.revision,entry.record,'preview')).project:entry.project
   if(!project||!trigger.isConnected||$('editor').open||!isOpen(offer))throw Error()
-  form('Review referral request',offer.job+' · Provider affiliation is unverified.',[
+  form('Review referral request',offer.job+' · '+affiliation(offer),[
    consent('Share this project and experience with the provider.')
   ],{op:'request_referral',id:offer.id,revision:memory.revision,record:entry.record},'Send request',()=>location.hash='referrals')
   const preview=node('div',null,'evidence-preview')
@@ -4331,6 +4332,7 @@ $('quick-events').onclick=e=>{
 }
 $('ask-events').onsubmit=async e=>{
  e.preventDefault()
+ if(browserSearch)return
  const id=++intentVersion,b=e.target.querySelector('button')
  b.disabled=true;$('event-plan').textContent='Reading your filters…'
  try{
@@ -4362,6 +4364,7 @@ $('agent-results').addEventListener('close',()=>{
 })
 $('ask-projects').onsubmit=async e=>{
  e.preventDefault()
+ if(browserSearch)return
  const kind=currentAgent,id=++queryVersion,b=e.target.querySelector('button')
  b.disabled=true
  $('project-plan').textContent='Reading your request…'
@@ -5481,7 +5484,7 @@ function applyRuntime(status){
  const message=publicDemo?'Directory search runs in this browser. Live AI tools require the full app.':!status?'Local search service unavailable. You can still explore listed cities and use map filters.':
   status.agents==='starting'?'Map search is ready. Agent tools are loading.':
   !ready?'Agent tools unavailable. City search and map filters are available.':
-  !astra?'Local search is available. AI search requires an OpenAI key.':''
+  !astra?'Search runs in this browser. Open Browser AI on the 3D map for local explanations.':''
  for(const el of document.querySelectorAll('.runtime-note')){
   el.hidden=!message
   el.textContent=message

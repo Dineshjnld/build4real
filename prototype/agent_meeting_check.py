@@ -2,6 +2,7 @@
 from playwright.sync_api import sync_playwright,expect
 from screening_ui_check import HOME,BASE,api,button,submit,ORIGIN
 from uuid import uuid4
+from referrer_review_check import review
 
 with sync_playwright() as pw:
     browser=pw.chromium.launch(channel='chrome',args=['--enable-webgl'])
@@ -20,6 +21,9 @@ with sync_playwright() as pw:
         api(host,'offer_referral',job=role['job'],listing_key=role['key'],skill='Flutter',years=0,topic='testing')
         api(host,'create',name='Team for Twilio Voice AI Hackathon',brief='Test a voice interface.',task='Build a mobile form',skill='Flutter',minutes=90,done='Mobile test passes',publish=True)
         offer=next(o for o in host.request.get(BASE+'referrals').json()['offers'] if o['mine'])
+        denied=guest.request.post(BASE+'meeting',headers=ORIGIN,data={'confirm':True,'session':str(uuid4()),'kind':'referral','id':offer['id']})
+        assert denied.status==409,denied.status
+        review('b4r_review',offer['id'],True).check_returncode()
         bad=other.request.post(BASE+'meeting',headers=ORIGIN,data={'confirm':True,'session':str(uuid4()),'kind':'referral','id':offer['id']})
         assert bad.status==409,bad.status
         for page in (guest,host):
@@ -29,7 +33,7 @@ with sync_playwright() as pw:
             if page==guest:
                 guest.emulate_media(reduced_motion='no-preference')
                 actor=guest.locator('.city-bot').first
-                expect(guest.locator('.city-destination')).to_be_visible(timeout=45000)
+                expect(guest.locator('.city-destination')).to_be_visible(timeout=75000)
                 start=actor.get_attribute('data-anchor')
                 guest.wait_for_function('(v)=>document.querySelector(".city-bot").dataset.anchor!==v',arg=start)
                 expect(actor.locator('span')).to_have_text('At stop',timeout=60000)

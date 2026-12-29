@@ -75,3 +75,5 @@ agents-env/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+/prototype/assets/*.gguf

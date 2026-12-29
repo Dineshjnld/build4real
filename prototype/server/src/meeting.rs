@@ -76,7 +76,10 @@ pub(super) async fn exchange(
         "referral" => {
             r#"SELECT o.provider=$1::uuid, o.topic, o.skill FROM referral_inventory o
            JOIN people a ON a.id=o.provider JOIN people b ON b.id=$1::uuid
-           WHERE o.id=$2::uuid AND o.available AND NOT a.referral_hold AND NOT b.referral_hold
+           WHERE o.id=$2::uuid AND o.available AND o.listing_key IS NOT NULL
+           AND EXISTS(SELECT 1 FROM referral_attestations v WHERE v.offer=o.id
+            AND v.provider=o.provider AND v.listing=o.job AND v.expires>now())
+           AND NOT a.referral_hold AND NOT b.referral_hold
            AND a.joined>now()-interval '7 days' AND NOT referral_blocked(a.id,b.id)
            AND (o.provider=b.id OR (NOT EXISTS(SELECT 1 FROM referral_threads t WHERE t.offer=o.id AND t.seeker=b.id)
             AND EXISTS(SELECT 1 FROM agent_preferences p JOIN agent_capabilities c USING(owner_id)

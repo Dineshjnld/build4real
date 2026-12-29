@@ -1,6 +1,18 @@
 // Employer boards can link to their own application flow. Never follow an
 // arbitrary URL from a job description. Match the provider and the opening ID.
 export function approvedBoardJob(row){
+ const direct={
+  microsoft:['Microsoft','https://apply.careers.microsoft.com','/careers/job/'],
+  oracle:['Oracle','https://careers.oracle.com/en/sites/jobsearch','/job/'],
+  amazon:['Amazon','https://www.amazon.jobs/en','/jobs/'],
+  wipro:['Wipro','https://careers.wipro.com','/job/']
+ }
+ if(Object.hasOwn(direct,row.feed)){
+  const [name,root,path]=direct[row.feed],key=row.id.slice(row.feed.length+1)
+  const w=row.feed==='wipro'
+  return row.company===name&&row.city==='Hyderabad'&&row.board===root&&row.id===row.feed+'-'+key&&
+   (w?/^Hyderabad-[A-Za-z0-9_-]+\/\d+$/:/^\d+$/).test(key)&&row.url===root+path+key+(w?'/':'')
+ }
  const match=/^([a-z0-9_-]+)-(\d+)$/.exec(row.id)
  if(!match)return false
  const [,provider,id]=match

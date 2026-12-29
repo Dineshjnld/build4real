@@ -69,3 +69,58 @@ test('The host and applicant negotiate a responsibility within the task budget',
  assert.equal(negotiate(paired,72,{...item,deadline:'2025-01-01'},'flex',Date.UTC(2026,0,1)).accept,false)
  assert.equal(negotiate({...paired,response:'owner'},72,item,'flex').accept,false)
 })
+
+import {offices,officeFor,approach} from './assets/hyderabad.js'
+test('Only exact Hyderabad employer matches have office pins',()=>{
+ for(const office of offices){
+  const label=office.company+' · Engineer · Hyderabad'
+  assert.equal(officeFor({city:'Hyderabad',label}),office)
+  assert.ok(!officeFor({city:'Pune',label}))
+  assert.ok(!officeFor({city:'Hyderabad',label:'Other '+label}))
+ }
+})
+test('Road approach follows connected geometry and skips isolated nodes',()=>{
+ const nodes=[0,10,50,110,150].map(x=>({pt:{x,dist:q=>Math.abs(x-q.x)},edges:new Set()}))
+ for(let i=1;i<4;i++){nodes[i].edges.add(nodes[i+1]);nodes[i+1].edges.add(nodes[i])}
+ const route=approach(nodes,p=>p.x,100)
+ assert.equal(route.gap,10)
+ assert.deepEqual(route.map(n=>n.pt.x),[110,50,10])
+ assert.equal(route.at(-1).length,100)
+ assert.equal(approach(nodes,()=>180,100),undefined)
+})
+
+import {infer} from './assets/fit-model.js'
+import {exactOffer} from './assets/city-scout.js'
+test('In-browser title model learns tag associations without guessing unseen words',()=>{
+ const rows=Array.from({length:8},(_,i)=>i%2?
+  {role:'Mobile app engineer',skills:['Flutter']}:{role:'Financial reporting analyst',skills:['Excel']})
+ const [a,b,c]=infer(rows,['Flutter'],['Mobile engineer','Financial analyst','Unknown'])
+ assert.ok(a>0&&b<0)
+ assert.equal(c,0)
+})
+test('Company name alone never establishes a referral for a vacancy',()=>{
+ const job={company:'C',role:'Developer',city:'Pune',url:'https://example.org/jobs/1'}
+ const eligible={available:true,job:'C · Developer · Pune',source:job.url}
+ assert.equal(exactOffer(job,[eligible]),eligible)
+ for(const extra of [{source:job.url+'2'},{available:false},{job:'C · Developer · Delhi'}])
+  assert.equal(exactOffer(job,[{...eligible,...extra}]),undefined)
+})
+test('Team matching filters closed events, late tasks, disabled skills and future outreach',()=>{
+ const event={name:'Mobile Challenge',category:'Hackathon',deadline:new Date(Date.now()+3600000).toISOString()}
+ const team={name:'Team for '+event.name,requests:[],skill:'Flutter',stage:'open',minutes:30}
+ const projects=[{...team,minutes:90},{...team,minutes:45},team]
+ const {contests}=scanOpportunities({...state,projects},[],[event,{...event,deadline:'2001-01-01'},{...event,opens:new Date(Date.now()+1800000).toISOString()}])
+ assert.equal(contests.length,2)
+ assert.equal(contests[0].team,team)
+ assert.equal(contests[0].candidates.length,2)
+ assert.equal(contests[1].team,undefined)
+})
+import {decision,verified} from './assets/decision.js'
+test('review bonus requires a live listing and current attestation',()=>{
+ const until='2031-01-01',now=Date.parse('2030-01-01')
+ const current={available:true,source:'https://example.org',until,verifiedUntil:until}
+ assert.equal(verified(current,now),true)
+ for(const changes of [{source:null},{available:false},{verifiedUntil:null},{until:'2029-12-01'}])
+  assert.equal(verified({...current,...changes},now),false)
+ assert.equal(decision({rank:1},null,0).score,65)
+})

@@ -120,8 +120,15 @@ export function installMeetings(){
     proceed.hidden=state.host||!state.decision
     proceed.textContent=focus.kind==='team'?'Review role application':'Review referral request'
    }
-   summary.textContent=lines.join(' · ')
-   window.dispatchEvent(new CustomEvent('citypeer',{detail:{present:state.present,ready:state.ready,host:state.host}}))
+   summary.replaceChildren()
+   for(const text of lines){
+    const step=document.createElement('span')
+    step.className='negotiation-step'
+    step.textContent=text
+    summary.append(step)
+   }
+   const turn=state.decision!=null?(state.decision?'Terms agreed':'No agreement'):state.counter?'Reviewing terms':state.bid?'Proposal sent':'Checking fit'
+   window.dispatchEvent(new CustomEvent('citypeer',{detail:{present:state.present,ready:state.ready,host:state.host,turn}}))
    if(state.decision!=null){
     timer=setTimeout(()=>{if(session===token)close()},60000)
     return
@@ -145,6 +152,10 @@ export function installMeetings(){
  window.addEventListener('cityarrival',({detail})=>{
   if(!focus||focus.id!==detail.id)return
   arrived=detail.arrived
+  if(detail.office){
+   progress.textContent=arrived?'Street arrival · '+detail.gap+' m to '+detail.office:'Walking · '+detail.metres+' m to street near '+detail.office
+   return
+  }
   progress.textContent=arrived?'At virtual meeting point · '+detail.city:'Walking · '+detail.metres+' m to virtual meeting point'
  })
  window.addEventListener('citycancel',close)
@@ -156,7 +167,10 @@ export function installMeetings(){
   b.onclick=()=>{document.getElementById('city-results').hidden=true;document.getElementById('city-picks').setAttribute('aria-expanded','false');visit(item)}
   return b
  }
- return {close,button,update(items){
+ return {close,button,negotiateFirst(item){
+  visit(item)
+  allow.click()
+ },update(items){
   if(focus&&!items.some(i=>i.id===focus.id))close()
   known=items
   signalQueue()

@@ -43,6 +43,10 @@ def main():
     }
     env["B4R_DB"] = database_url
     env["RENDER_EXTERNAL_HOSTNAME"] = host
+    # No account database credential is inherited by the public feed reader.
+    if os.environ.get("B4R_RENDER")=="1":
+        worker_env={k:os.environ[k] for k in ("PATH","B4R_FEED_DB","PYTHONDONTWRITEBYTECODE") if k in os.environ}
+        subprocess.Popen(["python3","hosted_jobs.py"],env=worker_env)
     os.execvpe("/usr/local/bin/build4real", ["/usr/local/bin/build4real"], env)
 
 

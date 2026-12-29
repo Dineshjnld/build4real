@@ -52,3 +52,9 @@ prototype/.well-known/*
 !prototype/referral_catalog.py
 !prototype/feed_store.py
 !prototype/provision_db.py
+!prototype/sync_jobs.py
+!prototype/hyd_jobs.py
+!prototype/sync_employers.py
+!prototype/devdb.py
+!prototype/hosted_jobs.py
+prototype/assets/*.gguf

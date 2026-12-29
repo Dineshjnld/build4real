@@ -1,3 +1,4 @@
+import {offices,officeFor,approach,district} from './hyderabad.js'
 const sites={
  Bengaluru:[77.6102,12.9755],Hyderabad:[78.3827,17.4484],Mumbai:[72.867,19.065],
  Chennai:[80.242,13.041],Pune:[73.842,18.52]
@@ -15,18 +16,19 @@ function robot(i){
 }
 // Pick a continuous visible stretch of mapped street. Never use a listing's
 // city centroid as a precise office or a walking destination.
-function street(map,w,h){
+function street(map,w,h,office){
  const layers=map.getStyle().layers.filter(l=>l.type==='line'&&l['source-layer']==='transportation').map(l=>l.id)
  if(!layers.length)return
  const nodes=new Map()
  function vertex(pt){
-  if(pt.x<40||pt.x>w-40||pt.y<190||pt.y>h-76)return
+  if(pt.x<40||pt.x>w-40||pt.y<(office?145:190)||pt.y>h-(office?Math.min(225,h*.28):76))return
   const key=pt.x.toFixed(3)+','+pt.y.toFixed(3)
   if(!nodes.has(key))nodes.set(key,{pt,edges:new Set()})
   return nodes.get(key)
  }
  for(const f of map.queryRenderedFeatures({layers})){
   if(!['minor','service','path','residential','tertiary','secondary','primary','pedestrian'].includes(f.properties.class))continue
+
   if(f.properties.brunnel==='tunnel'||f.properties.access==='private')continue
   const g=f.geometry
   for(const coords of g.type==='MultiLineString'?g.coordinates:g.type==='LineString'?[g.coordinates]:[]){
@@ -44,6 +46,12 @@ function street(map,w,h){
  }
  // Explore simple walks, rotating the preferred exit at junctions.
  let best,score=0
+ if(office){
+  const pin=maplibregl.LngLat.convert(office.point)
+  best=approach(nodes.values(),pt=>map.unproject(pt).distanceTo(pin),Math.min(w*.55,360))
+  if(best)for(const point of best)point.geo=maplibregl.MercatorCoordinate.fromLngLat(map.unproject(point.pt))
+  return best
+ }
  const starts=[...nodes.values()].filter(n=>n.edges.size!==2)
  if(!starts.length)starts.push(...nodes.values())
  for(const [index,start] of starts.slice(0,300).entries()){
@@ -69,7 +77,37 @@ function street(map,w,h){
 export function installCity(map,box,streets,tilt,reset,manual){
  const panel=document.getElementById('city-tour'),city=panel.querySelector('select')
  const out=panel.querySelector('output'),run=document.getElementById('tour-run'),pause=document.getElementById('tour-pause')
+ let office=null
+ const districtUI=district(box,o=>{
+  office=o
+  start()
+ })
  const reduce=matchMedia('(prefers-reduced-motion: reduce)')
+ const follow=document.getElementById('follow-agent')
+ let tracking=false,nextShot=0
+ function track(enabled){
+  tracking=enabled
+  follow.setAttribute('aria-pressed',String(enabled))
+  follow.textContent=enabled?'Exit follow':'Follow agent'
+  nextShot=0
+ }
+ follow.onclick=()=>{
+  track(!tracking)
+  if(!tracking)map.stop()
+  else if(path)shot()
+ }
+ map.on('movestart',e=>{if(e.originalEvent&&tracking)track(false)})
+ function shot(){
+  if(!tracking||!path||positions[0]==null)return
+  const center=locate(positions[0]).toLngLat()
+  const still=reduce.matches||paused
+  const arrival=visit?.arrivedAt!=null
+  const bearing=-24+22*Math.sin(time/7200)
+  nextShot=time+1750
+  map.easeTo({center,bearing,pitch:arrival?54:60,zoom:arrival?18.35:18.85,
+   offset:[0,Math.min(48,box.clientHeight*.06)],duration:still?0:1700,
+   easing:t=>t*t*(3-2*t),essential:false})
+ }
  const bots=names.map((_,i)=>robot(i))
  const layer=document.createElement('div')
  layer.className='city-actors'
@@ -77,7 +115,10 @@ export function installCity(map,box,streets,tilt,reset,manual){
  const trail=document.createElementNS(relay.namespaceURI,'polyline')
  relay.setAttribute('aria-hidden','true')
  relay.append(trail)
- layer.append(relay)
+ const routeLine=relay.cloneNode(false),road=document.createElementNS(relay.namespaceURI,'polyline')
+ routeLine.classList.add('office-route')
+ routeLine.append(road)
+ layer.append(routeLine,relay)
  layer.append(...bots)
  box.parentElement.append(layer)
  let path,frame,last=0,time=0,meeting=0,paused=false,active=false,workers=[],timeout,origin,placeName=''
@@ -86,14 +127,20 @@ export function installCity(map,box,streets,tilt,reset,manual){
   draw=createWalkers(map,layer,colors)
   if(path)render(performance.now())
  }).catch(()=>layer.classList.remove('models-ready'))
+ const sweep=document.createElement('div')
+ sweep.className='city-sweep'
+ sweep.setAttribute('aria-hidden','true')
+ layer.prepend(sweep)
  const destination=document.createElement('div')
  destination.className='city-destination'
  destination.hidden=true
  layer.append(destination)
- let itinerary=[],visit=null,live=null,order=0,restUntil=0,lastDistance=-1
+ let localJobs=[],itinerary=[],visit=null,live=null,order=0,restUntil=0,lastDistance=-1
  const positions=[]
  function leave(){
   visit=null;live=null;lastDistance=-1;destination.hidden=true
+  road.removeAttribute('points')
+  delete layer.dataset.destination
   restUntil=time+3500
   bots.forEach((b,i)=>b.firstChild.textContent=names[i])
  }
@@ -101,14 +148,23 @@ export function installCity(map,box,streets,tilt,reset,manual){
   leave()
   meeting=0
   const code=[...item.id].reduce((n,c)=>(31*n+c.charCodeAt(0))>>>0,0)
-  visit={item,automatic,ratio:.31+(code%39)/100,arrivedAt:null}
-  destination.textContent='Virtual stop · '+item.label
+  const mapped=office&&officeFor(item)===office
+  visit={item,automatic,mapped,ratio:mapped?1:.31+(code%39)/100,arrivedAt:null}
+  destination.textContent=(mapped?'Office approach · ':'Virtual stop · ')+item.label
   destination.hidden=false
+  if(mapped)layer.dataset.destination=office.company
   bots[0].firstChild.textContent='My agent'
  }
+ window.addEventListener('citylocaljobs',({detail})=>{
+  if(!localJobs.length&&!detail.length)return
+  localJobs=detail
+  order=0
+  if(visit?.automatic)leave()
+  restUntil=time
+ })
  window.addEventListener('cityqueue',({detail})=>{
   itinerary=detail
-  if(visit?.automatic&&!detail.some(i=>visit.item.id===i.id))leave()
+  if(!localJobs.length&&visit?.automatic&&!detail.some(i=>visit.item.id===i.id))leave()
   if(active&&path&&!visit)render(performance.now())
  })
  window.dispatchEvent(new Event('cityready'))
@@ -117,14 +173,19 @@ export function installCity(map,box,streets,tilt,reset,manual){
   if(!active){window.dispatchEvent(new Event('citycancel'));return}
   stop()
   const hub=Object.hasOwn(sites,detail.city)?detail.city:'Bengaluru'
-  if(city.value!==hub||!path){city.value=hub;start()}
+  const selected=officeFor(detail)
+  if(city.value!==hub||!path||selected&&office!==selected){
+   city.value=hub;office=selected||null;start()
+  }
   begin(detail,false)
   if(path)render(performance.now())
  })
  window.addEventListener('citypeer',({detail})=>{
   if(!visit||visit.automatic)return
   live=detail.present?detail:null
+  layer.dataset.turn=detail.turn||''
   bots[2].firstChild.textContent=live?(detail.host?'Applicant agent':'Host agent'):names[2]
+  if(live?.ready)bots[1].firstChild.textContent=detail.turn||'Reviewing fit'
   if(path)render(performance.now())
  })
  function locate(d){
@@ -138,13 +199,17 @@ export function installCity(map,box,streets,tilt,reset,manual){
   const dest=locate(goal),pt=map.project(dest.toLngLat())
   destination.style.transform='translate('+pt.x+'px,'+pt.y+'px) translate(-50%,8px)'
   for(const i of live?[0,2]:[0]){
-   const target=i===0?goal:goal+Math.min(62,total*.18)
+   const target=i===0?goal:goal+(visit.mapped?-1:1)*Math.min(62,total*.18)
    const current=positions[i]??(i===0 ? .12 : .86)*total
    const delta=target-current
    positions[i]=reduce.matches?target:current+Math.sign(delta)*Math.min(Math.abs(delta),dt*.082)
   }
   const remaining=Math.abs(goal-positions[0])
   const here=locate(positions[0]).toLngLat()
+  if(visit.mapped){
+   const pts=[here,...path.filter(n=>n.length>positions[0]).map(n=>n.geo.toLngLat())]
+   road.setAttribute('points',pts.map(p=>{const q=map.project(p);return q.x+','+q.y}).join(' '))
+  }
   // Distance along the remaining road bends, including partial end segments.
   let cursor=here,length=0
   const ahead=goal>=positions[0]
@@ -159,11 +224,12 @@ export function installCity(map,box,streets,tilt,reset,manual){
   const metres=remaining<.01?0:Math.ceil(length+cursor.distanceTo(dest.toLngLat()))
   if(metres!==lastDistance){
    lastDistance=metres
-   window.dispatchEvent(new CustomEvent('cityarrival',{detail:{id:visit.item.id,arrived:remaining<.01,metres,city:city.value}}))
+   window.dispatchEvent(new CustomEvent('cityarrival',{detail:{id:visit.item.id,arrived:remaining<.01,metres,city:city.value,office:visit.mapped?office.building:null,gap:path.gap}}))
   }
   if(remaining<.01){
    visit.arrivedAt??=time
    bots[0].firstChild.textContent=live?.ready?'In discussion':'At stop'
+   if(visit.mapped)destination.textContent='Street arrival · '+office.company+' · '+path.gap+' m to pin'
    if(visit.automatic&&time-visit.arrivedAt>4000)leave()
   }
  }
@@ -184,10 +250,24 @@ export function installCity(map,box,streets,tilt,reset,manual){
   const dt=last&&move?Math.min(150,now-last):0
   time+=dt
   last=now
+  districtUI.project(map,office)
   const total=path.at(-1).length
-  if(!visit&&itinerary.length&&time>=restUntil&&!reduce.matches&&!workers.length&&(!meeting||time-meeting>6500)){
-   const local=itinerary.filter(i=>i.city===city.value||i.city==='Online'||!Object.hasOwn(sites,i.city))
-   if(local.length)begin(local[order++%local.length],true)
+  const queue=city.value==='Hyderabad'&&localJobs.length?localJobs:itinerary
+  if(!visit&&queue.length&&time>=restUntil&&!reduce.matches&&!workers.length&&(!meeting||time-meeting>6500)){
+   const local=queue.filter(i=>i.city===city.value||i.city==='Online'||!Object.hasOwn(sites,i.city))
+   const verified=office?local.filter(officeFor):[]
+   const options=verified.length?verified:office?local.filter(i=>i.city==='Online'||i.kind==='team'):local
+   if(options.length){
+    const item=options[order++%options.length]
+    const next=officeFor(item)
+    if(next&&next!==office){
+     office=next
+     order--
+     start()
+     return
+    }
+    begin(item,true)
+   }
   }
   travelToStop(total,dt)
   const progress=meeting?Math.max(0,Math.min(1,(time-meeting)/1700,(meeting+5800-time)/1500)):0
@@ -215,18 +295,23 @@ export function installCity(map,box,streets,tilt,reset,manual){
    bot.classList.toggle('walking',move&&mix<1&&!(i===0&&visit?.arrivedAt!=null))
    bot.classList.toggle('meeting',mix>.85||!!(live?.ready&&i!==1&&visit?.arrivedAt!=null))
   }
+  layer.classList.toggle('in-conversation',!!live?.ready)
   const talking=live?.ready&&visit?.arrivedAt!=null&&Math.abs(positions[2]-positions[0])<=65
-  draw?.(feet,mix,move,talking)
+  draw?.(feet,mix,move,talking,office,path,dt)
   relay.style.opacity=String(talking?1:mix)
   if(talking)trail.setAttribute('points',[anchors[0],anchors[2]].join(' '))
   if(mix)trail.setAttribute('points',anchors.join(' '))
   if(move)frame=requestAnimationFrame(render)
+  if(move&&tracking&&time>=nextShot&&!map.isMoving())shot()
  }
  function place(){
   if(!active||!streets.checked||map.getZoom()<14||map.isMoving())return
+  if(!map.getStyle()?.layers?.length)return
+  if(office)tintDistrict()
   if(path)return
   if(!path){
-   path=street(map,box.clientWidth,box.clientHeight)
+   districtUI.project(map,office)
+   path=street(map,box.clientWidth,box.clientHeight,office)
    placeName=''
    if(path){
     const mid=path.find(p=>p.length>=path.at(-1).length/2).pt
@@ -241,25 +326,28 @@ export function installCity(map,box,streets,tilt,reset,manual){
    }
   }
   if(path)render(performance.now())
-  if(!origin)out.textContent=path?'Roaming preview · '+(placeName?'Near '+placeName:'Mapped streets'):'Loading routes · Pan or zoom if empty'
+  if(!origin&&office)out.textContent=path?'Street approach · '+path.gap+' m from property pin':'Finding connected streets near '+office.company+'…'
+  else if(!origin)out.textContent=path?'Roaming preview · '+(placeName?'Near '+placeName:'Mapped streets'):'Loading routes · Pan or zoom if empty'
  }
  function stop(){
+  layer.classList.remove('scanning')
   clearTimeout(timeout)
   workers.forEach(w=>w.terminate())
   workers=[]
-  run.textContent='Meet & scout'
+  run.textContent='Scan city'
   bots.forEach((b,i)=>b.firstChild.textContent=names[i])
  }
- function rendezvous(){
+ function rendezvous(scan=false){
   if(path){
    const mid=path.find(p=>p.length>=path.at(-1).length/2)
    map.easeTo({center:mid.geo.toLngLat(),zoom:Math.min(map.getZoom(),16.5),
-    duration:reduce.matches?0:850,offset:[0,55]})
+    duration:reduce.matches?0:scan?1700:850,offset:[0,35],
+    ...(scan&&!reduce.matches?{bearing:map.getBearing()+13,pitch:56,zoom:Math.min(17.4,map.getZoom()+.3)}:{})})
   }
   meeting=time||1
  }
  window.addEventListener('citymatches',({detail})=>{
-  if(!active||workers.length||meeting&&time-meeting<6500)return
+  if(!active||visit||workers.length||meeting&&time-meeting<6500)return
   bots[0].firstChild.textContent=detail.jobs+' role matches'
   bots[1].firstChild.textContent=detail.count+' referral matches'
   bots[2].firstChild.textContent=detail.events+' related events'
@@ -278,9 +366,32 @@ export function installCity(map,box,streets,tilt,reset,manual){
   out.textContent=sent?'Shared with '+peer:'Message from '+peer
   timeout=setTimeout(stop,8500)
  })
+ const originalPaint=[]
+ function tintDistrict(){
+  if(originalPaint.length||!map.getStyle()?.layers?.some(l=>l['source-layer']==='transportation'))return
+  for(const l of map.getStyle().layers){
+   const source=l['source-layer']
+   let color
+   if(l.type==='background')color='#e9eddf'
+   if(l.type==='fill'&&source==='water')color='#87c8d8'
+   if(l.type==='fill'&&['park','landcover'].includes(source)&&/park|grass|wood|forest|garden/i.test(l.id))color='#a7cf99'
+   if(l.type==='line'&&source==='transportation'&&!/rail|tunnel|ferry|aerial|runway|track|path|dash/i.test(l.id)){
+    color=/case|casing|outline|border/i.test(l.id)?'#f8f6ec':/motorway|trunk|primary/i.test(l.id)?'#93a0a4':'#acb9b8'
+   }
+   if(l.type==='fill-extrusion'&&source==='building')
+    color=['interpolate',['linear'],['to-number',['get','render_height'],6],0,'#ece5d5',10,'#c4d1d4',35,'#91acb9']
+   if(!color)continue
+   const key=l.type+'-color'
+   originalPaint.push([l.id,key,map.getPaintProperty(l.id,key)])
+   map.setPaintProperty(l.id,key,color)
+  }
+ }
  function end(){
+  for(const [id,key,value] of originalPaint.splice(0))if(map.getLayer(id))map.setPaintProperty(id,key,value??null)
+  track(false)
   if(visit)window.dispatchEvent(new Event('citycancel'))
   leave();stop();clear();active=false;panel.hidden=true
+  districtUI.show(null)
   delete box.dataset.touring
   requestAnimationFrame(()=>map.resize())
   map.dragRotate.disable()
@@ -296,7 +407,9 @@ export function installCity(map,box,streets,tilt,reset,manual){
   meeting=0;origin=''
   out.textContent='Loading street geometry…'
   tilt.setAttribute('aria-pressed','true')
-  map.jumpTo({center:sites[city.value],zoom:16.35,pitch:53,bearing:-24})
+  office=city.value==='Hyderabad'?(office||offices[0]):null
+  districtUI.show(office)
+  map.jumpTo({center:office?.point||sites[city.value],zoom:office?(innerWidth<680?17.1:17.72):16.35,pitch:office?61:53,bearing:-24})
   map.dragRotate.enable()
   map.touchZoomRotate.enableRotation()
   place()
@@ -309,6 +422,7 @@ export function installCity(map,box,streets,tilt,reset,manual){
  city.onchange=start
  pause.onclick=()=>{
   paused=!paused
+  if(paused&&tracking)map.stop()
   pause.textContent=paused?'Resume':'Pause'
   last=0;render(performance.now())
  }
@@ -320,6 +434,8 @@ export function installCity(map,box,streets,tilt,reset,manual){
   window.dispatchEvent(new CustomEvent('citycatalog',{detail}))
   if(!detail.jobs){out.textContent='Catalog loading · Try again shortly';return}
   origin=city.value
+  window.dispatchEvent(new Event('cityrescan'))
+  layer.classList.add('scanning')
   meeting=0
   const channel=new MessageChannel()
   const fail=()=>{stop();meeting=0;out.textContent='Local search unavailable · Retry'}
@@ -337,7 +453,8 @@ export function installCity(map,box,streets,tilt,reset,manual){
    events.onmessage=({data})=>{
     if(!workers.includes(events))return
     stop()
-    rendezvous()
+    rendezvous(true)
+    layer.classList.add('scanning')
     out.textContent=origin+' · '+data.count+' roles at '+data.employers+' employers · '+data.events+' city events · Snapshot'
     bots[1].firstChild.textContent=data.count+' roles'
     bots[2].firstChild.textContent=data.events+' events'
@@ -368,6 +485,12 @@ export function installCity(map,box,streets,tilt,reset,manual){
   place()
  })
  map.on('idle',place)
+ let settle
+ map.on('sourcedata',e=>{
+  if(!active||path||!office||e.sourceId!=='openmaptiles')return
+  clearTimeout(settle)
+  settle=setTimeout(place,350)
+ })
  map.on('resize',()=>{if(path)render(performance.now());else place()})
  streets.addEventListener('change',start)
  box.addEventListener('endtour',end)

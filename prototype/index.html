@@ -252,7 +252,7 @@
 <button id="city-insight" hidden></button>
 <div id="city-sort"><h3>Explore cities <span id="city-total"></span></h3><select id="city-order" aria-label="Sort cities"><option value="roles">Top roles</option><option value="listings">Most listings</option><option value="name">City name</option></select></div>
 <div id="suggested" role="group" aria-label="Cities with listings"></div>
-<button id="try-scout">Find roles with AI Scout</button>
+<button hidden id="try-scout">Find roles with AI Scout</button>
 </div>
 <section id="city-desk" aria-label="City explorer" hidden>
 <details id="compare-picker"><summary>Compare cities</summary>
@@ -276,13 +276,13 @@
 <input type="search" id="locality" placeholder="City, village or locality" aria-label="Locality" maxlength="140">
 <label>Within <input type="number" id="radius" min="1" max="500" value="50" required> km</label>
 <button class="primary">Search locally</button></form>
-<button id="india-ai">✧ Ask AI to locate a place</button>
-<small>Only the AI button sends search text to OpenAI. Charges may apply.</small>
+<button hidden id="india-ai">✧ Ask AI to locate a place</button>
+
 <p id="india-status" role="status"></p><div id="places"></div><div id="nearby"></div>
 <small>Approximate locations adapted from <a href="https://www.geonames.org/" target="_blank" rel="noreferrer">GeoNames</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a></small>
 </section>
 <div id="standard-search">
-<label class="planner">Search mode <select id="planner"><option value="plan">Local</option><option value="scout">Build4Real AI · Career scout</option><option value="openai">OpenAI · Compare</option><option value="gemini">Gemini</option></select></label>
+<label class="planner">Search mode <select id="planner"><option value="plan">Local</option></select></label>
 <small id="ai-disclosure" hidden>Only your search text goes to the selected AI provider. Avoid personal details. Provider charges may apply.</small>
 <form id="city-form"><input id="city-query" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="world-results" autocomplete="off" required maxlength="150" aria-label="Ask the map" placeholder="Search a city or ask the map"><button class="primary" aria-label="Explore city">→</button></form>
 <div id="world-results" role="listbox" aria-label="Matching cities" hidden></div>
@@ -300,10 +300,11 @@
 <section class="geo" aria-label="Opportunity map"><div id="atlas"></div><div id="map-state">Loading map…</div>
 <div id="city-tour" hidden>
 <strong class="world-title">Build4Real / Agent city <a href="#discover">Overview ↗</a></strong>
-<select aria-label="Agent city"><option>Bengaluru</option><option>Hyderabad</option><option>Mumbai</option><option>Chennai</option><option>Pune</option></select>
-<button id="tour-run">Meet &amp; scout</button><button id="tour-pause">Pause</button>
+<select aria-label="Agent city"><option>Hyderabad</option><option>Bengaluru</option><option>Mumbai</option><option>Chennai</option><option>Pune</option></select>
+<button id="tour-run">Scan city</button><button id="tour-pause">Pause</button>
 <button id="city-picks" aria-expanded="false" aria-controls="city-results">My matches</button>
 <button id="team-toggle" aria-controls="world-team" aria-expanded="false">Team agents</button>
+<button id="follow-agent" aria-pressed="false">Follow agent</button>
 <output>Loading streets…</output>
 <section id="city-results" hidden aria-label="Opportunity matches"></section>
 <section id="world-team" hidden aria-label="Team agents"></section></div>
@@ -355,8 +356,8 @@
 <label for="brief-query">What should Scout find?</label>
 <textarea id="brief-query" required maxlength="200" rows="3" placeholder="Entry-level Python jobs, projects up to 90 minutes and online hackathons in the next 30 days"></textarea>
 <small>Use “Python and React” for both skills or “Python or React” for either. Try “On-site Flutter jobs” to filter by work arrangement.</small>
-<small>Only this text goes to OpenAI when you ask AI. Charges may apply. Leave out personal information.</small>
-<div class="brief-actions"><button id="brief-local" class="primary">Search locally</button><button id="brief-astra">Ask AI</button><button type="reset">Use map filters only</button></div>
+
+<div class="brief-actions"><button id="brief-local" class="primary">Search locally</button><button hidden id="brief-astra">Ask AI</button><button type="reset">Use map filters only</button></div>
 </form>
 <section id="refinements" hidden aria-label="Refine shortlist">
 <div id="criteria" aria-label="Applied search filters"></div>
@@ -383,15 +384,15 @@
 </dialog>
 <dialog id="agent-results"><form method="dialog"><button>Close</button></form><h2 id="agent-title"></h2><p class="runtime-note" role="status" hidden></p><p id="agent-note"></p>
 <section id="project-tools" hidden>
-<form id="ask-projects"><label for="project-intent">Narrow these projects</label>
+<form hidden id="ask-projects"><label for="project-intent">Narrow these projects</label>
 <input id="project-intent" required maxlength="145" placeholder="Python or React in Vijayawada, up to 90 minutes">
-<small>Ask AI sends only this request to OpenAI. Charges may apply. Matching runs locally within your map filters.</small>
+
 <div><button class="primary">Ask AI</button> <button type="reset">Clear request</button></div></form>
 <p id="project-plan" role="status"></p>
 </section>
 <section id="event-tools" hidden>
-<form id="ask-events"><label for="event-intent">Describe the events you want</label><input id="event-intent" required maxlength="145" placeholder="Coding contests under 3 hours in the next 30 days">
-<small>Ask AI sends this text to OpenAI. Charges may apply. The listing search runs locally.</small>
+<form hidden id="ask-events"><label for="event-intent">Describe the events you want</label><input id="event-intent" required maxlength="145" placeholder="Coding contests under 3 hours in the next 30 days">
+
 <button class="primary">Ask AI</button></form>
 <div id="quick-events"><button data-kind="short">Up to 2 hours</button><button data-kind="weekend">Weekend starts</button><button data-kind="beginner">Beginner friendly</button><button data-kind="all">Clear</button></div>
 <p id="event-plan" role="status"></p>

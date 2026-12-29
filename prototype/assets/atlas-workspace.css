@@ -569,3 +569,77 @@ body[data-world] #atlas[hidden]~#city-tour :is(select[aria-label="Agent city"],#
 #map-work #city-tour #agent-meeting select[hidden]{display:none}
 .city-destination{position:absolute;top:0;left:0;max-width:min(240px,50vw);padding:7px 10px;box-shadow:0 4px 15px #132b3538;background:#12332b;color:white;border:1px solid #d6fb72;border-radius:9px;font:600 12px/1.4 system-ui;text-align:center}
 .city-destination:before{content:'';position:absolute;bottom:100%;left:50%;border:7px solid transparent;border-bottom-color:#d6fb72;transform:translateX(-50%)}
+#hyd-dock:not([hidden]){position:absolute;bottom:46px;left:50%;transform:translateX(-50%);z-index:7;background:#102722f5;color:white;border:1px solid #ffffff40;box-shadow:0 10px 35px #10272240;padding:15px 18px;border-radius:18px;max-width:min(480px,90%);width:max-content;line-height:1.45;font:500 13px/1.45 system-ui}
+#hyd-dock .hyd-kicker{font-size:10px;letter-spacing:.15em;color:#a3cfc4;font-weight:700}
+#hyd-dock nav{display:flex;gap:5px;margin:9px 0 10px}
+#map-work #hyd-dock button{background:#ffffff15;color:white;padding:8px;border-radius:9px;white-space:normal;font-size:12px;min-height:32px;border:0}
+#map-work #hyd-dock button[aria-pressed=true]{background:#d6fb72;color:#112d25}
+#hyd-dock strong{font-size:16px}
+#hyd-dock small,#hyd-dock .hyd-address{color:#b7d7cc}
+#hyd-dock .hyd-links{display:flex;gap:18px;margin:6px 0 2px}
+#hyd-dock a{color:#d6fb72;font-size:12px}
+.hyd-pin{position:absolute;left:0;top:0;z-index:3;pointer-events:none;font:700 13px system-ui;color:#102722;background:#d6fb72;border:2px solid white;border-radius:10px;padding:6px 9px;box-shadow:0 4px 13px #182d3344;margin-top:-23px}
+.hyd-pin:after{content:'';position:absolute;top:100%;left:50%;height:23px;width:3px;background:#548232}
+@media(max-width:680px){#hyd-dock:not([hidden]){bottom:84px;padding:9px 11px;font-size:11px}#map-work #hyd-dock button{font-size:11px;padding:6px}#hyd-dock nav{margin:5px 0}#hyd-dock strong{font-size:13px}#hyd-dock .hyd-links{margin:3px 0}#map-work .geo:has(#hyd-dock:not([hidden])) #city-tour:has(#city-results:not([hidden]),#world-team:not([hidden]))~#hyd-dock{display:none}}
+.city-actors>svg.office-route{stroke:#037868;stroke-width:6;filter:drop-shadow(0 1px 1px white);stroke-dasharray:1 10}
+.city-actors[data-destination] .city-destination{max-width:min(274px,48vw)}
+#map-work #city-tour:has(~#hyd-dock:not([hidden])){max-width:min(570px,calc(100% - 88px))}
+/* Geographical scan and exchange cues stay clear of controls. */
+.city-sweep{position:absolute;top:50%;left:50%;width:min(76vw,760px);aspect-ratio:1;transform:translate(-50%,-50%) scaleY(.55);opacity:0;transition:opacity .45s;contain:layout paint}
+.scanning .city-sweep{opacity:1}
+.city-sweep:before,.city-sweep:after{content:'';position:absolute;inset:4%;border-radius:50%}
+.city-sweep:before{background:conic-gradient(from 10deg,transparent 68%,#03726012 82%,#00857548 99.5%,#d6ff80aa 100%);animation:city-scan-turn 3s linear infinite;mask-image:radial-gradient(#000 50%,transparent 71%)}
+.city-sweep:after{border:2px solid #057356;box-shadow:0 0 24px #64e3d280,inset 0 0 20px #fff;animation:city-scan-wave 2.2s ease-out infinite}
+@keyframes city-scan-turn{to{transform:rotate(360deg)}}
+@keyframes city-scan-wave{from{transform:scale(.06);opacity:0}30%{opacity:.95}to{transform:scale(1);opacity:0}}
+.city-actors.in-conversation>svg:not(.office-route){stroke:#0a8068;stroke-width:5;filter:drop-shadow(0 1px 2px white)}
+#city-results .fit-summary{display:grid;gap:3px;padding:7px 4px 10px}
+#city-results .fit-summary strong{color:#d6fb72}
+#city-results article{border:1px solid #ffffff20}
+#city-results article small{line-height:1.55;font-size:12px}
+#agent-meeting .negotiation-step{display:block;padding:6px 9px;border-left:2px solid #73d8c1;background:#ffffff0b;margin:4px 0;border-radius:0 8px 8px 0}
+#agent-meeting .negotiation-step:last-child{border-color:#d6fb72;color:#edffce}
+#map-work #city-tour button:focus-visible,#map-work #city-tour a:focus-visible{outline:2px solid #d6fb72;outline-offset:2px}
+@media(prefers-reduced-motion:reduce){.city-sweep{display:none}}
+.city-actors[data-still] .city-sweep{display:none}
+@media(min-width:900px){
+ body[data-world] #map-work #city-tour:not([hidden]){max-width:570px}
+ #city-results:not([hidden]){scrollbar-color:#92bbaf transparent}
+}
+#browser-advisor{padding:6px 8px;background:#ffffff12;border-radius:9px}
+#browser-advisor[open]{width:100%;max-height:52dvh;overflow:auto;overscroll-behavior:contain}
+#browser-advisor summary{cursor:pointer;font-weight:650}
+#browser-advisor form{display:flex;align-items:end;gap:8px;flex-wrap:wrap;margin:10px 0}
+#browser-advisor label{display:grid;gap:4px}
+#browser-advisor input{max-width:100%;border-radius:7px;border:1px solid #ffffff50;padding:7px;background:#173c35;color:white}
+#browser-advisor input[name=skill]{width:130px}
+#browser-advisor input[name=years]{width:70px}
+#browser-advisor form section{width:100%}
+#browser-advisor article{padding:10px 0;display:grid;gap:6px;border-bottom:1px solid #ffffff25}
+#browser-advisor p{margin:6px 0}
+#map-work #browser-advisor form>button{background:#d6fb72;color:#102722}
+#map-work #browser-advisor article a{color:#d6fb72;display:block}
+#city-results summary{cursor:pointer}
+#map-work #city-tour #city-results summary+small{display:block;margin:6px 0}
+@media(max-width:680px){#city-tour:has(#browser-advisor[open])~#hyd-dock{display:none}}
+#map-work #city-tour #follow-agent[aria-pressed=true]{background:#d6fb72;color:#102722}
+#map-work #city-tour #follow-agent{order:2}
+#map-work #city-tour #browser-advisor{order:3}
+#map-work #city-tour :is(#city-results,#world-team){order:4}
+#map-work #city-tour output{flex:1 0 100%;box-sizing:border-box}
+@media(min-width:900px){
+ body[data-world] #map-work #city-tour:not([hidden]):not(:has(details[open],#city-results:not([hidden]),#world-team:not([hidden]))){max-width:570px}
+ #map-work #city-tour #follow-agent{margin-left:auto}
+}
+@media(max-width:680px){
+ body[data-world] #map-work #city-tour:not([hidden]){max-width:calc(100% - 74px);box-sizing:border-box}
+ #map-work #city-tour .world-title{font-size:13px;padding:0 3px}
+ #map-work #city-tour #follow-agent{order:0}
+ #map-work #city-tour output{flex:1 1 135px;font-size:10px}
+}
+
+#hyd-dock nav{max-width:min(430px,77vw);overflow-x:auto;scrollbar-width:thin;scrollbar-color:#84aba1 transparent;padding-bottom:4px}
+#map-work #hyd-dock nav button{flex:none;white-space:nowrap}
+#hyd-dock details{margin-top:6px;max-height:22vh;overflow:auto;overscroll-behavior:contain}
+#hyd-dock summary{cursor:pointer;color:#d6fb72;font-weight:650}
+#hyd-dock details a{display:block;max-width:min(420px,74vw);padding:7px 0;border-top:1px solid #ffffff29;color:white}
