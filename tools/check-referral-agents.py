@@ -170,7 +170,6 @@ def verify(browser):
         assert len(writes) == 1
         assert writes[0]["decision"] == "share" and writes[0]["topic"] == "testing" and writes[0]["confirm"]
         assert not any(text in str(writes) for text in (ANSWER, PRIVATE, PROJECT))
-        b.reload(wait_until="domcontentloaded")
         expect(provider.locator(".rx-response")).to_contain_text(ANSWER)
         expect(provider.get_by_role("button", name="Withdraw answer")).to_have_count(0)
         expect(applicant.get_by_role("button", name="Withdraw answer")).to_be_visible()
@@ -181,6 +180,17 @@ def verify(browser):
             assert_private(page)
         log(a, "Approved answer shared")
         log(b, "Approved answer received")
+        post(b.context, "approve_referral", id=thread_id)
+        assert REFERRER not in str(workspace(a.context)["referrals"]["threads"])
+        post(a.context, "approve_referral", id=thread_id)
+        for page, peer in [(a, REFERRER), (b, SEEKER)]:
+            page.goto(ORIGIN + "/#messages/referrals", wait_until="domcontentloaded")
+            expect(page.locator("#content")).to_contain_text(peer)
+        for sender, recipient in [(a, b), (b, a)]:
+            message = "QA private note " + uuid4().hex
+            post(sender.context, "referral_note", id=thread_id, body=message, requestId=str(uuid4()))
+            expect(recipient.locator("#content")).to_contain_text(message)
+        print("Mutual approval and two-way referral messages passed without reload", flush=True)
         assert not blocked, blocked
         assert not errors, errors
     print("PASS private referral exchange, approved reply, alias gates, activity log, layout and cleanup")

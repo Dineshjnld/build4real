@@ -52,7 +52,7 @@ export function showMessages(root,data,{act,referrals,retry}){
  menu.setAttribute('aria-label','Message categories')
  const pane=el('div',null,'inbox-pane')
  const discussions=el('div')
- teamRoom(discussions,data,act)
+ teamRoom(discussions,data,act,root)
  const threads=data.referrals?.threads||[]
  const overview=el('div',null,'inbox-overview')
  const intro=el('div')
@@ -85,7 +85,7 @@ export function showMessages(root,data,{act,referrals,retry}){
  }
  if(tab!=='agents'&&!data.profile&&!data.unavailable){
   const note=el('div',null,'inbox-note')
-  note.append(el('span',publicDemo?'This demo is read-only. Messaging is available in the local app.':'Use a demo profile to join a project or request a referral.'),link(publicDemo?'Profile setup':'My profile','#profile'))
+  note.append(el('span',publicDemo?'Open the account site for private messages and introductions.':'Use a demo profile to join a project or request a referral.'),link(publicDemo?'Open account inbox':'My profile',publicDemo?'https://build4real-app.onrender.com/#messages':'#profile'))
   pane.append(note)
  }
 }
@@ -99,8 +99,8 @@ export function showProfile(root,data,{profile,join,account}){
  identity.append(avatar)
  if(!user){
   identity.append(el('h2',publicDemo?'Profiles in Build4Real':'Create your profile'),
-    el('p',publicDemo?'The hosted preview shows fictional reviewers. Use the local app for a private profile, team discussions and referrals.':'Use a fictional alias for this local demo. Add skills and availability to find a team. Only opt in if you want to appear in Builders.'),
-    control(publicDemo?'Local setup':'Create profile',()=>join(),'b4-cta'))
+    el('p',publicDemo?'This preview shows sample reviewers. Create a private profile on the account site to join teams and request referrals.':'Choose a fictional alias for your demo profile. Add skills and availability to find a team. Only opt in if you want to appear in Builders.'),
+    publicDemo?link('Open account site','https://build4real-app.onrender.com/#profile','b4-cta'):control('Create profile',()=>join(),'b4-cta'))
  }else identity.append(profile())
  if(!publicDemo)identity.append(control(user?'Account and security':'Sign in with a passkey',account,'profile-account'))
  const details=el('div',null,'profile-work')

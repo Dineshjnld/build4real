@@ -350,10 +350,10 @@ function form(title,description,fields,payload,submit,after){
 function join(after){
  if(publicDemo){
   const panel=$('editor')
-  const details=node('section'),link=node('a','Open setup guide ↗')
-  link.href='https://github.com/Dineshjnld/build4real#run-the-full-app-on-windows'
+  const details=node('section'),link=node('a','Open account site ↗')
+  link.href='https://build4real-app.onrender.com/#profile'
   link.target='_blank';link.rel='noopener noreferrer'
-  details.append(node('h2','Profiles run locally'),para('This public demo is read-only. Run the full app to create a profile, save preferences and review referrals.'),link,button('Close',()=>panel.close(),true))
+  details.append(node('h2','Create your profile'),para('The public preview is read-only. Use the account site to save preferences and review referrals.'),link,button('Close',()=>panel.close(),true))
   panel.replaceChildren(details)
   panel.showModal()
   return
@@ -365,7 +365,7 @@ function join(after){
 }
 function create(){
  if(!data?.profile)return join(create)
- form('Post a project','Publish one volunteer opening and its first task to this local demo. Use sample material you have permission to share.',[
+ form('Post a project','Publish one volunteer opening and its first task for other members to see. Use sample material you have permission to share.',[
  ['name','Project name','text',70],['brief','Who will benefit?','area',500],['task','First task','text',120],['skill','Required skill','text',40],['minutes','Time estimate in minutes','number',10080,60],['done','How will you review the work?','area',250],['publish','Publish this brief and my alias.','checkbox']
  ],{op:'create'},'Publish project',()=>location.hash='projects')
 }
@@ -526,13 +526,26 @@ function openingPage(root,id){
 // Read through the existing membership-filtered board. Never replace a pending
 // update or consent preview. Limit background reads to visible team rooms.
 let readingTeam=false,teamPaused=false
+function teamSyncControls(root){
+  const room=root.querySelector('.team-room')
+  if(room){
+   const status=node('small','','team-sync')
+   const toggle=button('',()=>{teamPaused=!teamPaused;paint()})
+   function paint(){
+    toggle.textContent=teamPaused?'Resume updates':'Pause updates'
+    status.textContent=teamPaused?'Paused':'Checks every 5 seconds outside edits and previews'
+   }
+   paint()
+   room.append(status,toggle)
+  }
+}
 function teamSnapshot(board){
  return JSON.stringify(board.projects.filter(p=>p.requests.some(r=>r.state==='accepted'))
   .map(p=>[p.id,p.revision,p.stage,p.updates]))
 }
 if(!publicDemo)setInterval(async()=>{
  const room=$('content').querySelector('.team-room')
- if(!room||screen!=='projects'||document.hidden||readingTeam||teamPaused)return
+ if(!room||!['projects','messages'].includes(screen)||document.hidden||readingTeam||teamPaused)return
  const status=room.querySelector('.team-sync')
  const before=data
  const busy=()=>document.querySelector('dialog[open],.event-teams[open]')||$('new').disabled||
@@ -541,7 +554,7 @@ if(!publicDemo)setInterval(async()=>{
  readingTeam=true
  try{
   const next=await request(null,false,8000)
-  if(!room.isConnected||data!==before||screen!=='projects'||document.hidden||teamPaused)return
+  if(!room.isConnected||data!==before||document.hidden||teamPaused)return
   if(!next.profile||next.profile.expires!==before.profile.expires){
    window.dispatchEvent(new Event('b4r:clear-drafts'))
    location.reload()
@@ -825,7 +838,7 @@ function referralDesk(manual=null,hub=null,snapshot=data){
   if(!trigger.isConnected||$('editor').open)return
   const samples=catalog.map(r=>({job:title(r),skills:r.skills}))
   const payload={op:'offer_referral'}
-  form('Offer a referral','Offers stay in this local demo. Other members can see the criteria. Employer affiliation is unverified.',[
+  form('Offer a referral','Other members can see your referral criteria. Employer affiliation is unverified.',[
    select('job','Role',[]),select('skill','Required skill',[]),['years','Minimum years of experience','number',80,0],
    select('topic','Ask each matching applicant (optional)',Object.keys(questions)),consent('List these criteria and ask the selected question automatically.')
   ],payload,'List offer',()=>show('My offers'))
@@ -1255,7 +1268,7 @@ function referralDesk(manual=null,hub=null,snapshot=data){
    identity.append(tags,para(a.availability||'Add your availability to your profile.'),button('Edit candidate profile',editProfile))
   }else identity.append(para('Create your local profile, then add skills, experience and a project for your agent to use.'),button('Create demo profile',createCandidate,true))
   const goal=node('section')
-  goal.append(node('h3','Matching preferences'),line(m?(m.paused?'Paused':'Saved locally'):'Not configured'))
+  goal.append(node('h3','Matching preferences'),line(m?(m.paused?'Paused':'Saved to profile'):'Not configured'))
   if(m){
    goal.append(para('Looking for “'+m.interest+'”'))
    for(const s of activeSkills){
@@ -1327,7 +1340,7 @@ function referralDesk(manual=null,hub=null,snapshot=data){
   actions.append(compact)
   if(!restricted&&current==='My offers')actions.append(button('Offer a referral',offer))
  }
- else actions.append(button(publicDemo?'Run locally':'Create profile',()=>join(),true))
+ else actions.append(button(publicDemo?'Open account setup':'Create profile',()=>join(),true))
  if(pending&&current!=='Inbox')actions.append(button('Review inbox',()=>show('Inbox'),true))
  const tabs=node('div',null,'reftabs')
  for(const [label,count] of [['Matches',matches.length],['Inbox',threads.length],['My offers',mine.length]]){
@@ -1679,7 +1692,7 @@ function referralDesk(manual=null,hub=null,snapshot=data){
    if(t.peer){
     item.append(outcome(t,o.job))
     for(const n of t.notes)item.append(node('p',(n.mine?'You':t.peer)+' — '+n.body,n.mine?'chat-message sent':'chat-message'))
-    controls.append(button('Write message',()=>form('Message '+t.peer,'Keep personal contact details out of this local demo.',[['body','Message','text',500],consent('Share with '+t.peer)],{op:'referral_note',id:t.id},'Send message'),true))
+    controls.append(button('Write message',()=>form('Message '+t.peer,'Keep personal contact details out of this conversation.',[['body','Message','text',500],consent('Share with '+t.peer)],{op:'referral_note',id:t.id},'Send message'),true))
    }else if(!t.mine&&!waiting(t))controls.append(button('Approve introduction',()=>form('Approve introduction','Both members must agree before aliases and chat become available. This does not submit a job application.',[consent('Reveal my alias after mutual approval.')],{op:'approve_referral',id:t.id},'Approve',hub?()=>{hub.pendingOpen=t.id;hub.tab='requests';if(!hub.inline)hub.paint()}:undefined),true))
    controls.append(remove('Close request','close_referral',t.id));item.append(controls,safety('thread',t.id,o.job))
   }
@@ -1813,8 +1826,8 @@ function editProfile(){
 }
 function profile(){
  const a=data.profile,box=node('article')
- if(!a){box.append(node('h2','Your workspace'),para('Create a local demo profile to post a project or apply to a team.'),button('Create profile',()=>join(),true));return box}
- box.append(node('h2',a.alias),para([a.skills,a.availability].filter(Boolean).join(' · ')||'Add your skills and availability.'),node('small',a.sharing?'Listed in Builders':'Private profile','profile-visibility'),para('Applications and team updates are private to the people involved. Project briefs are public in this local demo.'))
+ if(!a){box.append(node('h2','Your workspace'),para('Create a demo profile to post a project or apply to a team.'),button('Create profile',()=>join(),true));return box}
+ box.append(node('h2',a.alias),para([a.skills,a.availability].filter(Boolean).join(' · ')||'Add your skills and availability.'),node('small',a.sharing?'Listed in Builders':'Private profile','profile-visibility'),para('Applications and team updates are private to the people involved. Published project briefs are public.'))
  if(a.expires)box.append(node('small','Expires '+new Date(a.expires).toLocaleString()+(a.automatic?' · Automatic deletion after expiry':' · Delete before expiry to remove your data'),'profile-expiry'))
  const controls=node('div',null,'buttons')
  controls.append(button('Edit profile',editProfile),button('Delete demo profile',()=>{
@@ -2406,7 +2419,11 @@ function draw(){
    ask:()=>$('ask').click()})
   return
  }
- if(screen==='messages')return showMessages(root,data,{act,referrals:()=>referralDesk()})
+ if(screen==='messages'){
+  showMessages(root,data,{act,referrals:()=>referralDesk()})
+  if(!publicDemo)teamSyncControls(root)
+  return
+ }
  if(screen==='profile')return showProfile(root,data,{profile,join,account:()=>accountButton.click()})
  if(screen==='workspace'){
   applyPreference()
@@ -2416,17 +2433,7 @@ function draw(){
  if(screen==='projects'&&!publicDemo&&data.profile){
   eventTeams(root,data.eventTeams,request,act)
   teamRoom(root,data,act)
-  const room=root.querySelector('.team-room')
-  if(room){
-   const status=node('small','','team-sync')
-   const toggle=button('',()=>{teamPaused=!teamPaused;paint()})
-   function paint(){
-    toggle.textContent=teamPaused?'Resume updates':'Pause updates'
-    status.textContent=teamPaused?'Paused':'Checks every 5 seconds outside edits and previews'
-   }
-   paint()
-   room.append(status,toggle)
-  }
+  teamSyncControls(root)
  }
  if(screen==='referrals'){
   if(!practice){
@@ -3394,7 +3401,7 @@ function updateReferralSearch(){
   const dialog=$('referral-results'),body=$('referral-body')
   const jump=view=>{dialog.close();deskView=view;location.hash='workspace'}
   $('referral-heading').textContent=city+' referrals'
-  body.replaceChildren(para('Checking local demo offers…'))
+  body.replaceChildren(para('Checking referral offers…'))
   dialog.showModal()
   dialog.onclose=()=>body.replaceChildren()
   try{
@@ -3946,7 +3953,7 @@ function navigate(){
  if(publicDemo){
   $('new').hidden=true
   $('feed-monitor').hidden=true
-  const labels={projects:'Fictional projects for exploring the task matcher.',builders:'Sample reviewers from the project board.',workspace:'Read-only demo. Run locally for profiles, referrals and scheduled checks.',discover:'Public demo · Search the directory by city, company or skill.'}
+  const labels={projects:'Fictional projects for exploring the task matcher.',builders:'Sample reviewers from the project board.',workspace:'Read-only preview. Open the account site for private collaboration.',discover:'Public demo · Search the directory by city, company or skill.'}
   if(labels[screen])$('page-description').textContent=labels[screen]
  }
  if(browserSearch&&!publicDemo){$('feed-monitor').hidden=true;$('page-description').textContent+=' Temporary demo · Use fictional data only. Changes may disappear on restart.'}

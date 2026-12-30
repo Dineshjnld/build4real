@@ -1,7 +1,7 @@
 """Exercise two browser policies with disposable, isolated demo accounts."""
 import argparse
 from uuid import uuid4
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 
 parser = argparse.ArgumentParser()
 parser.add_argument('--publish-temporary-test-on-render', action='store_true')
@@ -63,6 +63,21 @@ with sync_playwright() as pw:
             assert all(e['session_id']==request['id'] for e in events)
             assert 'QA request only' not in str(events)
         print('Participant event delivery and approval passed',flush=True)
+        guest.set_viewport_size({'width': 390, 'height': 844})
+        for page in (host, guest):
+            page.goto(origin + '/#messages/team', wait_until='domcontentloaded')
+            expect(page.locator('.team-room')).to_contain_text('Check a test signal', timeout=20000)
+        host.get_by_label('Question for teammate agent').select_option('1')
+        host.get_by_role('button', name='Approve & ask', exact=True).click()
+        reply = guest.get_by_role('button', name='Approve & reply', exact=True)
+        expect(reply).to_be_visible(timeout=15000)
+        expect(guest.locator('.live-draft')).to_contain_text('Signal received')
+        expect(host.locator('.tr-thread')).not_to_contain_text('Signal received')
+        reply.click()
+        expect(host.locator('.tr-thread')).to_contain_text('Signal received', timeout=15000)
+        for page in (host, guest):
+            expect(page.locator('.tr-thread li')).to_have_count(2)
+        print('Live desktop to mobile agent question and approved reply passed without reload', flush=True)
     finally:
         errors=[]
         for page in reversed(created):

@@ -12,6 +12,39 @@
   font-size: clamp(.95rem, 2vw, 1.2rem);
   letter-spacing: -.035em;
 }
+/* Reserve a clear strip between the controls and the office sheet. */
+body[data-world] #map-work .geo #city-tour:not([hidden]),
+body[data-world] #map-work .geo #hyd-dock:not([hidden]) {
+  box-sizing: border-box;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+body[data-world] #map-work .geo #city-tour:not([hidden]) {
+  max-height: 43dvh;
+  align-content: flex-start;
+}
+body[data-world] #map-work .geo #hyd-dock:not([hidden]) {
+  max-height: min(40dvh, calc(52dvh - 84px));
+}
+body[data-world] #hyd-dock nav { max-width: 100%; }
+body[data-world] #hyd-dock details { max-height: none; overflow: visible; }
+@media (max-height: 540px) and (min-width: 600px) {
+  body[data-world] #map-work .geo #city-tour:not([hidden]) {
+    width: 43%;
+    max-height: calc(100dvh - 58px);
+  }
+  body[data-world] #map-work .geo #hyd-dock:not([hidden]) {
+    left: auto;
+    right: 66px;
+    bottom: 34px;
+    transform: none;
+    width: calc(54% - 84px);
+    max-height: calc(100dvh - 52px);
+    padding: 10px;
+    overflow-wrap: anywhere;
+  }
+}
 #map-work #city-tour .world-title::before { display: none; }
 #map-work #city-tour .world-title nav {
   display: flex;

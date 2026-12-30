@@ -1,3 +1,4 @@
+import {spaceWalkers} from './walker-spacing.js'
 import {offices,officeFor,approach,district} from './hyderabad.js'
 const sites={
  Bengaluru:[77.6102,12.9755],Hyderabad:[78.3827,17.4484],Mumbai:[72.867,19.065],
@@ -136,7 +137,7 @@ export function installCity(map,box,streets,tilt,reset,manual){
  destination.hidden=true
  layer.append(destination)
  let localJobs=[],itinerary=[],visit=null,live=null,order=0,restUntil=0,lastDistance=-1
- const positions=[]
+ const positions=[],avoidance=[]
  function leave(){
   visit=null;live=null;lastDistance=-1;destination.hidden=true
   road.removeAttribute('points')
@@ -273,7 +274,7 @@ export function installCity(map,box,streets,tilt,reset,manual){
   const progress=meeting?Math.max(0,Math.min(1,(time-meeting)/1700,(meeting+5800-time)/1500)):0
   const mix=progress*progress*(3-2*progress)
   layer.hidden=false
-  const anchors=[],feet=[]
+  const anchors=[],feet=[],routes=[]
   for(const [i,bot] of bots.entries()){
    const travel=(time*(.032+i*.004)/total+[.12,1.49,.86][i])%2
    const idle=1-Math.abs(1-travel)
@@ -282,15 +283,23 @@ export function installCity(map,box,streets,tilt,reset,manual){
     const before=positions[i]??u*total
     positions[i]=mix>0?u*total:before+Math.sign(u*total-before)*Math.min(Math.abs(u*total-before),dt*.09)
    }
-   const geo=locate(positions[i])
-   const {x,y}=map.project(geo.toLngLat())
-   const stagger=Math.max(0,255-total)*.18
-   const offset=(i-1)*stagger*Math.sign(path.at(-1).pt.x-path[0].pt.x||1)
+   routes.push(locate(positions[i]))
+  }
+  const projected=routes.map(p=>map.project(p.toLngLat()))
+  const scale=Math.min(2,Math.max(1,2**((map.getZoom()-16.35)*.34)))
+  const spaced=spaceWalkers(projected,avoidance,dt,38*scale,70*scale)
+  for(const [i,bot] of bots.entries()){
+   const {x,y}=spaced[i]
+   const geo=routes[i]
+   if(Math.abs(x-projected[i].x)+Math.abs(y-projected[i].y)>.01){
+    const adjusted=maplibregl.MercatorCoordinate.fromLngLat(map.unproject([x,y]))
+    adjusted.z=geo.z
+    feet.push(adjusted)
+   }else feet.push(geo)
    bot.dataset.ground=String(y)
    bot.dataset.anchor=geo.x.toFixed(9)+','+geo.y.toFixed(9)
-   feet.push(geo)
    anchors.push([x,y-18])
-   bot.style.transform='translate3d('+Math.round(x+offset)+'px,'+Math.round(y)+'px,0) translate(-50%,-100%)'
+   bot.style.transform='translate3d('+Math.round(x)+'px,'+Math.round(y)+'px,0) translate(-50%,-100%)'
    bot.style.zIndex=Math.round(y)
    bot.classList.toggle('walking',move&&mix<1&&!(i===0&&visit?.arrivedAt!=null))
    bot.classList.toggle('meeting',mix>.85||!!(live?.ready&&i!==1&&visit?.arrivedAt!=null))
@@ -305,6 +314,7 @@ export function installCity(map,box,streets,tilt,reset,manual){
   if(move&&tracking&&time>=nextShot&&!map.isMoving())shot()
  }
  function place(){
+  avoidance.length=0
   if(!active||!streets.checked||map.getZoom()<14||map.isMoving())return
   if(!map.getStyle()?.layers?.length)return
   if(office)tintDistrict()

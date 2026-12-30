@@ -15,7 +15,7 @@ function element(tag,text,cls){
  if(text!==undefined)n.textContent=text
  return n
 }
-export function teamRoom(root,data,act){
+export function teamRoom(root,data,act,selectionOwner=root){
  if(!data?.profile||typeof act!=='function')return
  const expiry=Date.parse(data.profile.expires)
  if(!Number.isFinite(expiry)||expiry<=Date.now())return
@@ -34,7 +34,7 @@ export function teamRoom(root,data,act){
  const picker=element('select')
  picker.setAttribute('aria-label','Discussion project')
  for(const {project} of rooms)picker.add(new Option(project.name,project.id))
- const last=selected.get(root)
+ const last=selected.get(selectionOwner)
  if(last?.expiry===expiry&&rooms.some(r=>r.project.id===last.id))picker.value=last.id
  const pane=element('div',undefined,'tr-pane')
  top.append(title,picker)
@@ -42,7 +42,7 @@ export function teamRoom(root,data,act){
  root.append(section)
  function render(){
   const {project:p,accepted}=rooms[picker.selectedIndex]
-  selected.set(root,{id:p.id,expiry})
+  selected.set(selectionOwner,{id:p.id,expiry})
   const summary=element('div',undefined,'tr-overview')
   summary.append(element('strong',p.task),element('span',p.stage==='shipped'?'Shipped':p.stage==='review'?'In review':'Active','tr-stage'))
   const team=element('div',undefined,'tr-team')
@@ -124,7 +124,7 @@ export function teamRoom(root,data,act){
   const build=()=>incoming?'['+role+' agent replies] '+incoming[1].slice(0,460):ask(role,rules[choice.selectedIndex][0])
   choice.onchange=()=>draft.textContent=build()
   choice.onchange()
-  live.append(element('strong','Agent link · '+recipient),element('p',incoming?
+  live.append(element('strong','Agent link Â· '+recipient),element('p',incoming?
    'Your browser drafted a reply from this project. Review before sharing.':
    'Send a question to your teammate. Their browser drafts the reply for their approval.'))
   if(!incoming)live.append(choice)

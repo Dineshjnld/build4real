@@ -257,7 +257,12 @@ def run(base):
                     primary.click()
                 else:
                     page.locator('#more-trigger').click()
-                    page.locator(f'#more-views a[href="#{route}"]').click()
+                    destination = page.locator(f'#more-views a[href="#{route}"]')
+                    if destination.count():
+                        destination.click()
+                    else:
+                        page.locator('#more-views [data-launch="work-menu"]').click()
+                        page.locator(f'#route-jumps a[href="#{route}"]').click()
                 page.wait_for_selector('body[data-screen="' + route + '"]', state="attached")
                 if not page.locator('#more-trigger').is_visible() or page.locator('#more-views').is_visible():
                     problems.add('Navigation after '+route)

@@ -27,6 +27,16 @@ export function installShortcuts(viewLinks){
   link.onclick=()=>dialog.close()
   routes.append(link)
  }
+ for(const [route,label] of Object.entries({
+  builders:'Builders',startups:'Company careers',studio:'Agent studio',
+  playground:'Playground',knowledge:'Knowledge'
+ })){
+  const link=document.createElement('a')
+  link.href='#'+route
+  link.textContent=label
+  link.onclick=()=>dialog.close()
+  routes.append(link)
+ }
  document.addEventListener('keydown',event=>{
   if((event.ctrlKey||event.metaKey)&&event.key==='.'&&!document.querySelector('dialog[open]')){
    event.preventDefault()
