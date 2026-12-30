@@ -60,25 +60,45 @@ export function district(box,choose){
  const label=document.createElement('summary')
  openings.append(label)
  dock.append(openings)
- let selected,rows=[]
+ let selected,rows=[],feedState='loading'
+ const retry=document.createElement('button')
+ retry.type='button'
+ retry.textContent='Retry listings'
+ retry.onclick=loadListings
  function populate(){
   if(!selected)return
   openings.replaceChildren(label)
-  const matches=rows.filter(r=>r.company===selected.company)
-  label.textContent=matches.length?matches.length+' Hyderabad openings · Checked '+matches[0].checked.slice(0,10):'No recent listings available'
+  if(feedState!=='ready'){
+   label.textContent=feedState==='loading'?'Loading listings…':'Listings unavailable'
+   if(feedState==='error')openings.append(retry)
+   return
+  }
+  const now=Date.now()
+  const matches=rows.filter(r=>r.company===selected.company&&Date.parse(r.checked)<=now&&
+   now-Date.parse(r.checked)<14*86400000&&(!r.deadline||Date.parse(r.deadline)>now))
+  label.textContent=matches.length?matches.length+' Hyderabad '+(matches.length===1?'opening':'openings'):'No recent listings available'
   for(const r of matches){
    const a=document.createElement('a')
    a.href=r.url;a.target='_blank';a.rel='noopener noreferrer'
-   a.textContent=r.role+' · '+(r.years?r.years[0]+(r.years[1]==null?'+':'–'+r.years[1])+' years':'Check requirements')
+   a.textContent=r.role+' · '+(r.years?r.years[0]+(r.years[1]==null?'+':'–'+r.years[1])+' years':'Check requirements')+' · Checked '+r.checked.slice(0,10)
    openings.append(a)
   }
  }
- fetch('/assets/jobs.json',{cache:'no-store'}).then(r=>r.json()).then(data=>{
-  const now=Date.now()
-  rows=data.jobs.filter(r=>r.city==='Hyderabad'&&!r.cached&&approvedBoardJob(r)&&Date.parse(r.checked)<=now&&
-   now-Date.parse(r.checked)<14*86400000&&(!r.deadline||Date.parse(r.deadline)>now))
+ async function loadListings(){
+  feedState='loading'
   populate()
- }).catch(()=>{label.textContent='Listings unavailable'})
+  try{
+   const response=await fetch('/assets/jobs.json',{cache:'no-store',signal:AbortSignal.timeout(15000)})
+   if(!response.ok)throw Error('Listings unavailable')
+   const data=await response.json()
+   rows=data.jobs.filter(r=>r?.city==='Hyderabad'&&!r.cached&&approvedBoardJob(r))
+   feedState='ready'
+  }catch{
+   feedState='error'
+  }
+  populate()
+ }
+ loadListings()
  const buttons=offices.map(o=>{
   const b=document.createElement('button')
   b.textContent=o.company;b.onclick=()=>choose(o)

@@ -236,6 +236,7 @@ export function installCity(map,box,streets,tilt,reset,manual){
  }
  function clear(){
   cancelAnimationFrame(frame)
+  avoidance.length=0
   last=0
   layer.hidden=true
   draw?.(null)
@@ -314,7 +315,6 @@ export function installCity(map,box,streets,tilt,reset,manual){
   if(move&&tracking&&time>=nextShot&&!map.isMoving())shot()
  }
  function place(){
-  avoidance.length=0
   if(!active||!streets.checked||map.getZoom()<14||map.isMoving())return
   if(!map.getStyle()?.layers?.length)return
   if(office)tintDistrict()

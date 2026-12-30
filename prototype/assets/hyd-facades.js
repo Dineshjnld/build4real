@@ -9,8 +9,12 @@ export function facades(map,origin,unit){
  const coords=[],colors=[],seen=new Set()
  const tint=new T.Color()
  function quad(a,b,c,d,color){
+  const red=Math.round(255*Math.min(1,Math.max(0,color.r)))
+  const green=Math.round(255*Math.min(1,Math.max(0,color.g)))
+  const blue=Math.round(255*Math.min(1,Math.max(0,color.b)))
   for(const pt of [a,b,c,a,c,d]){
-   coords.push(...pt);colors.push(color.r,color.g,color.b)
+   coords.push(...pt)
+   colors.push(red,green,blue)
   }
  }
  const palettes=[0xacc1c7,0xddd5c3,0x9cb6c3,0xc2c9c4,0xb9bfcc]
@@ -26,13 +30,15 @@ export function facades(map,origin,unit){
    const key=ring[0].join()+':'+ring.length
    if(seen.has(key))continue
    seen.add(key)
+   const first=maplibregl.MercatorCoordinate.fromLngLat(ring[0])
+   const distance=Math.hypot(first.x-origin.x,first.y-origin.y)/unit
+   if(distance>550)continue
    const pts=ring.map(p=>{
     const m=maplibregl.MercatorCoordinate.fromLngLat(p)
     return [(m.x-origin.x)/unit,(m.y-origin.y)/unit]
    })
-   if(Math.hypot(...pts[0])>550)continue
    // Limit finer architectural details to the street camera's immediate area.
-   const near=Math.hypot(...pts[0])<145
+   const near=distance<145
    const area=pts.slice(1).reduce((sum,[x,z],i)=>sum+pts[i][0]*z-pts[i][1]*x,0)
    const floors=Math.min(55,Math.max(1,Math.round((h-base)/3.7)))
    const step=(h-base)/floors,seed=Math.floor(Math.abs(pts[0][0]*31+pts[0][1]*7))
@@ -97,7 +103,7 @@ export function facades(map,origin,unit){
  if(!count)return
  const geometry=new T.BufferGeometry()
  geometry.setAttribute('position',new T.Float32BufferAttribute(coords,3))
- geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+ geometry.setAttribute('color',new T.Uint8BufferAttribute(colors,3,true))
  const mesh=new T.Mesh(geometry,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2}))
  mesh.userData.buildings=count
  return mesh

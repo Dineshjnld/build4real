@@ -2,8 +2,8 @@
 // same separation applies when the camera tilts or two streets line up.
 export function spaceWalkers(points,previous,dt,width=38,height=70){
  const placed=[]
+ const decay=Math.exp(-Math.max(0,dt)/180)
  for(const [i,point] of points.entries()){
-  const decay=Math.exp(-Math.max(0,dt)/180)
   let x=point.x+(previous[i]?.x||0)*decay
   let y=point.y+(previous[i]?.y||0)*decay
   for(let pass=0;pass<8;pass++){
@@ -14,8 +14,12 @@ export function spaceWalkers(points,previous,dt,width=38,height=70){
     if(distance>=1)continue
     clear=false
     const side=i===1?1:-1
-    x=other.x+width*(distance>.001?dx/distance:side)
-    y=other.y+height*(distance>.001?dy/distance:0)
+    // Turn into a passing lane when a head-on encounter would otherwise
+    // keep pushing the same walker backwards along the street.
+    const turn=Math.min(.32,(1-distance)*1.5)
+    const angle=distance>.001?Math.atan2(dy,dx)+turn:(side>0?0:Math.PI)
+    x=other.x+width*Math.cos(angle)
+    y=other.y+height*Math.sin(angle)
    }
    if(clear)break
   }

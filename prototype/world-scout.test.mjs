@@ -1,6 +1,25 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {scanOpportunities} from './assets/city-scout.js'
+import {spaceWalkers} from './assets/walker-spacing.js'
+
+test('Opposing walkers pass and return to their routes without displacing the scout',()=>{
+ const previous=[]
+ let last
+ for(let frame=0;frame<=400;frame++){
+  const points=[{x:0,y:0},{x:120-frame,y:0},{x:frame-120,y:0}]
+  const placed=spaceWalkers(points,previous,16)
+  assert.deepEqual(placed[0],points[0])
+  for(let i=1;i<placed.length;i++){
+   for(let j=0;j<i;j++){
+    assert.ok(Math.hypot((placed[i].x-placed[j].x)/38,(placed[i].y-placed[j].y)/70)>=.998)
+   }
+   if(last)assert.ok(Math.hypot(placed[i].x-last[i].x,placed[i].y-last[i].y)<12)
+   if(frame===400)assert.ok(Math.hypot(placed[i].x-points[i].x,placed[i].y-points[i].y)<.01)
+  }
+  last=placed
+ }
+})
 
 const memory={skill:'Flutter',years:2,interest:'Developer',tools:{jobs:true,referrals:true,drafts:true}}
 const offer={job:'Example · Developer · Pune',available:true,skill:'Flutter',minimum:1,maximum:3}
