@@ -35,14 +35,20 @@ export function teamRoom(root,data,act,selectionOwner=root){
  picker.setAttribute('aria-label','Discussion project')
  for(const {project} of rooms)picker.add(new Option(project.name,project.id))
  const last=selected.get(selectionOwner)
- if(last?.expiry===expiry&&rooms.some(r=>r.project.id===last.id))picker.value=last.id
+ const hash=location.hash
+ if(last?.expiry===expiry&&last.hash===hash&&rooms.some(r=>r.project.id===last.id))picker.value=last.id
+ else if(location.hash.startsWith('#messages/team/')){
+  const session=location.hash.split('/')[2]?.toLowerCase()
+  const match=session&&rooms.find(r=>r.accepted.id===session)
+  if(match)picker.value=match.project.id
+ }
  const pane=element('div',undefined,'tr-pane')
  top.append(title,picker)
  section.append(top,pane)
  root.append(section)
  function render(){
   const {project:p,accepted}=rooms[picker.selectedIndex]
-  selected.set(selectionOwner,{id:p.id,expiry})
+  selected.set(selectionOwner,{id:p.id,expiry,hash})
   const summary=element('div',undefined,'tr-overview')
   summary.append(element('strong',p.task),element('span',p.stage==='shipped'?'Shipped':p.stage==='review'?'In review':'Active','tr-stage'))
   const team=element('div',undefined,'tr-team')

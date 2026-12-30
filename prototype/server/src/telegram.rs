@@ -656,8 +656,8 @@ async fn dispatch(pool: &PgPool, bot: &Bot) -> Result<(), Fail> {
     // Claim one owner's oldest item, lock across delivery so a disconnect
     // cannot race an already-authorized notification. HTTP has a hard timeout.
     let mut tx = pool.begin().await?;
-    let item=sqlx::query_as::<_,(String,String,Option<Vec<u8>>,i64,String,String,i32,bool)>(r#"
- SELECT e.event_id::text,l.id::text,l.credential,l.actor,e.summary,e.channel,e.attempts,e.approval
+    let item=sqlx::query_as::<_,(String,String,Option<Vec<u8>>,i64,String,String,i32,bool,String,String)>(r#"
+ SELECT e.event_id::text,l.id::text,l.credential,l.actor,e.summary,e.channel,e.attempts,e.approval,e.session_id::text,e.event_type
  FROM agent_events e JOIN telegram_links l ON l.id=e.connection AND l.owner_id=e.recipient
  JOIN people a ON a.id=e.recipient JOIN people b ON b.id=e.peer
  WHERE e.delivery='queued' AND e.due<=now() AND e.created>now()-interval '1 day'
@@ -666,17 +666,19 @@ async fn dispatch(pool: &PgPool, bot: &Bot) -> Result<(), Fail> {
  AND NOT EXISTS(SELECT 1 FROM agent_events p WHERE p.connection=l.id AND p.delivery='queued'
                 AND p.sequence<e.sequence AND p.created>now()-interval '1 day' AND NOT referral_blocked(p.recipient,p.peer))
  ORDER BY e.sequence LIMIT 1 FOR UPDATE OF l,e SKIP LOCKED"#).fetch_optional(&mut *tx).await?;
-    let Some((event, link, enc, actor, summary, channel, attempts, approval)) = item else {
+    let Some((event, link, enc, actor, summary, channel, attempts, approval, session, event_type)) = item else {
         return Ok(());
     };
     let token = match enc {
         Some(e) => bot.open(&link, &e)?,
         None => bot.manager.clone(),
     };
-    let path = if channel == "team" {
-        "workspace/projects"
+    let path = if channel == "referral" {
+        format!("messages/referrals/{session}")
+    } else if event_type == "collaboration.accepted" {
+        format!("messages/team/{session}")
     } else {
-        "referrals"
+        "workspace/projects".to_string()
     };
     let response=bot.call(&token,"sendMessage",json!({"chat_id":actor,"text":summary,
  "reply_markup":{"inline_keyboard":[[{"text":if approval{"Review in browser"}else{"Open Build4Real"},"url":format!("{}/#{path}",bot.origin)}],

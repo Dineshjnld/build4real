@@ -184,8 +184,9 @@ def verify(browser):
         assert REFERRER not in str(workspace(a.context)["referrals"]["threads"])
         post(a.context, "approve_referral", id=thread_id)
         for page, peer in [(a, REFERRER), (b, SEEKER)]:
-            page.goto(ORIGIN + "/#messages/referrals", wait_until="domcontentloaded")
+            page.goto(ORIGIN + "/#messages/referrals/" + thread_id, wait_until="domcontentloaded")
             expect(page.locator("#content")).to_contain_text(peer)
+            expect(page.locator("#content [tabindex='-1']:focus")).to_contain_text(peer)
         for sender, recipient in [(a, b), (b, a)]:
             message = "QA private note " + uuid4().hex
             post(sender.context, "referral_note", id=thread_id, body=message, requestId=str(uuid4()))

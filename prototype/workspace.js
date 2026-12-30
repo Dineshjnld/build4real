@@ -3905,9 +3905,11 @@ function navigate(){
   cityScout.start()
  }
  const hash=rawHash==='network'?'mission':rawHash
- const route=/^(?:workspace\/(?:messages|runs|projects|profile|access)|agent\/(?:exchanges|plan|log|connections)|messages\/(?:referrals|team|agents)|home\/match)$/.test(hash)?hash.split('/')[0]:hash
+ const thread=hash.match(/^messages\/(referrals|team)\/([\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12})$/i)
+ const route=thread||/^(?:workspace\/(?:messages|runs|projects|profile|access)|agent\/(?:exchanges|plan|log|connections)|messages\/(?:referrals|team|agents)|home\/match)$/.test(hash)?hash.split('/')[0]:hash
  screen=['home','agent','messages','profile','projects','referrals','workspace','builders','startups','opportunities',...Object.keys(labRoutes)].includes(route)?route:'discover'
- if(hash!=='messages/referrals')focusThread=null
+ if(thread?.[1]==='referrals')focusThread=thread[2].toLowerCase()
+ else if(hash!=='messages/referrals')focusThread=null
  if(screen!=='workspace')deskView=null
  if(screen!=='referrals')referralScope=null
  $('new').hidden=publicDemo||['referrals','profile','messages','agent'].includes(screen)||Object.hasOwn(labRoutes,screen)

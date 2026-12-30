@@ -65,8 +65,9 @@ with sync_playwright() as pw:
         print('Participant event delivery and approval passed',flush=True)
         guest.set_viewport_size({'width': 390, 'height': 844})
         for page in (host, guest):
-            page.goto(origin + '/#messages/team', wait_until='domcontentloaded')
+            page.goto(origin + '/#messages/team/' + request['id'], wait_until='domcontentloaded')
             expect(page.locator('.team-room')).to_contain_text('Check a test signal', timeout=20000)
+            expect(page.get_by_label('Discussion project')).to_have_value(item['id'])
         host.get_by_label('Question for teammate agent').select_option('1')
         host.get_by_role('button', name='Approve & ask', exact=True).click()
         reply = guest.get_by_role('button', name='Approve & reply', exact=True)

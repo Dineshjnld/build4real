@@ -9,10 +9,11 @@ with check_wwaw.preview() as base, sync_playwright() as pw:
     browser = pw.chromium.launch()
     page = browser.new_page(viewport={'width': 390, 'height': 844})
     expiry = (datetime.now(timezone.utc) + timedelta(hours=1)).isoformat()
+    sessions = [f'00000000-0000-4000-8000-00000000000{i}' for i in range(2)]
     projects = [
         dict(id=str(i), name=f'Project {i}', stage='active', owner='Host', mine=True,
              revision=1, task='Check layout', done='No overflow', updates=[],
-             requests=[dict(state='accepted', alias='Guest')]) for i in range(2)
+             requests=[dict(id=sessions[i], state='accepted', alias='Guest')]) for i in range(2)
     ]
     board = dict(profile=dict(alias='Host', expires=expiry), projects=projects, builders=[])
 
@@ -25,9 +26,9 @@ with check_wwaw.preview() as base, sync_playwright() as pw:
             route.abort()
 
     page.route('**/*', respond)
-    page.goto(base + '#messages/team', wait_until='domcontentloaded')
+    page.goto(base + '#messages/team/' + sessions[1], wait_until='domcontentloaded')
     picker = page.get_by_label('Discussion project')
-    picker.select_option('1', timeout=12000)
+    expect(picker).to_have_value('1', timeout=12000)
     entry = page.get_by_label('New team update')
     entry.fill('Unsent draft')
     projects[1]['updates'].append(dict(alias='Guest', note='Incoming reply'))
