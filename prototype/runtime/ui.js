@@ -1,4 +1,5 @@
-// Modified by Build4Real to show the purpose, complete request and session scope on peer consent cards.
+// Modified by Build4Real for lifecycle summaries and peer consent cards.
+import { browserTurn } from "./agent-relay.js";
 // ui.js — the themeable chat + execution-trace inspector.
 // Changed by agentic-web. See README.md in this folder for what changed.
 //
@@ -380,7 +381,7 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
         <div class="ns-key-providers">${providerLinksHtml}</div>
         <div class="ns-hint">Free tiers have usage limits and may vary by region. Other providers may require billing.</div>
       </div>
-      <label><span>API key <span aria-hidden="true">*</span></span><input id="ns-key" type="password" autocomplete="off" placeholder="Paste your API key" required aria-required="true"></label>
+      <label><span>API key <span aria-hidden="true">*</span></span><input id="ns-key" data-agent-check="key" type="password" autocomplete="off" placeholder="Paste your API key" required aria-required="true"></label>
       <div class="ns-openrouter-key" hidden>
         <a href="https://openrouter.ai/settings/keys" target="_blank" rel="noopener noreferrer">Manage this key on OpenRouter <span aria-hidden="true">↗</span></a>
         <div class="ns-hint">See what it spends, set a spending limit, or revoke it.</div>
@@ -390,7 +391,7 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
         <div class="ns-hint">See what it spends, or revoke it.</div>
       </div>
       <div class="ns-start-actions">
-        <button id="ns-apply">Save and start</button>
+        <button id="ns-apply" data-agent-check="key-save">Save and start</button>
         ${canConnectOtari ? `<span class="ns-or">or</span>
         <button id="ns-connect-otari" type="button">Connect with Otari (US)</button>
         <button id="ns-connect-otari-eu" type="button">Connect with Otari (EU)</button>` : ""}
@@ -441,8 +442,8 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
       </div>
       ${settingsSlot ? "" : settingsHtml}
       <div class="ns-inputbar" data-turn-active="false">
-        <input id="ns-input" class="ns-input" placeholder="Type a request…" />
-        <button id="ns-send" class="ns-send">Send</button>
+        <input id="ns-input" class="ns-input" data-agent-check="input" placeholder="Type a request…" />
+        <button id="ns-send" class="ns-send" data-agent-check="send">Send</button>
         <button id="ns-newchat" title="Clear conversation history" style="background:transparent;color:var(--ns-muted,#888);border:1px solid var(--ns-border,#ccc)">New chat</button>
       </div>
     </div>`;
@@ -660,11 +661,13 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
     currentBot = null;
     // The engine adds the private context it keeps for this chat.
     const stream = engine.streamTurn(text, { interaction });
+    const observe = browserTurn();
     activeTurnStream = stream;
     setTurnInputState(true);
     try {
       let result = null;
       for await (const event of stream) {
+        observe(event);
         if (event.visibility !== "developer" && event.type !== "agent.output.delta") turnStatusController.handle(event);
         if (event.type === "turn.completed") result = event.result;
       }

@@ -203,6 +203,21 @@ el('ask').onclick=()=>{
  el('bot').scrollTop=0
  focusChat()
 }
+// Keep the same keyboard-accessible launcher above the fullscreen map.
+const askLauncher=el('ask')
+const askHome=document.createComment('Ask AI header slot')
+askLauncher.before(askHome)
+const tourTitle=document.querySelector('#city-tour .world-title')
+function positionAsk(){
+ const touring=document.body.hasAttribute('data-world')&&el('atlas').hasAttribute('data-touring')&&!el('city-tour').hidden
+ if(touring&&tourTitle)tourTitle.append(askLauncher)
+ else if(askLauncher.previousSibling!==askHome)askHome.after(askLauncher)
+}
+const askLayout=new MutationObserver(positionAsk)
+for(const target of [document.body,el('atlas'),el('city-tour')]){
+ askLayout.observe(target,{attributeFilter:['data-world','data-touring','hidden']})
+}
+positionAsk()
 render()
 if(tasks.length>=4096)void enableBatch()
 try{

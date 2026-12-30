@@ -18,6 +18,7 @@ mod activity;
 mod meeting;
 mod auth;
 mod studio;
+mod telegram;
 #[derive(Debug)]
 struct Fail(StatusCode, &'static str);
 impl IntoResponse for Fail {
@@ -91,7 +92,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     if hosted() {
         let host=public_host();
         let suffix=if std::env::var_os("K_SERVICE").is_some(){".run.app"}else{".onrender.com"};
-        let label=host.strip_suffix(suffix).unwrap_or("");
+        let label=if std::env::var("B4R_SELF_HOST").as_deref()==Ok(host.as_str()) && host.contains('.') {
+            host.as_str()
+        } else { host.strip_suffix(suffix).unwrap_or("") };
         if label.is_empty() || !label.split('.').all(|part| !part.is_empty() && part.bytes().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c==b'-')) {
             return Err("Missing or invalid service hostname".into());
         }
@@ -140,6 +143,12 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let cleanup = pool.clone();
     tokio::spawn(async move {
         loop {
+            if sqlx::raw_sql("DELETE FROM telegram_seen WHERE received<now()-interval '24 hours';
+                DELETE FROM telegram_links WHERE expires<=now();
+                UPDATE agent_events SET delivery='failed' WHERE delivery='queued' AND created<=now()-interval '1 day';
+                DELETE FROM agent_events WHERE created<=now()-interval '7 days';").execute(&cleanup).await.is_err(){
+                eprintln!("Relay cleanup deferred.");
+            }
             if sqlx::query("DELETE FROM account_sessions WHERE expires<=now()").execute(&cleanup).await.is_err(){
                 eprintln!("Session cleanup deferred.");
             }
@@ -159,6 +168,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
     });
     let mut app=Router::new()
+ .merge(telegram::routes(pool.clone()))
  .route("/healthz",get(||async{"ok"}))
  .route("/readyz",get(ready))
  .route("/api/studio",get(studio::read).post(studio::save))
@@ -259,7 +269,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                     h.remove("set-cookie");
                     for cookie in cookies { h.append("set-cookie",cookie.parse().unwrap()); }
                     h.insert("strict-transport-security","max-age=31536000".parse().unwrap());
-                    h.insert("content-security-policy","default-src 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data: blob:; font-src 'self' data:; worker-src 'self' blob:; media-src 'self' blob:; connect-src 'self' https://tiles.openfreemap.org https://deadline-desk-agent.pages.dev https://api.otari.ai https://eu.api.otari.ai https://otari.ai https://openrouter.ai https://api.openai.com https://generativelanguage.googleapis.com https://api.groq.com https://api.anthropic.com blob: data:".parse().unwrap());
+                    h.insert("content-security-policy","default-src 'self'; base-uri 'none'; object-src 'none'; frame-src 'self' https://deadline-desk-agent.pages.dev; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data: blob:; font-src 'self' data:; worker-src 'self' blob:; media-src 'self' blob:; connect-src 'self' https://tiles.openfreemap.org https://deadline-desk-agent.pages.dev https://api.otari.ai https://eu.api.otari.ai https://otari.ai https://openrouter.ai https://api.openai.com https://generativelanguage.googleapis.com https://api.groq.com https://api.anthropic.com blob: data:".parse().unwrap());
                 }
                 if bridge {
                     h.insert("content-security-policy","default-src 'none'; script-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'".parse().unwrap());

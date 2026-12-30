@@ -69,7 +69,7 @@ test('typed and remembered links follow the requesting network policy', async t 
     return Response.json({ networks: [{ name: 'example' }] })
   })
   const engine = new Engine({ originUrl: base })
-  engine.top = { manifest: { deployment: { mode: 'static' }, allowed_peers: [peer] } }
+  engine.top = { base, manifest: { deployment: { mode: 'static' }, allowed_peers: [peer] } }
   engine.onLinkRequired = () => peer + '/example'
   const resolve = manifest => {
     const network = {
@@ -84,7 +84,7 @@ test('typed and remembered links follow the requesting network policy', async t 
   assert.deepEqual(reads, [])
   assert.equal(await resolve(open), peer + '/example')
   assert.deepEqual(reads, [[peer + '/agent-manifest.json', 'omit', 'error']])
-  assert.equal(engine.runtimeAllowedPeers.has(peer), false)
+  assert.throws(() => engine._assertAllowedPeer(peer, closed), /Policy/)
   assert.equal(engine._storedLink(base, 'requester', 'example'), peer + '/example')
   await assert.rejects(resolve(closed), /Policy/)
   assert.equal(engine._storedLink(base, 'requester', 'example'), '')

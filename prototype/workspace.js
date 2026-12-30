@@ -3898,7 +3898,7 @@ function navigate(){
   cityScout.start()
  }
  const hash=rawHash==='network'?'mission':rawHash
- const route=/^(?:workspace\/(?:messages|runs|projects|profile|access)|agent\/(?:exchanges|plan|log)|messages\/(?:referrals|team|agents)|home\/match)$/.test(hash)?hash.split('/')[0]:hash
+ const route=/^(?:workspace\/(?:messages|runs|projects|profile|access)|agent\/(?:exchanges|plan|log|connections)|messages\/(?:referrals|team|agents)|home\/match)$/.test(hash)?hash.split('/')[0]:hash
  screen=['home','agent','messages','profile','projects','referrals','workspace','builders','startups','opportunities',...Object.keys(labRoutes)].includes(route)?route:'discover'
  if(hash!=='messages/referrals')focusThread=null
  if(screen!=='workspace')deskView=null

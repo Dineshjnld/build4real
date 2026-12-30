@@ -1,6 +1,12 @@
 // Browser state is per tab. Do not add prompts, API keys or evidence to telemetry.
+import {subscribe} from './agent-relay.mjs'
+const turns=[]
+subscribe(event=>{
+ turns.unshift(event)
+ if(turns.length>100)turns.pop()
+})
 export const labRoutes={
- mission:['Agent network','Inspect the agent network, handoffs, observability metrics and run history in this tab.'],
+ mission:['Agent network','Follow handoffs, inspect tool calls and review collaboration requests.'],
  studio:['Agent studio','Choose a step to edit its inputs. Run the flow to review a shortlist.'],
  playground:['Playground','Prepare a request, inspect its context and review it before sending.'],
  knowledge:['Knowledge','Index text in this tab and inspect the tools your agents can use.']
@@ -30,7 +36,7 @@ const documents=[]
 let cachedFlow=null,dispose,version=0,prompt=''
 export function closeLab(){version++;dispose?.();dispose=null}
 function clear(){
- documents.length=runs.length=0
+ turns.length=documents.length=runs.length=0
  cachedFlow=null;prompt=''
  $('lab-palette')?.close()
  $('lab-palette')?.querySelector('.lab-results').replaceChildren()
@@ -133,7 +139,7 @@ async function store(payload){
 export async function mountLab(root,mode,ctx){
  const current=version
  const member=!ctx.publicDemo&&!!ctx.data.profile
- const context={...ctx,ask,navigate,runs,emit:logRun,knowledge:q=>retrieve(q).map(h=>h.text),
+ const context={...ctx,ask,navigate,runs,turns,emit:logRun,knowledge:q=>retrieve(q).map(h=>h.text),
   async load(){return member?store():cachedFlow},
   async save(payload){
    if(member)return store(payload)

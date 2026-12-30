@@ -87,19 +87,17 @@ export function selectTopRouter(manifest, routerOverride, byokKey, modelOverride
   return { baseUrl: declared.base_url || "", mock: declared.mock === true, publisherFunded, upgradedToByok: false };
 }
 
-export function manifestAllowsPeer(target, manifest, runtimeAllowedPeers = new Set()) {
-  const targetOrigin = normOrigin(target);
+export function manifestAllowsPeer(target, manifest) {
+  let parsed;
+  try { parsed = new URL(target); } catch { return false; }
+  if (!['http:', 'https:'].includes(parsed.protocol) || parsed.username || parsed.password) return false;
+  const targetOrigin = parsed.origin;
   const policy = manifest?.peer_policy || manifest?.web_policy;
-  if (policy?.mode === "open") {
-    let parsed;
-    try { parsed = new URL(target); } catch { return false; }
-    if (!['http:', 'https:'].includes(parsed.protocol)) return false;
-    const denied = (policy.deny_origins || policy.denied_origins || []).map(normOrigin);
-    if (denied.includes(targetOrigin)) return false;
-    return true;
-  }
+  const denied = [...(policy?.deny_origins || []), ...(policy?.denied_origins || [])].map(normOrigin);
+  if (denied.includes(targetOrigin) || policy?.mode === "closed") return false;
+  if (policy?.mode === "open") return true;
   const declared = (manifest?.allowed_peers || []).map(normOrigin);
-  return declared.includes(targetOrigin) || runtimeAllowedPeers.has(targetOrigin);
+  return declared.includes(targetOrigin);
 }
 
 export function selectPeerRouter(callerRouter) {
@@ -107,6 +105,16 @@ export function selectPeerRouter(callerRouter) {
     throw new Error("The caller has no active LLM router to use for this peer network.");
   }
   return { baseUrl: callerRouter.baseUrl, mock: callerRouter.mock === true, publisherFunded: callerRouter.publisherFunded === true };
+}
+
+function publishedNetwork(manifest, requested, origin) {
+  const networks = manifest?.networks;
+  if (!Array.isArray(networks) || !networks.length) throw new Error("Missing network index.");
+  const name = requested ?? networks[0]?.name;
+  const matches = networks.filter(entry => entry?.name === name);
+  if (!matches.length) throw new Error(`No published network named '${name}' at ${hostOf(origin)}; refusing to run a different network.`);
+  if (typeof name !== "string" || !name.trim() || matches.length !== 1) throw new Error("Invalid or ambiguous published network name.");
+  return matches[0];
 }
 
 export class Engine {
@@ -129,7 +137,6 @@ export class Engine {
     this.consentTail = Promise.resolve(); // one visitor dialog at a time (askVisitor)
     this.onConsent = null; // UI hook: async (info) => "allow"|"always"|"decline"
     this.onLinkRequired = null; // UI hook: async ({reference,...}) => peer URL|null
-    this.runtimeAllowedPeers = new Set(); // origins of links the publisher bound in links.json
     this.streamSequence = 0;
     this.actions = new ActionRegistry();
     this.actionPresentations = new Map();
@@ -201,11 +208,11 @@ export class Engine {
   }
 
   // Compile the origin's own published front network.
-  async loadTop() {
+  async loadTop(requestedName) {
     const span = this.trace.start("compile", { origin: hostOf(this.originUrl), what: "top network" });
     try {
       const { manifest, base } = await fetchManifest(this.originUrl);
-      const entry = manifest.networks[0];
+      const entry = publishedNetwork(manifest, requestedName, base);
       // Set manifest early so resolveRemote/resolveMcp policy checks have it.
       this.top = { manifest, base };
       const hasConfiguredModel = !!String(this.modelOverride || "").trim();
@@ -247,9 +254,11 @@ export class Engine {
   async _compile(base, manifest, entry, { isTop = false } = {}) {
     const hoconUrl = resolveUrl(base, entry.hocon);
     if (new URL(hoconUrl).origin !== new URL(base).origin) throw new Error("Network definition needs separate origin approval.");
-    const text = await fetchText(hoconUrl);
+    const [text, publishedLinks] = await Promise.all([
+      fetchText(hoconUrl),
+      this._loadPublishedLinks(base, entry.name || entry.hocon),
+    ]);
     const config = parseHocon(text);
-    const publishedLinks = await this._loadPublishedLinks(base, entry.name || entry.hocon);
     config.links = { ...(config.links || {}), ...publishedLinks };
     const network = new AgentNetwork(config, entry.name || entry.hocon);
     // Validation gate: a network with structural errors must never run. (Warnings
@@ -292,7 +301,7 @@ export class Engine {
   // user still approves each remote call, so a peer cannot silently expand access.
   _assertAllowedPeer(target, sourceManifest) {
     const manifest = sourceManifest || this.top?.manifest;
-    if (!manifestAllowsPeer(target, manifest, this.runtimeAllowedPeers)) {
+    if (!manifestAllowsPeer(target, manifest)) {
       const source = manifest?.networks?.[0]?.name || "calling network";
       throw new Error(`Policy: ${hostOf(target)} is not in ${source}'s allowed_peers; refusing to contact it.`);
     }
@@ -348,7 +357,8 @@ export class Engine {
     const { manifest } = await fetchManifest(origin);
     const networks = manifest.networks || [];
     const norm = (value) => String(value || "").toLowerCase().replace(/[^a-z0-9]/g, "");
-    let entry = requested ? networks.find((item) => item.name === requested) : null;
+    let entry = requested ? networks.find((item) => item.name === RemoteRegistry.decodedSegment(requested)) : null;
+    if (requested && !entry) throw new Error(`No published network named '${requested}' at ${origin}.`);
     if (!entry) entry = networks.find((item) => norm(item.name) === norm(reference));
     if (!entry) {
       const matchedExport = (manifest.linking?.exports || []).find((item) =>
@@ -361,11 +371,10 @@ export class Engine {
       const choices = networks.map((item) => item.name).join(", ") || "none";
       throw new Error(`No unique network matching '${reference}' at ${origin}. Published networks: ${choices}.`);
     }
-    return `${origin}/${entry.name}`;
+    return `${origin}/${encodeURIComponent(entry.name)}`;
   }
 
   async resolveLink(reference, network, base, parentSpan, composition = null, manifest = null) {
-    const published = network.config.links?.[reference] || null; // links.json as compiled; setLink() never changes it
     let target = network.getLink(reference) || this._storedLink(base, network.name, reference);
     let needsValidation = false;
     if (!target) {
@@ -381,22 +390,12 @@ export class Engine {
       if (!target) return null;
       needsValidation = true;
     }
-    // A link the visitor typed or saved earlier must pass the asking network's policy before the site is contacted.
-    let publishedOrigin = null;
-    try { publishedOrigin = published && new URL(published, `${base}/`).origin; } catch {}
-    const isPublished = !!publishedOrigin && publishedOrigin === normOrigin(String(target).trim());
-    if (!isPublished) {
-      let origin = null;
-      try { origin = new URL(String(target).trim()).origin; } catch {}
-      if (origin) {
-        try {
-          this._assertAllowedPeer(origin, manifest);
-        } catch (err) {
-          // A saved link the policy now refuses is dropped, so the next message asks for a link again.
-          if (!needsValidation) this._forgetLink(base, network.name, reference);
-          throw err;
-        }
-      }
+    // Links select a network. Only this hop's manifest grants authority to contact it.
+    try {
+      this._assertAllowedPeer(target, manifest);
+    } catch (err) {
+      if (!needsValidation) this._forgetLink(base, network.name, reference);
+      throw err;
     }
     let normalized = target;
     if (needsValidation) {
@@ -410,9 +409,10 @@ export class Engine {
         throw new Error(`Stored link '${reference}' is not a valid http(s) URL.`);
       }
     }
-    if (isPublished) this.runtimeAllowedPeers.add(new URL(normalized).origin);
     network.setLink(reference, normalized);
-    await this._persistLink(base, network.name, reference, normalized);
+    if (needsValidation && base === this.top?.base) {
+      await this._persistLink(base, network.name, reference, normalized);
+    }
     this.trace.note("link", {
       origin: hostOf(base), network: network.name, reference, target: normalized,
     });
@@ -508,10 +508,7 @@ export class Engine {
       const { manifest, base } = await fetchManifest(origin);
       // Fail closed: only run the exact published network that was requested —
       // never silently fall back to a different (e.g. networks[0]) network.
-      const entry = manifest.networks.find((n) => n.name === lastSeg);
-      if (!entry) {
-        throw new Error(`No published network named '${lastSeg}' at ${hostOf(origin)}; refusing to run a different network.`);
-      }
+      const entry = publishedNetwork(manifest, lastSeg ?? "", base);
       const fetchedUrls = {
         manifest: `${base}/agent-manifest.json`,
         hocon: resolveUrl(base, entry.hocon),

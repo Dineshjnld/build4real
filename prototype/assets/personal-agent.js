@@ -10,6 +10,7 @@ import {questions,jobPicks,toolEnabled,shortlistReferrals} from './referral-agen
 import {matchProjects} from './teammates.js'
 import {projectAgent,isProjectAgentNote} from './project-agent.js'
 import {referralActivity} from './referral-exchange.js'
+import {mountConnections} from './agent-connections.js'
 
 function el(tag,text,cls){
  const n=document.createElement(tag)
@@ -29,7 +30,7 @@ function link(text,href,cls='own-link'){
 }
 const qty=(n,noun)=>n+' '+noun+(n===1?'':'s')
 const fmt=stamp=>new Date(stamp).toLocaleString(undefined,{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})
-const routes={chat:'#agent',plan:'#agent/plan',exchanges:'#agent/exchanges',log:'#agent/log'}
+const routes={chat:'#agent',plan:'#agent/plan',exchanges:'#agent/exchanges',log:'#agent/log',connections:'#agent/connections'}
 const localSearch=searchClient(publicDemo,true)
 const freshChat=()=>({messages:[],last:null,role:'student'})
 let owner,chat=freshChat(),guestName='Your agent',dispose
@@ -751,7 +752,7 @@ export function mountPersonalAgent(root,data,options){
  const nav=el('div',null,'own-tabs')
  nav.setAttribute('role','navigation');nav.setAttribute('aria-label','Personal agent')
  const view=Object.keys(routes).find(key=>routes[key]===location.hash)||'chat'
- for(const [key,label] of [['chat','Chat'],['plan','Plan'],['exchanges','Exchanges'],['log','Activity log']]){
+ for(const [key,label] of [['chat','Chat'],['plan','Plan'],['exchanges','Exchanges'],['log','Activity'],['connections','Connections']]){
   const tab=link(label,routes[key],'own-tab')
   if(view===key)tab.setAttribute('aria-current','page')
   nav.append(tab)
@@ -839,6 +840,8 @@ export function mountPersonalAgent(root,data,options){
   if(view==='chat'){
    if(chatUI)chatUI.paint()
    else chatUI=renderChat(pane,data,state,room)
+  }else if(view==='connections'){
+   if(!pane.children.length)mountConnections(pane,{publicDemo,profile,offline:data.offline,signal})
   }else if(view==='plan'){
    if(!pane.children.length)contributionPlan(pane,room)
   }else if(view==='log'&&pane.children.length){

@@ -77,8 +77,9 @@ def check_export(base):
             return json.load(response)
 
     manifest = document("agent-manifest.json")
-    assert manifest["allowed_peers"] == [], "Public export includes development peers"
-    assert manifest["peer_policy"]["mode"] == "closed"
+    peer = "https://deadline-desk-agent.pages.dev"
+    assert manifest["allowed_peers"] == [peer], "Unexpected production peers"
+    assert manifest["peer_policy"]["mode"] == "allowlist"
     assert manifest["llm_router"]["mock"] is False
     assert manifest["linking"] == document(".well-known/nsdeploy.json")
     assert manifest["agent_mcp"] == document(".well-known/nsdeploy-agent.json") == document("agent-mcp.json")
@@ -86,7 +87,9 @@ def check_export(base):
     exported, = manifest["linking"]["exports"]
     assert network["name"] == exported["network"] == manifest["agent_mcp"]["network"]
     assert network["front_man"] == exported["front_man"] == manifest["agent_mcp"]["front_man"]
-    assert network["name"] in document("links.json")["networks"]
+    links = document("links.json")["networks"][network["name"]]
+    assert links == {"hackathon_board": peer + "/deadline_desk"}
+    assert {i["name"]: i["url"] for i in manifest["linking"]["imports"]} == links
     graph = document(network["hocon"])
     nodes = {tool["name"]: tool for tool in graph["tools"]}
     assert len(nodes) == len(graph["tools"]), "Duplicate tool name"
@@ -96,7 +99,7 @@ def check_export(base):
         name = pending.pop()
         if name not in reachable:
             reachable.add(name)
-            pending.extend(nodes[name].get("tools", []))
+            pending.extend(tool for tool in nodes[name].get("tools", []) if tool not in links)
     declared = {"website_" + action for action in manifest["actions"]["agentTools"]}
     actual = {nodes[name]["toolbox"] for name in reachable if "toolbox" in nodes[name]}
     assert declared == actual and declared, "Declared actions must match reachable website tools"

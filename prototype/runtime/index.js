@@ -63,7 +63,7 @@ export async function boot(rootSelector = "#app", opts = {}) {
   // (neuro-san-web owns the loop). 'langgraph' kept as an alias for older links.
   // A saved setup's runner flag is ignored, because the panel has no setting to turn it off.
   const runnerChoice = opts.runner || params.get("runner") || "";
-  const { manifest } = await engine.loadTop();
+  const { manifest } = await engine.loadTop(opts.networkName);
   if (manifest?.deployment?.mode !== "static"
       && (runnerChoice === "langchain" || runnerChoice === "langgraph")) {
     await engine.enableLangChain();

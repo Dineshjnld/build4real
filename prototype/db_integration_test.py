@@ -102,15 +102,21 @@ def main():
             "B4R_REVIEW_DB_PASSWORD": secrets.token_urlsafe(32),
             "B4R_FEED_DB_PASSWORD": secrets.token_urlsafe(32),
         }
-        expected = ["0001", "0002", "0003", "0004", "0005", "0006", "0007", "0008","0009"]
+        expected = [f"{n:04}" for n in range(1, 12)]
         first = apply_migrations(connection, passwords)
         second = apply_migrations(connection, passwords)
         if first != expected or second != expected:
             raise AssertionError("Migration sequence was not complete and repeatable.")
-        print("Migrations 0001-0009 applied twice.", flush=True)
+        print("Migrations 0001-0011 applied twice.", flush=True)
         if "--http" in sys.argv:
-            binary = ROOT / "prototype/server/target/debug/examples" / ("http_fixture.exe" if os.name == "nt" else "http_fixture")
+            target = Path(os.environ.get("CARGO_TARGET_DIR", ROOT / "prototype/server/target"))
+            binary = target / "debug/examples" / ("http_fixture.exe" if os.name == "nt" else "http_fixture")
             check_http(binary, connection, child_env, passwords)
+        if "--telegram" in sys.argv:
+            db = f"postgres://b4r_app:{passwords['B4R_APP_DB_PASSWORD']}@127.0.0.1:{port}/postgres"
+            subprocess.run(["cargo", "test", "--locked", "--bin", "build4real",
+                            "two_managed_bots", "--", "--ignored"], check=True,
+                           cwd=ROOT / "prototype/server", env=dict(os.environ, B4R_FIXTURE_DB=db))
 
         def query(sql, user="postgres", *, succeeds=True):
             result = subprocess.run(
@@ -280,14 +286,34 @@ def main():
             ).splitlines()[1:]
 
         assert send_note() == []
-        query(f"UPDATE referral_threads SET seeker_ok=true,provider_ok=true WHERE id='{thread_id}'")
+        def relay_events(recipient):
+            return query(
+                f"SELECT event_type || '/' || approval::text || '/' || delivery FROM agent_events "
+                f"WHERE session_id='{thread_id}' AND recipient='{recipient}' ORDER BY sequence",
+                "b4r_app",
+            ).splitlines()
+
+        assert relay_events(owner) == ["approval.requested/true/off"]
+        assert relay_events(peer) == ["approval.requested/false/off"]
+        assert relay_events(owner_ids[2]) == []
+        query(f"UPDATE referral_threads SET provider_ok=true WHERE id='{thread_id}'")
+        assert relay_events(peer)[-1] == "approval.granted/true/off"
+        assert send_note() == []
+        query(f"UPDATE referral_threads SET seeker_ok=true WHERE id='{thread_id}'")
+        query(f"UPDATE referral_threads SET seeker_ok=true WHERE id='{thread_id}'")
+        for recipient in [owner, peer]:
+            assert len(relay_events(recipient)) == 3
+            assert relay_events(recipient)[-1] == "collaboration.accepted/false/off"
         with ThreadPoolExecutor(max_workers=4) as pool:
             assert list(pool.map(send_note, [owner]*4)) == [[thread_id]]*4
         assert send_note(body="different") == []
         assert send_note(owner_ids[2]) == []
         assert send_note(peer) == [thread_id]
         assert query(f"SELECT count(*) FROM referral_notes WHERE thread='{thread_id}'") == "2"
+        assert relay_events(peer)[-2:] == ["agent.message.sent/false/off"] * 2
         query(f"UPDATE referral_threads SET seeker_ok=false WHERE id='{thread_id}'")
+        assert relay_events(owner)[-1] == "approval.rejected/false/off"
+        print("Referral event routing, approval ordering, consent withdrawal and replay checks passed.", flush=True)
         assert send_note() == []
         print("Referral note retries, payload binding, consent and independent authors passed.", flush=True)
         query(
@@ -370,6 +396,7 @@ def main():
             f"(SELECT count(*) FROM agent_preferences WHERE owner_id='{owner}'::uuid)+"
             f"(SELECT count(*) FROM referral_offers WHERE provider='{owner}'::uuid)+"
             f"(SELECT count(*) FROM referral_threads WHERE offer='{offer_id}'::uuid)+"
+            f"(SELECT count(*) FROM agent_events WHERE session_id='{thread_id}'::uuid)+"
             f"(SELECT count(*) FROM referral_notes WHERE author='{owner}'::uuid OR thread='{thread_id}'::uuid)+"
             f"(SELECT count(*) FROM referral_progress WHERE owner_id='{owner}'::uuid OR thread='{thread_id}'::uuid)+"
             f"(SELECT count(*) FROM skill_projects WHERE owner_id='{owner}'::uuid)+"
@@ -403,7 +430,7 @@ def main():
             raise AssertionError("Restricted-role account deletion left owner data or damaged a peer project.")
         print("Restricted-role account deletion cleared owned data and WebAuthn flow while preserving login flow and peer project.", flush=True)
 
-        print("Temporary PostgreSQL integration passed: migrations 0001-0009 repeat; startup grants valid; auth flow single-use and size-limited; auth-start and GitHub quotas capped; account deletion cascades validated.")
+        print("Temporary PostgreSQL integration passed: migrations 0001-0011 repeat; startup grants valid; auth flow single-use and size-limited; auth-start and GitHub quotas capped; account deletion cascades validated.")
     finally:
         if started:
             subprocess.run(

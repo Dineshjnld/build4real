@@ -4,6 +4,34 @@ import { Engine } from "./engine.js";
 import { ActionRegistry } from "./actions.js";
 import { dispatchToolCall } from "./runner.js";
 
+test("a published link cannot widen another network's origin policy", async () => {
+  const base = "https://caller.example";
+  const peer = "https://board.example";
+  const engine = new Engine({originUrl:base});
+  const target = peer + "/board";
+  const network = {name:"local",config:{links:{board:target}},getLink:()=>target,setLink(){}};
+  const resolve = manifest => engine.resolveLink("board",network,base,null,null,manifest);
+  assert.equal(await resolve({allowed_peers:[peer]}), target);
+  await assert.rejects(resolve({allowed_peers:[]}), /Policy/);
+  await assert.rejects(resolve({allowed_peers:[peer],peer_policy:{mode:"closed"}}), /Policy/);
+  await assert.rejects(resolve({allowed_peers:[peer],peer_policy:{mode:"allowlist",deny_origins:[peer]}}), /Policy/);
+});
+
+test("an explicit network name never falls back to an alias or sole network", async t => {
+  const engine = new Engine({originUrl:"https://caller.example"});
+  t.mock.method(globalThis, "fetch", async () => Response.json({networks:[{name:"board"}]}));
+  await assert.rejects(engine._normalizeLinkTarget("board","https://board.example/wrong"), /No published network/);
+  assert.equal(await engine._normalizeLinkTarget("board","https://board.example/%62oard"),"https://board.example/board");
+});
+
+test("top-level network selection rejects unknown and ambiguous published names before compilation", async t => {
+  const engine = new Engine({originUrl:"https://caller.example"});
+  t.mock.method(globalThis, "fetch", async () => Response.json({networks:[{name:"board"},{name:"board"}]}));
+  await assert.rejects(engine.loadTop("other"), /No published network/);
+  await assert.rejects(engine.loadTop("board"), /ambiguous/);
+  assert.equal(engine.top, null);
+});
+
 function websiteFixture(effect, execute, confirm) {
   const actions = new ActionRegistry();
   const scope = { base:"https://example.invalid", network:"local" };

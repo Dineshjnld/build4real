@@ -13,6 +13,13 @@ def hosted_host():
             raise RuntimeError("Set B4R_PUBLIC_HOST to the deterministic hosted service hostname.")
         return host
     host = os.environ.get("RENDER_EXTERNAL_HOSTNAME", "")
+    if os.environ.get("B4R_SELF_HOST"):
+        name = os.environ["B4R_SELF_HOST"]
+        label = r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?"
+        if (host or os.environ.get("B4R_RENDER") != "1" or len(name) > 253
+                or not re.fullmatch(rf"(?:{label}\.)+[a-z]{{2,63}}", name)):
+            raise RuntimeError("Set one canonical DNS hostname for self-hosting.")
+        return name
     if os.environ.get("B4R_RENDER") != "1" or not host.endswith(".onrender.com"):
         raise RuntimeError("Run only in the configured Render app service.")
     return host
@@ -42,7 +49,13 @@ def main():
         if key in os.environ
     }
     env["B4R_DB"] = database_url
+    for key in ("TELEGRAM_ENABLED", "TELEGRAM_MANAGER_BOT_TOKEN", "TELEGRAM_MANAGER_BOT_USERNAME",
+                "TELEGRAM_TOKEN_ENCRYPTION_KEY", "TELEGRAM_WEBHOOK_SECRET", "TELEGRAM_PUBLIC_BASE_URL"):
+        if key in os.environ:
+            env[key] = os.environ[key]
     env["RENDER_EXTERNAL_HOSTNAME"] = host
+    if os.environ.get("B4R_SELF_HOST") == host:
+        env["B4R_SELF_HOST"] = host
     # No account database credential is inherited by the public feed reader.
     if os.environ.get("B4R_RENDER")=="1":
         worker_env={k:os.environ[k] for k in ("PATH","B4R_FEED_DB","PYTHONDONTWRITEBYTECODE") if k in os.environ}

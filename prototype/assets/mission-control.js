@@ -1,4 +1,5 @@
 import {traceCalls,recordedSteps,isDemo,networkBranches,networkNodes,networkName} from './mission-traces.js'
+import {activityFeed} from './mission-activity.js'
 
 const item=(type,text,cls='')=>{
  const el=document.createElement(type)
@@ -160,7 +161,7 @@ function topology(context){
   const links=tools.get(selected)?.tools
   const hints=selected==='website_read_directory'?(context.roles?.length??0)+' roles · '+(context.events?.length??0)+' events':
    role==='gate'?'Requires explicit confirmation · Local session only':
-   role==='peer'?'Federated HTTPS peer · Zero PII':
+   role==='peer'?'Public definition · '+(manifest?.linking?.imports?.find(i=>i.name===selected)?.url||'Ask before connecting'):
    role==='action'?'Sample data only':Array.isArray(links)?links.length+(links.length===1?' outgoing link':' outgoing links'):'No route found'
   const latest=context.runs.find(event=>event.name===check)
   const extra=latest?.duration!=null?' · '+millis(latest.duration)+' check':''
@@ -363,7 +364,14 @@ export function mountMission(root,context){
    }
   }finally{probeButton.disabled=false;probeButton.textContent='Run checks'}
  })
- top.append(health,probeButton,open('Open studio →','#studio'))
+ const controller=new AbortController()
+ const signal=controller.signal
+ const activity=activityFeed(context,signal)
+ const guide=item('details',null,'mc-guide')
+ guide.append(item('summary','Try the hackathon demo'),
+  item('p','Open the agent room, choose Python and 30 minutes, then run a plan. Follow the agent handoffs and return here to inspect the calls. This practice run uses sample tasks and needs no API key.'),
+  open('Open practice plan','#agent/plan'),button('View calls',()=>communication.section.scrollIntoView({block:'start'})))
+ top.append(health,button('Session activity',()=>activity.scrollIntoView({block:'start'})),probeButton,open('Open studio →','#studio'))
  const strip=item('div',null,'mc-strip')
  const layout=item('div',null,'mc-layout'),timeline=item('section'),rail=item('aside')
  const tools=item('div',null,'mc-tools'),filter=item('select'),search=item('input')
@@ -375,7 +383,7 @@ export function mountMission(root,context){
  const list=item('div',null,'mc-list'),plot=item('div',null,'mc-plot'),desc=item('p')
  timeline.append(item('h3','Execution history'),desc,plot,tools,list)
  layout.append(timeline,rail)
- box.append(top,graph.panel,communication.section,strip,layout)
+ box.append(top,guide,graph.panel,communication.section,activity,strip,layout)
  let details=null,probe='Checking connection',snapshot=data.referrals
  function metric(label,value,detail){
   const cell=item('div')
@@ -466,8 +474,6 @@ export function mountMission(root,context){
   }
  }
  search.oninput=filter.onchange=display
- const controller=new AbortController()
- const signal=controller.signal
  async function check(){
   if(document.hidden||!box.isConnected)return
   const start=performance.now()

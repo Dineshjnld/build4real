@@ -244,7 +244,7 @@ export function installCity(map,box,streets,tilt,reset,manual){
  }
  function render(now){
   cancelAnimationFrame(frame)
-  if(!active||document.hidden||!path){last=0;return}
+  if(!active||document.hidden||chat?.open||!path){last=0;return}
   const move=!paused&&!reduce.matches
   layer.toggleAttribute('data-still',!move)
   const dt=last&&move?Math.min(150,now-last):0
@@ -496,6 +496,13 @@ export function installCity(map,box,streets,tilt,reset,manual){
  box.addEventListener('endtour',end)
  window.addEventListener('cityroute',route)
  window.addEventListener('hashchange',()=>{if(active&&!document.body.hasAttribute('data-world'))route()})
+ const chat=document.getElementById('bot')
+ if(chat)new MutationObserver(()=>{
+  if(!active)return
+  if(chat.open&&tracking)map.stop()
+  last=0
+  if(path)render(performance.now())
+ }).observe(chat,{attributes:true,attributeFilter:['open']})
  document.addEventListener('visibilitychange',()=>{last=0;if(path)render(performance.now());else place()})
  reduce.addEventListener('change',()=>render(performance.now()))
  start()
