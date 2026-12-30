@@ -110,3 +110,23 @@ body.site-view #content .inbox-overview {
   outline: 2px solid #a2efe1;
   outline-offset: 2px;
 }
+#map-fallback:not([hidden]) {
+  position: relative;
+  z-index: 8;
+  margin: 3rem auto 1rem;
+  width: min(32rem, calc(100% - 2rem));
+  box-sizing: border-box;
+  padding: clamp(1rem, 4vw, 2rem);
+  border-radius: 14px;
+  background: #143a46;
+  color: #effbf9;
+}
+#map-fallback h2 { color: inherit; margin-block: 0 .5rem; }
+#map-fallback nav { display: flex; flex-wrap: wrap; gap: .5rem; }
+#map-fallback a {
+  padding: .6rem .75rem;
+  border: 1px solid #8cbebf;
+  border-radius: 7px;
+  color: inherit;
+}
+#map-fallback a:focus-visible { outline: 2px solid #a2efe1; }

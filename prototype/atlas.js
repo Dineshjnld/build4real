@@ -750,6 +750,8 @@ function unavailable(){
  box.dispatchEvent(new Event('atlasready'))
  document.getElementById('map-controls').hidden=true
  document.getElementById('map-state').textContent='Map unavailable'
+ document.getElementById('map-fallback').hidden=false
+ document.getElementById('city-tour').hidden=true
 }
 // A direct visit to a non-map route needs no WebGL context or world geometry.
 // Discover and the workspace map share the same initialization.

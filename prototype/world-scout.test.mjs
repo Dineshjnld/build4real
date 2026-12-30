@@ -2,6 +2,27 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {scanOpportunities} from './assets/city-scout.js'
 import {spaceWalkers} from './assets/walker-spacing.js'
+import {traffic} from './assets/hyd-traffic.js'
+import {Group} from './assets/three.module.min.js'
+
+test('Paused traffic avoids buffer uploads and resumes through route loops',t=>{
+ const saved=globalThis.maplibregl
+ globalThis.maplibregl={MercatorCoordinate:{fromLngLat:point=>point}}
+ t.after(()=>{globalThis.maplibregl=saved})
+ const group=new Group()
+ const geometry={type:'LineString',coordinates:[[0,0],[0,0],[0,30],[15,40],[55,40]]}
+ const map={querySourceFeatures:()=>[{properties:{class:'primary'},geometry}]}
+ traffic(map,'roads',point=>point,group)
+ const {drive}=group.userData
+ const buffer=group.children[0].instanceMatrix
+ const start=drive(0)
+ const version=buffer.version
+ for(let frame=0;frame<120;frame++)assert.equal(drive(0),start)
+ assert.equal(buffer.version,version)
+ for(let frame=0;frame<500;frame++)drive(.15)
+ assert.equal(buffer.version,version+500)
+ assert.ok(buffer.array.every(Number.isFinite))
+})
 
 test('Opposing walkers pass and return to their routes without displacing the scout',()=>{
  const previous=[]

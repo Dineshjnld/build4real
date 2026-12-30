@@ -27,7 +27,7 @@ export function traffic(map,source,local,group){
  const cars=[]
  for(const lane of lanes.sort((a,b)=>a.near-b.near).slice(0,28)){
   const n=Math.min(6,Math.ceil(lane.length/85))
-  for(let i=0;i<n;i++)cars.push({...lane,d:lane.length*(i+.37)/n,speed:6+lane.length%4})
+  for(let i=0;i<n;i++)cars.push({...lane,d:lane.length*(i+.37)/n,speed:6+lane.length%4,segment:1})
  }
  if(!cars.length)return
  const parts=[
@@ -42,10 +42,15 @@ export function traffic(map,source,local,group){
  const m=new T.Matrix4(),scale=new T.Vector3()
  cars.forEach((_,i)=>parts.forEach((part,j)=>fleet.setColorAt(i*parts.length+j,new T.Color(part[6]??colors[i%5]))))
  group.add(fleet)
+ let initialized=false
  group.userData.drive=dt=>{
+  if(initialized&&dt===0)return cars[0].d
   cars.forEach((car,i)=>{
-   car.d=(car.d+dt*car.speed)%car.length
-   const k=car.nodes.findIndex(n=>n.length>car.d)
+   const next=(car.d+dt*car.speed)%car.length
+   if(next<car.d)car.segment=1
+   car.d=next
+   while(car.nodes[car.segment].length<=car.d)car.segment++
+   const k=car.segment
    const a=car.nodes[k-1],b=car.nodes[k],len=b.length-a.length
    const dx=(b.x-a.x)/len,dz=(b.z-a.z)/len
    const angle=Math.atan2(dx,dz),fade=Math.min(1,car.d/5,(car.length-car.d)/5)
@@ -57,6 +62,7 @@ export function traffic(map,source,local,group){
    })
   })
   fleet.instanceMatrix.needsUpdate=true
+  initialized=true
   return cars[0].d
  }
 }

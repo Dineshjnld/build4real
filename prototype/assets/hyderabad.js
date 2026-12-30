@@ -1,18 +1,18 @@
 import {approvedBoardJob} from '../site-actions.js'
 export const offices=[
- {company:'Zenoti',building:'RMZ Futura · Block A',area:'Madhapur',point:[78.3752389655,17.4483737879],
+ {company:'Zenoti',precision:'Building pin',building:'RMZ Futura · Block A',area:'Madhapur',point:[78.3752389655,17.4483737879],
   source:'https://www.zenoti.com/contact-us',pin:'https://myhq.in/office-space-for-rent/rmz-futura-block-a-madhapur'},
- {company:'Redwood Software',building:'Phoenix Equinox · Tower 2',area:'Gachibowli · Floor 17',point:[78.3736719944,17.4374162532],
+ {company:'Redwood Software',precision:'Tower pin',building:'Phoenix Equinox · Tower 2',area:'Gachibowli · Floor 17',point:[78.3736719944,17.4374162532],
   source:'https://www.redwood.com/contact-us/',pin:'https://myhq.in/office-space-for-rent/phoenix-equinox--tower-2-madhapur'},
- {company:'Accordion India',building:'RMZ Nexity · Tower 30',area:'HITEC City · Floor 8',point:[78.3832733,17.4310207],
+ {company:'Accordion India',precision:'Tower pin',building:'RMZ Nexity · Tower 30',area:'HITEC City · Floor 8',point:[78.3832733,17.4310207],
   source:'https://www.accordion.com/careers/office-locations/hyderabad-office',pin:'https://properties.cityinfoservices.com/rmz-nexity-tower-30-hitec-city-hyderabad/thxgw4j/pjd'},
- {company:'Microsoft',building:'India Development Center',area:'Gachibowli campus',point:[78.34202,17.43076],
+ {company:'Microsoft',precision:'Campus pin',building:'India Development Center',area:'Gachibowli campus',point:[78.34202,17.43076],
   source:'https://www.microsoft.com/en-in/msidc/hyderabad-campus',pin:'https://mapcarta.com/W159299918'},
- {company:'Amazon',building:'Amazon Hyderabad Campus',area:'Financial District',point:[78.34576,17.41999],
+ {company:'Amazon',precision:'Campus pin',building:'Amazon Hyderabad Campus',area:'Financial District',point:[78.34576,17.41999],
   source:'https://www.aboutamazon.in/news/workplace/amazons-largest-office-building-is-in-hyderabad',pin:'https://mapcarta.com/W782009439'},
- {company:'Wipro',building:'Manikonda Development Center',area:'Gachibowli SEZ',point:[78.34324,17.42618],
+ {company:'Wipro',precision:'Campus pin',building:'Manikonda Development Center',area:'Gachibowli SEZ',point:[78.34324,17.42618],
   source:'https://www.wipro.com/locations/',pin:'https://mapcarta.com/W186440854'},
- {company:'Oracle',building:'Oracle Campus · Phase 1',area:'HITEC City, Madhapur',point:[78.3737,17.44993],
+ {company:'Oracle',precision:'Campus pin',building:'Oracle Campus · Phase 1',area:'HITEC City, Madhapur',point:[78.3737,17.44993],
   source:'https://www.oracle.com/apac/corporate/contact/field-offices/',pin:'https://mapcarta.com/W90465066'}
 ]
 export function officeFor(item){
@@ -53,7 +53,7 @@ export function approach(nodes,distance,wanted){
 export function district(box,choose){
  const dock=document.createElement('section')
  dock.id='hyd-dock';dock.hidden=true
- dock.innerHTML='<div class="hyd-kicker">HYDERABAD &nbsp; / &nbsp; 7 OFFICES · SIMULATED TRAFFIC</div><nav aria-label="Hyderabad offices"></nav><strong></strong><div class="hyd-address"></div><div class="hyd-links"><a target="_blank" rel="noopener noreferrer">Employer address ↗</a><a target="_blank" rel="noopener noreferrer">Map pin ↗</a></div><small>Office location only · Confirm worksite with employer</small>'
+ dock.innerHTML='<div class="hyd-kicker">HYDERABAD &nbsp; / &nbsp; '+offices.length+' OFFICE PINS · SIMULATED TRAFFIC</div><nav aria-label="Hyderabad offices"></nav><strong></strong><div class="hyd-address"></div><div class="hyd-precision"></div><div class="hyd-links"><a target="_blank" rel="noopener noreferrer">Employer address ↗</a><a target="_blank" rel="noopener noreferrer">Map pin ↗</a></div><a class="hyd-directory" href="#discover">Search the city directory</a><br><small>Hyderabad openings are city-level · Confirm worksite with employer</small>'
  const pin=document.createElement('div')
  pin.className='hyd-pin';pin.hidden=true
  const openings=document.createElement('details')
@@ -118,6 +118,7 @@ export function district(box,choose){
    nav.scrollLeft=active.offsetLeft-nav.offsetLeft-(nav.clientWidth-active.offsetWidth)/2
    dock.querySelector('strong').textContent=o.building
    dock.querySelector('.hyd-address').textContent=o.area
+   dock.querySelector('.hyd-precision').textContent=o.precision
    source.href=o.source;geo.href=o.pin
    pin.textContent=o.company
   },

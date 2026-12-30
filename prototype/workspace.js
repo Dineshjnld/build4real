@@ -3901,7 +3901,7 @@ function navigate(){
  if(rawHash!=='world'){closeCityLink();cityScout.stop()}
  else{
   viewCards(false)
-  $('city-tour').hidden=false
+  $('city-tour').hidden=!$('map-fallback').hidden
   cityScout.start()
  }
  const hash=rawHash==='network'?'mission':rawHash
