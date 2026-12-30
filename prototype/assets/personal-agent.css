@@ -1,11 +1,4 @@
 /* Personal agent uses the same shell, typography and color tokens as Discover. */
-body.site-view[data-screen][data-theme]>header #my-agent{
- display:flex;align-items:center;justify-content:center;order:8;gap:7px;
- background:#095b47;color:white;border-radius:10px;min-height:38px;padding:0 13px;
- text-decoration:none;font:620 14px/1.2 var(--b-font);letter-spacing:-.015em;white-space:nowrap;margin-left:5px
-}
-body.site-view[data-screen][data-theme]>header #my-agent:hover,
-body.site-view[data-screen][data-theme]>header #my-agent[aria-current]{background:#063c30}
 body.site-view[data-screen][data-theme]>header :is(#my-profile,#ask){
  width:auto;min-width:0;height:38px;min-height:38px;padding:0 12px;gap:6px;border:1px solid var(--b-line);color:var(--b-ink);
  background:var(--b-paper);margin-left:4px
@@ -14,10 +7,10 @@ body.site-view[data-screen][data-theme]>header :is(#my-profile,#ask) span{positi
 body.site-view[data-screen][data-theme]>header :is(#my-profile[aria-current],#my-profile:hover,#ask:hover){background:var(--b-soft);color:var(--b-accent)}
 body.site-view[data-screen][data-theme]>header #my-agent:before{display:none}
 @media(max-width:680px){
- body.site-view[data-screen][data-theme]>header :is(#my-agent,#my-profile,#ask){
+ body.site-view[data-screen][data-theme]>header :is(#my-profile,#ask){
   min-width:34px;width:34px;height:35px;min-height:35px;border-radius:9px;padding:0;gap:0;margin-left:3px
  }
- body.site-view[data-screen][data-theme]>header :is(#my-agent,#my-profile,#ask) span{position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden}
+ body.site-view[data-screen][data-theme]>header :is(#my-profile,#ask) span{position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden}
 }
 @media(max-width:369px){
  body.site-view[data-screen][data-theme]>header #guide.in-rail{display:none}

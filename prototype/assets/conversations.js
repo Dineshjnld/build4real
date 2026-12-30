@@ -54,10 +54,16 @@ export function showMessages(root,data,{act,referrals,retry}){
  const discussions=el('div')
  teamRoom(discussions,data,act)
  const threads=data.referrals?.threads||[]
+ const overview=el('div',null,'inbox-overview')
+ const intro=el('div')
+ intro.append(el('h2','Inbox'),el('p','Follow team discussions and referral conversations.'))
+ overview.append(intro,link('Open opportunity map','#world','inbox-map-link'))
+ root.append(overview)
  const requested=location.hash.split('/')[1]
  const tab=requested||(threads.length&&!discussions.childElementCount?'referrals':'team')
  for(const [key,label] of [['team','Team discussions'],['referrals','Referral chats'],['agents','Agent activity']]){
   const item=link(label,'#messages/'+key)
+  if(key==='referrals'&&threads.length)item.append(el('span',threads.length,'inbox-count'))
   if(key===tab)item.setAttribute('aria-current','page')
   menu.append(item)
  }

@@ -13,33 +13,33 @@
 <link rel="stylesheet" href="assets/agent-avatar.css">
 <link rel="stylesheet" href="assets/project-agent.css">
 <link rel="stylesheet" href="assets/referral-agents.css">
+<link rel="stylesheet" href="assets/opportunity-design.css">
 <meta name="theme-color" content="#f6f6f3"><link rel="agent-manifest" href="./agent-manifest.json"></head>
 <body data-screen="home" data-theme="light" class="site-view"><a href="#home-title" id="skip-main">Skip to main content</a><header><a class="brand" href="#world"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" width="34" height="34" aria-hidden="true"><path fill="#095b47" fill-rule="evenodd" d="M5 3h15a10 10 0 010 20H5zm7 7v6h8a3 3 0 000-6z"/><path fill="#b5db36" fill-rule="evenodd" d="M10 17h15a10 10 0 110 20H10zm7 7v6h8a3 3 0 000-6z"/><path fill="#598714" d="M10 17h15l4 1a10 10 0 01-9 5H10z"/></svg><span>Build4Real</span></a>
 <button type="button" id="rail-toggle" aria-label="Hide navigation" aria-controls="primary-links" aria-expanded="true" aria-keyshortcuts="Control+Backslash Meta+Backslash">
  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.75" y="4" width="18.5" height="16" rx="3"/><path d="M9 4v16"/><path class="rail-arrow" d="m16.5 9-3 3 3 3"/></svg>
 </button>
 <nav id="primary-links" aria-label="Main">
- <a href="#home"><span>Listings</span></a>
- <a href="#projects"><span>Projects</span></a>
- <a href="#opportunities"><span>Jobs</span></a>
+ <a href="#world"><span>Opportunity Map</span></a>
+ <a href="#messages"><span>Inbox</span></a>
  <a href="#referrals"><span>Referrals</span></a>
- <a href="#messages"><span>Messages</span></a>
+ <a id="my-agent" href="#agent" aria-label="My agent" title="My agent"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="6.8" width="18" height="14.2" rx="5"/><path d="M12 6.8V3M10 3h4M8.5 12.5v2.8M15.5 12.5v2.8M1 13v2M23 13v2"/></svg><span>My Agent</span></a>
  <button class="rail-all" id="more-trigger" type="button" aria-expanded="false" aria-controls="more-views" popovertarget="more-views">More</button>
 </nav>
-<div class="tools"><a id="my-agent" href="#agent" aria-label="My agent" title="My agent"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="6.8" width="18" height="14.2" rx="5"/><path d="M12 6.8V3M10 3h4M8.5 12.5v2.8M15.5 12.5v2.8M1 13v2M23 13v2"/></svg><span>My agent</span></a><a id="my-profile" href="#profile" aria-label="My profile" title="My profile"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4.5 20v-1a5 5 0 0 1 5-5h5a5 5 0 0 1 5 5v1"/></svg><span>My profile</span></a><button id="work-menu" aria-label="Workspace shortcuts" aria-haspopup="dialog" aria-keyshortcuts="Control+. Meta+." title="Workspace shortcuts (Ctrl + .)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M9 9H6a3 3 0 1 1 3-3v12a3 3 0 1 1-3-3h12a3 3 0 1 1-3 3V6a3 3 0 1 1 3 3Z"/></svg><span>Shortcuts</span></button><button id="show" data-count="0" aria-label="My plan 0 saved" title="My plan (0)"><span>My plan</span> <b class="plan-badge">0</b></button> <button id="ask" class="primary" aria-haspopup="dialog" aria-controls="bot"><span>Ask AI</span></button></div></header>
+<div class="tools"><a id="my-profile" href="#profile" aria-label="My profile" title="My profile"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4.5 20v-1a5 5 0 0 1 5-5h5a5 5 0 0 1 5 5v1"/></svg><span>My profile</span></a><button id="work-menu" aria-label="Workspace shortcuts" aria-haspopup="dialog" aria-keyshortcuts="Control+. Meta+." title="Workspace shortcuts (Ctrl + .)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M9 9H6a3 3 0 1 1 3-3v12a3 3 0 1 1-3-3h12a3 3 0 1 1-3 3V6a3 3 0 1 1 3 3Z"/></svg><span>Shortcuts</span></button><button id="show" data-count="0" aria-label="My plan 0 saved" title="My plan (0)"><span>My plan</span> <b class="plan-badge">0</b></button> <button id="ask" class="primary" aria-haspopup="dialog" aria-controls="bot"><span>Ask AI</span></button></div></header>
 <div id="more-views" role="navigation" aria-label="More destinations" popover="auto">
  <div class="view-group">
   <h2>Explore</h2>
   <div id="more-places">
-   <a href="#discover">Map</a><a href="#builders">Builders</a>
-   <a href="#startups">Companies</a><a href="#workspace">Workspace</a>
+   <a href="#home">Listings</a><a href="#opportunities">Jobs</a>
+   <a href="#projects">Projects</a><a href="#workspace">Workspace</a>
   </div>
  </div>
  <div class="view-group">
   <h2>Agent tools</h2>
   <div>
-   <a href="#mission">Agent network</a><a href="#studio">Agent studio</a>
-   <a href="#workspace/profile">Set up my agent</a><a href="#agent/log">Activity history</a><a href="#playground">Playground</a><a href="#knowledge">Knowledge</a>
+   <a href="#mission">Agent network</a><a href="#agent/connections">Telegram</a>
+   <a href="#workspace/profile">Agent setup</a><a href="#agent/log">Activity history</a>
   </div>
  </div>
  <div class="view-actions">
@@ -303,7 +303,7 @@
 </aside>
 <section class="geo" aria-label="Opportunity map"><div id="atlas"></div><div id="map-state">Loading map…</div>
 <div id="city-tour" hidden>
-<strong class="world-title">Build4Real / Agent city <a href="#discover">Overview ↗</a></strong>
+<div class="world-title"><strong>Opportunity Map</strong><nav aria-label="Map shortcuts"><a href="#messages">Inbox</a><a href="#referrals">Referrals</a><a href="#agent">My Agent</a></nav></div>
 <select aria-label="Agent city"><option>Hyderabad</option><option>Bengaluru</option><option>Mumbai</option><option>Chennai</option><option>Pune</option></select>
 <button id="tour-run">Scan city</button><button id="tour-pause">Pause</button>
 <button id="city-picks" aria-expanded="false" aria-controls="city-results">My matches</button>

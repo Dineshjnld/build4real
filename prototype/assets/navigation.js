@@ -3,11 +3,9 @@ const header=document.querySelector('body > header')
 const rail=document.querySelector('#rail-toggle')
 const primary=document.getElementById('primary-links')
 const more=document.getElementById('more-trigger'),panel=document.getElementById('more-views')
-const places=document.getElementById('more-places'),jobsLink=primary.querySelector('[href="#opportunities"]')
 const ribbon=document.querySelector('.lab-ribbon')
 export const viewLinks=[...document.querySelectorAll('#primary-links a,#more-views a[href^="#"],#my-profile,#my-agent')]
 const desktop=matchMedia('(min-width:769px)')
-const wideNav=matchMedia('(min-width:1141px)')
 
 let hideOnPhone=false
 try{hideOnPhone=localStorage.getItem('b4r.nav.mobile')==='compact'}catch{}
@@ -23,9 +21,6 @@ function close(restore=false){
 }
 export function selectView(screen){
  close()
- // Keep the primary bar uncrowded below 1141px by moving Jobs into More.
- if(wideNav.matches&&!primary.contains(jobsLink))primary.querySelector('[href="#projects"]').after(jobsLink)
- if(!wideNav.matches&&!places.contains(jobsLink))places.append(jobsLink)
  if(ribbon.parentElement!==header)header.append(ribbon)
  const closed=!desktop.matches&&hideOnPhone
  document.body.classList.toggle('links-closed',closed)
@@ -49,7 +44,6 @@ rail.onclick=()=>{
  selectView(document.body.dataset.screen)
 }
 desktop.addEventListener('change',()=>selectView(document.body.dataset.screen))
-wideNav.addEventListener('change',()=>selectView(document.body.dataset.screen))
 
 window.addEventListener('resize',()=>{if(open())position()})
 panel.addEventListener('beforetoggle',event=>{
