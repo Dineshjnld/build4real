@@ -19,4 +19,19 @@ The incremental messaging budget is ₹0 at standard rates. This assumes modest 
 | [Neon Free](https://neon.com/pricing) | 100 CU-hours per project per month. Continuous SQL polling at 0.25 CU for 30 days would consume about 180 CU-hours. Idle suspension is unlikely while the worker polls continuously. |
 | [Supabase Free](https://supabase.com/pricing) | 500 MB database and inactivity pauses. Test role creation, SQL grants, connection limits and migration compatibility on a disposable project before switching. No migration was performed. |
 
-Do not enable more than one update consumer for a token. Do not copy account credentials into Pages or chat. No Telegram account credentials were available for a live test. The operator must confirm the correct bot, webhook origin and privacy policy before enabling real delivery.
+## Conversation storage and retention
+
+The [Bot API update queue](https://core.telegram.org/bots/api#getting-updates) holds undelivered updates for at most 24 hours. A chat visible to the user is not a reliable application archive. Use a single webhook consumer. Never put credentials into Pages, transcripts or application logs.
+
+| Information | Current storage and recommendation |
+|---|---|
+| Private prompts, tool output and model reasoning | Excluded from Telegram summaries. Browser lifecycle history is capped at 100 entries in this tab. |
+| Team and referral activity | Store participant-specific summaries in PostgreSQL agent_events. Cleanup targets seven days. Underlying referral notes and team records have separate lifecycles. No copy of Telegram conversation text is archived. |
+| Bot ownership and preferences | telegram_links stores a unique mapping, delivery mode and encrypted personal bot credentials. The operator controls a separate key. Disconnect removes the link. |
+| Telegram delivery | telegram_seen deduplicates update IDs for 24 hours. Acknowledging a notice never approves a proposal. Monitor queued and failed records. |
+
+At 100 active users receiving 20 event rows each day, seven days retains 14,000 rows. At an illustrative 1 KiB per row that is about 14 MiB before indexes, overhead and other data. Count both recipients. Measure actual table sizes before extrapolating. [Free Render Postgres](https://render.com/docs/free) has 1 GB capacity and a 30-day lifetime. Expiry is the immediate risk.
+
+[Telegram Serverless](https://core.telegram.org/bots/serverless) offers relational storage, persistent KV and evictable cache. KV without TTL persists until deletion subject to available space. Cache is unsuitable for approval receipts. No free retention guarantee was established. [Cloudflare D1](https://developers.cloudflare.com/d1/platform/pricing/) includes 5 GB total on Free, but the current PostgreSQL triggers, functions and access roles would require a port.
+
+Before enabling transcript storage, obtain opt-in consent, document the purpose, verify encryption at rest with independent key storage and provide deletion controls under the [bot developer terms](https://telegram.org/tos/bot-developers). No new transcript archive is enabled.

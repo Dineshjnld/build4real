@@ -403,6 +403,11 @@ function renderChat(pane,data,state,room){
     const post=link('Post a challenge or open-source brief →','#projects','own-link')
     welcome.append(starters,post)
    }else welcome.append(starters)
+   const tools=el('nav',null,'own-agent-tools')
+   tools.setAttribute('aria-label','Personal agent shortcuts')
+   tools.append(link('Research jobs','#opportunities'),link('Referrals','#referrals'),
+    link('Find a team','#projects'),link('Messages','#messages'),link('Telegram',routes.connections))
+   welcome.append(tools)
    feed.append(welcome)
   }
   for(const {query,reply} of state.messages){

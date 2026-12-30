@@ -75,7 +75,7 @@ export function mountConnections(pane,{publicDemo,offline,profile,signal}){
  }
  signal.addEventListener('abort',clear,{once:true})
  window.addEventListener('b4r:clear-drafts',clear,{signal})
- window.addEventListener('focus',()=>{if(last?.pending||last?.connected&&!last.active)refresh()},{signal})
+ window.addEventListener('focus',()=>{if(last?.pending||last?.upgrade_url||last?.connected&&!last.active)refresh()},{signal})
  function paint(status){
   const {enabled,connected,active,pending,verify,mode,kind,username,url,error}=status
   state.textContent=telegramLabel(status)
@@ -116,11 +116,21 @@ export function mountConnections(pane,{publicDemo,offline,profile,signal}){
     form.onsubmit=e=>{e.preventDefault();refresh('confirm',{code:input.value})}
     body.append(form)
    }else{
-    if(pending||!active)body.append(el('p',destination?.includes('/newbot/')?'Confirm creation in Telegram, then start your new bot.':'Open Telegram and tap Start. Follow the instructions there, then return here. Keep your link private.'))
+    if(pending||!active)body.append(el('p',destination?.includes('/newbot/')?'Keep the suggested username, confirm creation in Telegram, then start your new bot.':'Open Telegram and tap Start. Follow the instructions there, then return here. Keep your link private.'))
     if(destination)buttons.append(link('Open Telegram',destination))
     else if(pending)body.append(el('p','If you lost your link, cancel this request to start again.'))
    }
    if(connected){
+    if(active&&kind==='shared'&&status.managed_available){
+     const upgrade=telegramURL(status.upgrade_url)
+     if(upgrade?.startsWith('https://t.me/newbot/')){
+      body.append(el('p','Keep the suggested username and confirm within ten minutes. Your shared bot remains connected until creation. Start the new bot to resume notices.'))
+      buttons.append(link('Finish in Telegram',upgrade),button('Cancel upgrade',()=>refresh('cancel-upgrade',{})))
+     }else{
+      buttons.append(button('Create personal Telegram bot',()=>refresh('upgrade',{})))
+     }
+    }
+    if(active)body.append(el('p','Use /research for role matches, /teams for projects, /referrals for introductions and /messages for conversations.'))
     body.append(label)
     buttons.append(button('Save preferences',()=>refresh('preferences',{mode:chooser.value}),true))
     if(kind==='managed')buttons.append(button('Rotate bot token',()=>{
@@ -155,7 +165,7 @@ export function mountConnections(pane,{publicDemo,offline,profile,signal}){
    if(path||JSON.stringify(last)!==JSON.stringify(status))paint(status)
    last=status
    notice.textContent=({preferences:'Notification preferences saved.',disconnect:'Connection removed.',rotate:'Bot token replaced.'})[path]||''
-   if(status.pending||status.connected&&!status.active)timer=setTimeout(()=>refresh(),8000)
+   if(status.pending||status.upgrade_url||status.connected&&!status.active)timer=setTimeout(()=>refresh(),8000)
   }catch(e){
    if(ended||signal.aborted)return
    last=null

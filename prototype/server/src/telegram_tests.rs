@@ -197,7 +197,7 @@ async fn two_managed_bots() {
         .await
         .unwrap();
         assert_eq!(receive.try_recv().unwrap()["chat_id"], actor);
-        for (offset, command) in ["/status", "/activity", "/privacy", "/help"].iter().enumerate() {
+        for (offset, command) in ["/status", "/activity", "/privacy", "/help", "/research", "/teams", "/messages", "/referrals"].iter().enumerate() {
             start["update_id"] = json!(1000000 + offset);
             start["message"]["text"] = json!(command);
             let _ = webhook(State(pool.clone()), config.clone(), Path(link.clone()),
@@ -229,6 +229,26 @@ async fn two_managed_bots() {
     }
     chats.sort();
     assert_eq!(chats, [7, 8]);
+    sqlx::query("UPDATE telegram_links SET kind='shared',username='ManagerBot',bot=NULL,credential=NULL WHERE actor=7")
+        .execute(&pool).await.unwrap();
+    let switch = |path:&str| change(State(pool.clone()),config.clone(),Path(path.to_owned()),
+        accounts[0].1.clone(),Json(json!({})));
+    let _ = switch("upgrade").await.unwrap();
+    let _ = switch("cancel-upgrade").await.unwrap();
+    let state = status(State(pool.clone()),config.clone(),accounts[0].1.clone()).await.unwrap();
+    assert!(state["upgrade_url"].is_null() && state["active"]==true);
+    let res = switch("upgrade").await.unwrap();
+    let name=res["url"].as_str().unwrap().split('?').next().unwrap().rsplit('/').next().unwrap();
+    names.lock().unwrap().insert(777,name.into());
+    let mut wh=HeaderMap::new();
+    wh.insert("x-telegram-bot-api-secret-token",bot.hook("manager").parse().unwrap());
+    for (uid,username) in [(299,"UnrelatedBot"),(300,name)] {
+        let _=webhook(State(pool.clone()),config.clone(),Path("manager".into()),wh.clone(),
+            Json(json!({"update_id":uid,"managed_bot":{"user":{"id":7,"is_bot":false},"bot":{"id":777,"is_bot":true,"username":username}}}))).await.unwrap();
+        let state=status(State(pool.clone()),config.clone(),accounts[0].1.clone()).await.unwrap();
+        if uid==299 {assert!(state["kind"]=="shared" && state["active"]==true);}
+        else {assert!(state["kind"]=="managed" && state["active"]==false && state["mode"]=="live");}
+    }
     for (_, headers) in &accounts {
         let _ = change(
             State(pool.clone()),

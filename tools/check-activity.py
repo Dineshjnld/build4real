@@ -54,6 +54,12 @@ with check_wwaw.preview() as url, sync_playwright() as pw:
                     assert payload==dict(code='abcdef01')
                     state.update(verify=False,url='https://t.me/newbot/managerbot/AgentBot?name=Fixture')
                     return route.fulfill(json={'url':state['url']})
+                if path=='upgrade':
+                    state.update(upgrade_url='https://t.me/newbot/managerbot/AgentBot?name=Fixture')
+                    return route.fulfill(json={'url':state['upgrade_url']})
+                if path=='cancel-upgrade':
+                    state.pop('upgrade_url',None)
+                    return route.fulfill(json={'ok':True})
                 if path=='preferences':
                     assert payload==dict(mode='approval')
                     state.update(payload)
@@ -90,6 +96,12 @@ with check_wwaw.preview() as url, sync_playwright() as pw:
             q('.connection-body select').select_option('approval')
             press('Save preferences')
             expect(q('.own-pane')).to_contain_text('Notification preferences saved.')
+            state.update(kind='shared',managed_available=True,username='ManagerBot')
+            press('Check status')
+            press('Create personal Telegram bot')
+            expect(page.get_by_role('link',name='Finish in Telegram')).to_have_attribute('href','https://t.me/newbot/managerbot/AgentBot?name=Fixture')
+            press('Cancel upgrade')
+            expect(page.get_by_role('button',name='Create personal Telegram bot')).to_be_visible()
             page.once('dialog',lambda d:d.accept())
             press('Disconnect')
             expect(q('.connection-heading')).to_contain_text('Disconnected')

@@ -218,6 +218,10 @@ impl Bot {
             {"command":"start","description":"Connect your workspace"},
             {"command":"status","description":"Check notification mode"},
             {"command":"activity","description":"Review activity in your browser"},
+            {"command":"research","description":"Check current role matches"},
+            {"command":"teams","description":"Find open projects matching your skills"},
+            {"command":"referrals","description":"Review referral conversations"},
+            {"command":"messages","description":"Open your private conversations"},
             {"command":"privacy","description":"Data controls and disconnection"},
             {"command":"help","description":"List commands"},
             {"command":"stop","description":"Mute notifications"}
@@ -312,6 +316,15 @@ async fn status(
     let mut row=sqlx::query_scalar::<_,Value>("SELECT jsonb_build_object('id',id,'mode',mode,'kind',kind,'username',username,'connected',expires IS NULL,'pending',expires IS NOT NULL,'verify',verification IS NOT NULL,'active',active,'error',failure,'confirmed',actor IS NOT NULL AND verification IS NULL) FROM telegram_links WHERE owner_id=$1::uuid AND (expires IS NULL OR expires>now())")
  .bind(who).fetch_optional(&pool).await?.unwrap_or_else(||json!({"connected":false,"active":false,"pending":false,"mode":"silent","kind":null,"username":null}));
     row["managed_available"] = json!(cfg.as_ref().is_some_and(|c| c.manages_bots.load(Ordering::Relaxed)));
+    if row["kind"] == "shared" && row["connected"] == true {
+        let pending = sqlx::query_scalar::<_,String>(
+            "SELECT encode(challenge,'hex') FROM telegram_links WHERE id=$1::uuid
+             AND challenge IS NOT NULL AND changed>now()-interval '10 minutes'")
+            .bind(row["id"].as_str()).fetch_optional(&pool).await?;
+        if let (Some(bot), Some(nonce)) = (cfg.as_ref(), pending) {
+            row["upgrade_url"] = json!(bot.create_url(&nonce));
+        }
+    }
     row["enabled"] = json!(cfg
         .as_ref()
         .is_some_and(|c| c.ready.load(Ordering::Relaxed)));
@@ -340,6 +353,19 @@ async fn change(
     auth::guard_write(&mut tx, &who, &h, action != "disconnect").await?;
     let mut reply = json!({"ok":true});
     match action.as_str() {
+        "upgrade" | "cancel-upgrade" => {
+            let nonce = if action == "upgrade" {
+                let bot = cfg.as_ref().filter(|b| b.ready.load(Ordering::Relaxed)
+                    && b.manages_bots.load(Ordering::Relaxed)).ok_or_else(unavailable)?;
+                let nonce = random::<16>()?;
+                reply["url"] = json!(bot.create_url(&hex::encode(nonce)));
+                Some(nonce.to_vec())
+            } else { None };
+            let updated = sqlx::query("UPDATE telegram_links SET challenge=$2,changed=now()
+                WHERE owner_id=$1::uuid AND active AND kind='shared' AND expires IS NULL")
+                .bind(&who).bind(nonce).execute(&mut *tx).await?;
+            if updated.rows_affected()!=1 {return Err(conflict())}
+        }
         "disconnect" => {
             let old = sqlx::query_as::<_, (String, Option<Vec<u8>>)>(
                 "DELETE FROM telegram_links WHERE owner_id=$1::uuid RETURNING id::text,credential",
@@ -464,22 +490,47 @@ async fn webhook(
                 if linked.rows_affected() == 1 {
                     bot.call(&bot.manager,"sendMessage",json!({"chat_id":actor,"text":format!("Only enter {code} in the Build4Real workspace where you requested this link. Do not share it. Ignore unexpected requests.")})).await?;
                 }
-            } else if matches!(command, "/help" | "/privacy" | "/activity" | "/status") {
-                let linked = sqlx::query_as::<_,(String,Option<Vec<u8>>,String)>(
-                    "SELECT id::text,credential,mode FROM telegram_links
-                     WHERE actor=$1 AND active AND expires IS NULL
+            } else if matches!(command, "/help" | "/privacy" | "/activity" | "/status" | "/research" | "/teams" | "/referrals" | "/messages") {
+                let linked = sqlx::query_as::<_,(String,Option<Vec<u8>>,String,String)>(
+                    "SELECT id::text,credential,mode,owner_id::text FROM telegram_links
+                     WHERE actor=$1 AND active AND expires IS NULL AND EXISTS
+                     (SELECT 1 FROM people p WHERE p.id=owner_id AND p.joined>now()-interval '7 days')
                      AND ((kind='managed' AND id::text=$2) OR (kind='shared' AND $2='manager'))")
                     .bind(actor).bind(&id).fetch_optional(&mut *tx).await?;
-                if let Some((link,enc,mode)) = linked {
+                if let Some((link,enc,mode,owner)) = linked {
                     let token = match enc {
                         Some(e) => bot.open(&link, &e)?,
                         None => bot.manager.clone(),
                     };
                     let (text,path) = match command {
+                        "/research" | "/teams" => {
+                            let teams = command == "/teams";
+                            let count = sqlx::query_scalar::<_,i64>(if teams {
+                                "SELECT count(*) FROM projects p JOIN people a ON a.id=p.owner_id
+                                 WHERE p.stage='open' AND p.owner_id<>$1::uuid AND a.joined>now()-interval '7 days'
+                                 AND NOT referral_blocked(a.id,$1::uuid)
+                                 AND NOT EXISTS(SELECT 1 FROM requests r WHERE r.project_id=p.id AND r.applicant=$1::uuid)
+                                 AND EXISTS(SELECT 1 FROM agent_preferences m JOIN agent_capabilities c USING(owner_id)
+                                   WHERE m.owner_id=$1::uuid AND NOT m.paused AND c.enabled AND lower(c.skill)=lower(p.skill))"
+                            } else {
+                                "SELECT count(*) FROM current_referral_roles j WHERE EXISTS(
+                                 SELECT 1 FROM agent_preferences m JOIN agent_capabilities c USING(owner_id)
+                                 WHERE m.owner_id=$1::uuid AND NOT m.paused AND m.allow_jobs AND c.enabled
+                                 AND EXISTS(SELECT 1 FROM unnest(j.skills) s WHERE lower(s)=lower(c.skill))
+                                 AND c.years BETWEEN coalesce(j.min_years,0) AND coalesce(j.max_years,80))"
+                            }).bind(&owner).fetch_one(&mut *tx).await?;
+                            if teams {
+                                (format!("{count} open tasks match your enabled skills. Review a task before requesting to join."),"projects")
+                            } else {
+                                (format!("{count} indexed roles match an enabled skill and experience range. Check the listing before applying."),"opportunities")
+                            }
+                        }
+                        "/referrals" => ("Review screening questions and introductions in your signed-in workspace.".into(),"messages/referrals"),
+                        "/messages" => ("Open your private team and referral conversations.".into(),"messages"),
                         "/status" => (format!("Notification mode: {mode}. Change it in Connections."), "agent/connections"),
                         "/activity" => ("Open session activity in your signed-in browser. No decision has been made.".into(), "mission"),
                         "/privacy" => ("Build4Real stores your Telegram link and delivery settings. Disconnect in Connections to remove the link. Delete past messages separately in Telegram.".into(), "agent/connections"),
-                        _ => ("Use /status for settings, /activity to review sessions, /privacy for data controls and /stop to mute.".into(), "agent/connections")
+                        _ => ("Find roles with /research and projects with /teams. Open /messages, /referrals or /activity. Use /status for settings, /privacy for data controls and /stop to mute.".into(), "agent")
                     };
                     bot.call(&token,"sendMessage",json!({"chat_id":actor,"text":text,
                         "reply_markup":{"inline_keyboard":[[{"text":"Open Build4Real","url":format!("{}/#{path}",bot.origin)}]]}
@@ -533,14 +584,21 @@ async fn managed(bot: &Bot, tx: &mut Tx<'_>, event: &Value) -> Result<(), Fail> 
     {
         return Ok(());
     }
-    let row=sqlx::query_as::<_,(String,bool)>("SELECT id::text,expires IS NOT NULL FROM telegram_links WHERE actor=$1 AND kind='managed' AND verification IS NULL AND ((bot IS NULL AND expires>now()) OR bot=$2) FOR UPDATE")
+    let row=sqlx::query_as::<_,(String,bool,Option<String>)>("SELECT id::text,expires IS NOT NULL,encode(challenge,'hex') FROM telegram_links WHERE actor=$1 AND verification IS NULL AND
+        ((kind='managed' AND ((bot IS NULL AND expires>now()) OR bot=$2))
+        OR (kind='shared' AND active AND challenge IS NOT NULL AND changed>now()-interval '10 minutes')) FOR UPDATE")
  .bind(actor).bind(bot_id).fetch_optional(&mut **tx).await?;
-    let Some((id, new)) = row else { return Ok(()) };
-    if new && !name.eq_ignore_ascii_case(&format!("B4R_{}Bot", &id[..8])) {
+    let Some((id, new, upgrade)) = row else { return Ok(()) };
+    let prefix = upgrade.as_deref().unwrap_or(&id);
+    if (new || upgrade.is_some()) && !name.eq_ignore_ascii_case(&format!("B4R_{}Bot", &prefix[..8])) {
         return Ok(());
     }
     let enc = bot.provision(&id, bot_id, name, false).await?;
-    sqlx::query("UPDATE telegram_links SET credential=$2,bot=$3,username=$4,expires=NULL,failure=NULL,changed=now() WHERE id=$1::uuid")
+    if upgrade.is_some() {
+        sqlx::query("UPDATE agent_events SET delivery='off' WHERE connection=$1::uuid AND delivery='queued'")
+            .bind(&id).execute(&mut **tx).await?;
+    }
+    sqlx::query("UPDATE telegram_links SET credential=$2,bot=$3,username=$4,expires=NULL,failure=NULL,changed=now(),kind='managed',challenge=NULL,active=CASE WHEN kind='shared' THEN false ELSE active END WHERE id=$1::uuid")
  .bind(&id).bind(enc).bind(bot_id).bind(name).execute(&mut **tx).await?;
     Ok(())
 }
