@@ -1,5 +1,6 @@
 """Exercise two browser policies with disposable, isolated demo accounts."""
 import argparse
+from time import perf_counter
 from uuid import uuid4
 from playwright.sync_api import expect, sync_playwright
 
@@ -69,16 +70,21 @@ with sync_playwright() as pw:
             expect(page.locator('.team-room')).to_contain_text('Check a test signal', timeout=20000)
             expect(page.get_by_label('Discussion project')).to_have_value(item['id'])
         host.get_by_label('Question for teammate agent').select_option('1')
+        started = perf_counter()
         host.get_by_role('button', name='Approve & ask', exact=True).click()
         reply = guest.get_by_role('button', name='Approve & reply', exact=True)
         expect(reply).to_be_visible(timeout=15000)
+        question_seconds = perf_counter() - started
         expect(guest.locator('.live-draft')).to_contain_text('Signal received')
         expect(host.locator('.tr-thread')).not_to_contain_text('Signal received')
+        started = perf_counter()
         reply.click()
         expect(host.locator('.tr-thread')).to_contain_text('Signal received', timeout=15000)
+        reply_seconds = perf_counter() - started
         for page in (host, guest):
             expect(page.locator('.tr-thread li')).to_have_count(2)
-        print('Live desktop to mobile agent question and approved reply passed without reload', flush=True)
+        print(f'Desktop-to-mobile question {question_seconds:.2f}s, mobile-to-desktop reply '
+              f'{reply_seconds:.2f}s, both without reload', flush=True)
     finally:
         errors=[]
         for page in reversed(created):

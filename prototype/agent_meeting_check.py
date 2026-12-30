@@ -73,6 +73,7 @@ with sync_playwright() as pw:
             incoming=host.request.get(BASE+'workspace').json()
             if category=='Referrals':
                 t=incoming['referrals']['threads'][0]
+                expect(guest).to_have_url(HOME+'/#messages/referrals/'+t['id'])
                 assert t['answer']=='I built an offline search app.' and not t['evidence'] and not t['peer']
                 rev=guest.request.get(BASE+'referrals').json()['memory']['revision']
                 api(guest,'respond_screening',id=t['id'],decision='share',revision=rev,topic='testing')
@@ -84,9 +85,15 @@ with sync_playwright() as pw:
             else:
                 p=next(p for p in incoming['projects'] if p['mine'])
                 req=p['requests'][0]
+                expect(guest).to_have_url(HOME+'/#workspace/projects/'+p['id'])
+                expect(guest.locator('.lead-projects')).to_contain_text('pending')
                 assert 'pair on the Flutter task' in req['note'] and req['state']=='pending'
                 api(host,'accept',id=p['id'],revision=p['revision'],request=req['id'])
                 assert next(p for p in guest.request.get(BASE+'workspace').json()['projects'] if p['id']==team['id'])['stage']=='active'
+                guest.reload(wait_until='domcontentloaded')
+                guest.locator('.lead-projects').get_by_role('link',name='Open team discussion').click()
+                expect(guest).to_have_url(HOME+'/#messages/team/'+req['id'])
+                expect(guest.get_by_label('Discussion project')).to_have_value(p['id'])
             print(category,'passed',flush=True)
             if host.locator('#agent-meeting').is_visible():button(host.locator('#agent-meeting'),'Close').click()
         assert not errors,errors

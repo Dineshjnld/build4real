@@ -330,17 +330,18 @@ function form(title,description,fields,payload,submit,after){
   }
   b.disabled=true
   try{
+   let saved
    if(['approve_referral','request_referral','respond_screening','referral_note','offer_referral'].includes(v.op)){
     await confirmReferral(async()=>{
      if(v.op==='referral_note')rememberNote(v.id,v.requestId)
-     const result=await request(v)
+     saved=await request(v)
      if(v.op==='referral_note')finishNote(v.id,v.requestId)
-     return result
+     return saved
     })
-   }else await request(v)
+   }else saved=await request(v)
    $('editor').close();f.replaceChildren()
    await refresh('Saved.')
-   if(after)after()
+   if(after)after(saved)
    window.dispatchEvent(new CustomEvent('b4r:action-saved',{detail:{op:v.op,id:v.id}}))
   }catch(e){$('form-error').textContent=e.message}
   finally{b.disabled=false}
@@ -659,6 +660,11 @@ function card(p){
  const discussion=directory&&member&&discussionAction(p)
  if(discussion)controls.append(discussion)
  else for(const u of p.updates)box.append(para(u.alias+' · '+u.note))
+ if(!directory&&member&&['active','review','shipped'].includes(p.stage)){
+  const inbox=node('a','Open team discussion')
+  inbox.href='#messages/team/'+member.id
+  controls.append(inbox)
+ }
  if(member&&['active','review'].includes(p.stage)){
   if(!discussion)controls.append(button('Post update',()=>form('Team update','Visible to you and your teammate. The thread is deleted when either profile is removed.',[['note','Progress or blocker','area',500]],{...payload,op:'update'},'Post update')))
   if(!p.mine&&p.stage==='active')controls.append(button('Submit work',()=>form('Submit work','The owner reviews this against the first task.',[['evidence','Evidence of completed work','area',500]],{...payload,op:'submit'},'Send for review'),true))
@@ -2427,7 +2433,7 @@ function draw(){
  if(screen==='profile')return showProfile(root,data,{profile,join,account:()=>accountButton.click()})
  if(screen==='workspace'){
   applyPreference()
-  if(location.hash==='#workspace/projects')leadSection='projects'
+  if(location.hash==='#workspace/projects'||location.hash.startsWith('#workspace/projects/'))leadSection='projects'
  }
  if(screen==='projects'&&location.hash.startsWith('#projects/'))return openingPage(root,location.hash.slice(10))
  if(screen==='projects'&&!publicDemo&&data.profile){
@@ -2474,14 +2480,16 @@ function draw(){
   }
   if(leadSection==='projects'){
    const group=node('section',null,'lead-projects')
-   const owned=data.projects.filter(p=>p.mine||p.requests.length)
+   const selectedProject=location.hash.split('/')[2]?.toLowerCase()
+   const owned=data.projects.filter(p=>(p.mine||p.requests.length)&&(!selectedProject||p.id===selectedProject))
    const heading=node('div',null,'lead-head')
-   heading.append(node('h2','My projects and applications'),button('Browse projects',()=>location.hash='projects'))
+   heading.append(node('h2',selectedProject?'Project application':'My projects and applications'),
+    selectedProject?button('All my projects',()=>location.hash='workspace/projects'):button('Browse projects',()=>location.hash='projects'))
    group.append(heading)
    for(const project of owned)cards.append(card(project))
    if(owned.length)group.append(cards)
-   else group.append(para('Join a team or post a project to track your work here.'))
-   suggestedProjects(group)
+   else group.append(para(selectedProject?'This application is unavailable.':'Join a team or post a project to track your work here.'))
+   if(!selectedProject)suggestedProjects(group)
    root.prepend(group)
   }
   root.append(referralDesk())
@@ -3870,7 +3878,8 @@ const cityScout=installScout({
   if(!project||!trigger.isConnected||$('editor').open||!isOpen(offer))throw Error()
   form('Review referral request',offer.job+' · '+affiliation(offer),[
    consent('Share this project and experience with the provider.')
-  ],{op:'request_referral',id:offer.id,revision:memory.revision,record:entry.record},'Send request',()=>location.hash='referrals')
+  ],{op:'request_referral',id:offer.id,revision:memory.revision,record:entry.record},'Send request',
+   result=>{location.hash=result?.id?'messages/referrals/'+result.id:'messages/referrals'})
   const preview=node('div',null,'evidence-preview')
   preview.append(line(offer.skill+' · '+refYears(entry.years)),para(project),line('Only this answer and your experience are shared. Follow-up notes stay private.'))
   $('fields').firstChild.after(preview)
@@ -3880,7 +3889,7 @@ const cityScout=installScout({
   form('Join '+p.name,'Only you and '+p.owner+' can read this introduction.',[
    ['note','Message to the team owner','area',400,toolEnabled(m,'drafts')?draft.slice(0,400):''],
    consent('Share this note and my alias with the project owner.')
-  ],{op:'apply',id:p.id,revision:p.revision},'Send introduction',()=>location.hash='projects')
+  ],{op:'apply',id:p.id,revision:p.revision},'Send introduction',()=>{location.hash='workspace/projects/'+p.id})
  }
 })
 const showMatch=installMatch({request:()=>request(null,false,5000),logRun})
@@ -3905,10 +3914,10 @@ function navigate(){
   cityScout.start()
  }
  const hash=rawHash==='network'?'mission':rawHash
- const thread=hash.match(/^messages\/(referrals|team)\/([\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12})$/i)
- const route=thread||/^(?:workspace\/(?:messages|runs|projects|profile|access)|agent\/(?:exchanges|plan|log|connections)|messages\/(?:referrals|team|agents)|home\/match)$/.test(hash)?hash.split('/')[0]:hash
+ const detail=hash.match(/^(messages\/(?:referrals|team)|workspace\/projects)\/([\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12})$/i)
+ const route=detail||/^(?:workspace\/(?:messages|runs|projects|profile|access)|agent\/(?:exchanges|plan|log|connections)|messages\/(?:referrals|team|agents)|home\/match)$/.test(hash)?hash.split('/')[0]:hash
  screen=['home','agent','messages','profile','projects','referrals','workspace','builders','startups','opportunities',...Object.keys(labRoutes)].includes(route)?route:'discover'
- if(thread?.[1]==='referrals')focusThread=thread[2].toLowerCase()
+ if(detail?.[1]==='messages/referrals')focusThread=detail[2].toLowerCase()
  else if(hash!=='messages/referrals')focusThread=null
  if(screen!=='workspace')deskView=null
  if(screen!=='referrals')referralScope=null

@@ -211,11 +211,13 @@ async fn two_managed_bots() {
     }
     let project=sqlx::query_scalar::<_,String>("INSERT INTO projects(owner_id,name,brief,first_task,skill,minutes,done) VALUES($1::uuid,'test','test','test','test',30,'test') RETURNING id::text")
  .bind(&accounts[0].0).fetch_one(&pool).await.unwrap();
-    sqlx::query("INSERT INTO requests(project_id,applicant,note) VALUES($1::uuid,$2::uuid,'secret payload')").bind(project).bind(&accounts[1].0).execute(&pool).await.unwrap();
+    sqlx::query("INSERT INTO requests(project_id,applicant,note) VALUES($1::uuid,$2::uuid,'secret payload')").bind(&project).bind(&accounts[1].0).execute(&pool).await.unwrap();
     let mut chats = vec![];
     for (_, headers) in &accounts {
         dispatch(&pool, &bot).await.unwrap();
         let notice = receive.try_recv().unwrap();
+        assert_eq!(notice["reply_markup"]["inline_keyboard"][0][0]["url"],
+            format!("{}/#workspace/projects/{project}", bot.origin));
         chats.push(notice["chat_id"].as_i64().unwrap());
         assert!(!notice.to_string().contains("secret payload"));
         let page = events(
