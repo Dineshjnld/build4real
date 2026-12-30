@@ -27,6 +27,22 @@ export function telegramURL(url){
  if(/^https:\/\/t\.me\/newbot\/[A-Za-z0-9_]{5,32}\/[A-Za-z0-9_]{5,32}\?name=[a-zA-Z0-9+_%.-]{1,180}$/.test(url))return url
  return null
 }
+export function telegramAppURL(url){
+ const safe=telegramURL(url)
+ if(!safe)return null
+ const {pathname,searchParams}=new URL(safe)
+ const [,route,manager,username]=pathname.split('/')
+ if(route==='newbot'){
+  const params=new URLSearchParams({manager,username,name:searchParams.get('name')})
+  return 'tg://newbot?'+params
+ }
+ const params=new URLSearchParams({domain:route})
+ if(searchParams.has('start'))params.set('start',searchParams.get('start'))
+ return 'tg://resolve?'+params
+}
+function telegramLinks(label,url){
+ return [link('Open Telegram app',telegramAppURL(url)),link(label,url)]
+}
 async function request(signal,path,payload){
  const res=await fetch('/api/telegram/'+path,{
   signal:AbortSignal.any([signal,AbortSignal.timeout(18000)]),
@@ -117,7 +133,7 @@ export function mountConnections(pane,{publicDemo,offline,profile,signal}){
     body.append(form)
    }else{
     if(pending||!active)body.append(el('p',destination?.includes('/newbot/')?'Keep the suggested username, confirm creation in Telegram, then start your new bot.':'Open Telegram and tap Start. Follow the instructions there, then return here. Keep your link private.'))
-    if(destination)buttons.append(link('Open Telegram',destination))
+    if(destination)buttons.append(...telegramLinks('Open Telegram website',destination))
     else if(pending)body.append(el('p','If you lost your link, cancel this request to start again.'))
    }
    if(connected){
@@ -125,7 +141,7 @@ export function mountConnections(pane,{publicDemo,offline,profile,signal}){
      const upgrade=telegramURL(status.upgrade_url)
      if(upgrade?.startsWith('https://t.me/newbot/')){
       body.append(el('p','Keep the suggested username and confirm within ten minutes. Your shared bot remains connected until creation. Start the new bot to resume notices.'))
-      buttons.append(link('Finish in Telegram',upgrade),button('Cancel upgrade',()=>refresh('cancel-upgrade',{})))
+      buttons.append(...telegramLinks('Finish via Telegram website',upgrade),button('Cancel upgrade',()=>refresh('cancel-upgrade',{})))
      }else{
       buttons.append(button('Create personal Telegram bot',()=>refresh('upgrade',{})))
      }
