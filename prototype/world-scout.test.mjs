@@ -4,6 +4,26 @@ import {scanOpportunities} from './assets/city-scout.js'
 import {spaceWalkers} from './assets/walker-spacing.js'
 import {traffic} from './assets/hyd-traffic.js'
 import {Group} from './assets/three.module.min.js'
+import {loadJobsSnapshot} from './site-actions.js'
+
+test('Concurrent jobs readers share a request and failed snapshots can be retried',async t=>{
+ let calls=0,now=1000
+ t.mock.method(Date,'now',()=>now)
+ t.mock.method(globalThis,'fetch',async path=>{
+  assert.equal(path,'/assets/jobs.json')
+  calls++
+  if(calls===1)return new Response(null,{status:503})
+  return Response.json({jobs:[],boards:[],revision:calls})
+ })
+ const first=loadJobsSnapshot()
+ assert.equal(loadJobsSnapshot(),first)
+ await assert.rejects(first,/Listings unavailable/)
+ const recovered=await loadJobsSnapshot()
+ assert.equal(recovered.revision,2)
+ assert.equal(await loadJobsSnapshot(),recovered)
+ now+=15000
+ assert.equal((await loadJobsSnapshot()).revision,3)
+})
 
 test('Paused traffic avoids buffer uploads and resumes through route loops',t=>{
  const saved=globalThis.maplibregl
