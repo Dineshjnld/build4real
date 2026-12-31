@@ -110,6 +110,10 @@ body.site-view #content .inbox-overview {
   outline: 2px solid #a2efe1;
   outline-offset: 2px;
 }
+body #map-work .explorer .geo:has(#map-fallback:not([hidden])) {
+  height: auto;
+  min-height: 0;
+}
 #map-fallback:not([hidden]) {
   position: relative;
   z-index: 8;
@@ -133,7 +137,7 @@ body.site-view #content .inbox-overview {
 #fallback-offices { margin-top: 1rem; }
 #fallback-offices label { display: block; margin-bottom: .35rem; }
 #fallback-office-select { width: 100%; min-height: 44px; }
-.fallback-office-evidence small { display: block; margin-top: .5rem; }
+.fallback-office-evidence small { display: block; margin-top: .5rem; color: inherit; }
 #hyd-dock .hyd-expand { display: none; }
 @media (max-width: 680px) {
   #map-work #hyd-dock .hyd-expand {

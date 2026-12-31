@@ -139,6 +139,10 @@ with target as url, sync_playwright() as pw:
         expect(panel.get_by_role("link", name="Employer address")).to_have_attribute(
             "href", re.compile(r"^https://www\.infosys\.com/")
         )
+        assert panel.evaluate("""panel => {
+            const note = panel.querySelector('.fallback-office-evidence small');
+            return note.getBoundingClientRect().bottom <= panel.parentElement.getBoundingClientRect().bottom;
+        }"""), "The map container clips the fallback office evidence."
         offices.focus()
         offices.press("ArrowUp")
         expect(offices).to_have_value("Google")
