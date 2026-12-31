@@ -235,11 +235,8 @@ try{
   agentLink.title = label
   agentLink.setAttribute('aria-label', label)
  })
- if(location.protocol==='https:'||document.documentElement.hasAttribute('data-public-demo')){
-  const {setupProviderPicker}=await import('./assets/provider-picker.js')
-  setupProviderPicker(el('agent-app'))
- }
  reviewChat(engine.publisherFundedLLM)
+ el('agent-app').inert=false
  summarize.hidden=!connected
  if(engine.publisherFundedLLM){
   el('bot').querySelector('p').textContent='Chat messages and public results go to OpenAI. Local searches stay here. Leave out personal details.'
@@ -257,6 +254,11 @@ try{
   el('agent-app').dispatchEvent(new Event('assistant-ready'))
  }
  focusChat()
+ if(location.protocol==='https:'||document.documentElement.hasAttribute('data-public-demo')){
+  import('./assets/provider-picker.js').then(({setupProviderPicker})=>{
+   setupProviderPicker(el('agent-app'))
+  }).catch(()=>console.error('Optional provider picker failed to load.'))
+ }
 }catch(e){el('ready').textContent='Assistant unavailable. The local finder still works.';console.error(e)}
 try{
  const {mountWebMCP}=await import('./assets/webmcp-adapter.js')
