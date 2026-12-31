@@ -64,7 +64,7 @@ async function initialize(cpu,signal,remote){
   throw e
  }
 }
-async function ready(signal,remote=false){
+async function ready(signal,remote=location.protocol==='https:'){
  clearTimeout(idle)
  if(engine)return engine
  loading??=initialize(false,signal,remote).finally(()=>{loading=null})
@@ -170,7 +170,7 @@ async function save(blob){
 export function installAdvisor(root){
  const details=document.createElement('details')
  details.id='browser-advisor'
- details.innerHTML='<summary>Browser AI</summary><p>SmolLM2 · 135M · 92 MB · Runs on this device. Loads automatically when opened. The file picker is optional. Only model weights are saved here.</p><a href="https://huggingface.co/bartowski/SmolLM2-135M-Instruct-GGUF/blob/main/SmolLM2-135M-Instruct-Q4_0.gguf" target="_blank" rel="noopener noreferrer">Model source ↗</a><input aria-label="SmolLM2 GGUF" type="file" accept=".gguf"><button>Remove model</button><p role="status"></p>'
+ details.innerHTML='<summary>Browser AI</summary><p>SmolLM2 · 135M · 92 MB · Runs on this device. Opens with your saved model or downloads weights from Hugging Face on the live site. Only model weights are saved here.</p><a href="https://huggingface.co/bartowski/SmolLM2-135M-Instruct-GGUF/blob/09816acd5d99df7be770d85ea30822623dab342c/SmolLM2-135M-Instruct-Q4_0.gguf" target="_blank" rel="noopener noreferrer">Model source ↗</a><input aria-label="SmolLM2 GGUF" type="file" accept=".gguf"><button>Remove model</button><p role="status"></p>'
  const file=details.querySelector('input'),status=details.lastChild
  const remove=details.querySelector('button')
  const getWeights=document.createElement('button')
