@@ -625,6 +625,11 @@ async fn callback(bot: &Bot, tx: &mut Tx<'_>, id: &str, cb: &Value) -> Result<()
         return Ok(());
     };
     let link=sqlx::query_as::<_,(String,Option<Vec<u8>>,String,String,String,String,Option<String>)>("UPDATE agent_events e SET acknowledged=now() FROM telegram_links l WHERE e.event_id::text=$1 AND e.connection=l.id AND l.actor=$2 AND l.active AND e.recipient=l.owner_id AND e.acknowledged IS NULL AND e.created>now()-interval '1 hour' AND ((l.kind='shared' AND $3='manager') OR l.id::text=$3)
+ AND e.delivery='delivered' AND NOT referral_blocked(e.recipient,e.peer)
+ AND EXISTS (SELECT FROM people a, people b WHERE a.id=e.recipient AND b.id=e.peer
+             AND least(a.joined,b.joined)>now()-interval '7 days')
+ AND (e.channel<>'team' OR e.event_type NOT IN ('agent.message.sent','collaboration.accepted')
+      OR EXISTS(SELECT FROM requests r WHERE r.id=e.session_id AND r.state='accepted'))
  RETURNING l.id::text,l.credential,e.summary,e.channel,e.session_id::text,e.event_type,
  (SELECT r.project_id::text FROM requests r WHERE e.channel='team' AND r.id=e.session_id)")
  .bind(event).bind(actor).bind(id).fetch_optional(&mut **tx).await?;

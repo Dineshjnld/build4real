@@ -303,6 +303,32 @@ async fn two_managed_bots() {
         assert_eq!(listing["reply_markup"]["inline_keyboard"].as_array().unwrap().len(), 2);
         assert!(!listing.to_string().contains("private member update"));
     }
+    sqlx::query("INSERT INTO referral_blocks(owner_id,peer,job) VALUES($1::uuid,$2::uuid,'test')")
+        .bind(&accounts[0].0).bind(&accounts[1].0).execute(&pool).await.unwrap();
+    let link = sqlx::query_scalar::<_, String>("SELECT id::text FROM telegram_links WHERE actor=7")
+        .fetch_one(&pool).await.unwrap();
+    let mut headers = HeaderMap::new();
+    headers.insert("x-telegram-bot-api-secret-token", bot.hook(&link).parse().unwrap());
+    let _ = webhook(State(pool.clone()), config.clone(), Path(link.clone()), headers.clone(),
+        Json(json!({"update_id": 1000022, "message": {
+            "from": {"id": 7, "is_bot": false}, "chat": {"type": "private", "id": 7},
+            "text": "/messages"
+        }}))).await.unwrap();
+    let listing = receive.try_recv().unwrap();
+    assert_eq!(listing["reply_markup"]["inline_keyboard"].as_array().unwrap().len(), 1);
+    assert!(!listing.to_string().contains(&request));
+    let callback_data = &notice["reply_markup"]["inline_keyboard"][1][0]["callback_data"];
+    let _ = webhook(State(pool.clone()), config.clone(), Path(link), headers,
+        Json(json!({"update_id": 1000023, "callback_query": {
+            "id": "blocked-receipt", "from": {"id": 7, "is_bot": false},
+            "message": {"chat": {"type": "private", "id": 7}, "message_id": 11},
+            "data": callback_data
+        }}))).await.unwrap();
+    assert!(receive.try_recv().is_err());
+    let acknowledged = sqlx::query_scalar::<_, bool>("SELECT acknowledged IS NOT NULL FROM agent_events WHERE event_id::text=$1")
+        .bind(callback_data.as_str().unwrap().strip_prefix("seen:").unwrap())
+        .fetch_one(&pool).await.unwrap();
+    assert!(!acknowledged);
     sqlx::query("UPDATE telegram_links SET kind='shared',username='ManagerBot',bot=NULL,credential=NULL WHERE actor=7")
         .execute(&pool).await.unwrap();
     let switch = |path:&str| change(State(pool.clone()),config.clone(),Path(path.to_owned()),
