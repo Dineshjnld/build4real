@@ -1,4 +1,5 @@
 """Exercise Hyderabad controls in the public export at phone and desktop sizes."""
+import re
 from playwright.sync_api import expect, sync_playwright
 import check_wwaw
 
@@ -81,6 +82,9 @@ with check_wwaw.preview() as url, sync_playwright() as pw:
     expect(page.locator(".hyd-pin")).to_have_text("Infosys")
     expect(page.locator("#hyd-dock strong")).to_have_text("Pocharam Development Center")
     expect(page.locator("#hyd-dock .hyd-address")).to_contain_text("Medchal–Malkajgiri")
+    expect(page.locator("#city-tour output")).to_have_text(
+        re.compile(r"Street approach · \d+ m from property pin"), timeout=45000
+    )
     page.reload(wait_until="domcontentloaded")
     expect(page.locator(".hyd-pin")).to_have_text("Redwood Software")
     browser.close()
