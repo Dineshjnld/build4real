@@ -532,8 +532,14 @@ async fn webhook(
                         "/privacy" => ("Build4Real stores your Telegram link and delivery settings. Disconnect in Connections to remove the link. Delete past messages separately in Telegram.".into(), "agent/connections"),
                         _ => ("Find roles with /research and projects with /teams. Open /messages, /referrals or /activity. Use /status for settings, /privacy for data controls and /stop to mute.".into(), "agent")
                     };
+                    let mut buttons = if matches!(command, "/messages" | "/referrals") {
+                        thread_buttons(&bot, &mut tx, &owner, command == "/referrals").await?
+                    } else {
+                        Vec::new()
+                    };
+                    buttons.push(json!([{"text":"Open Build4Real","url":format!("{}/#{path}",bot.origin)}]));
                     bot.call(&token,"sendMessage",json!({"chat_id":actor,"text":text,
-                        "reply_markup":{"inline_keyboard":[[{"text":"Open Build4Real","url":format!("{}/#{path}",bot.origin)}]]}
+                        "reply_markup":{"inline_keyboard":buttons}
                     })).await?;
                 }
             } else if matches!(command, "/start" | "/start welcome" | "/stop") {
@@ -633,6 +639,35 @@ async fn callback(bot: &Bot, tx: &mut Tx<'_>, id: &str, cb: &Value) -> Result<()
             "reply_markup":{"inline_keyboard":[[{"text":"Open Build4Real","url":url}]]}})).await;
     }
     Ok(())
+}
+
+async fn thread_buttons(bot: &Bot, tx: &mut Tx<'_>, owner: &str, referrals_only: bool) -> Result<Vec<Value>, Fail> {
+    let threads = sqlx::query_as::<_, (String, String)>(r#"
+        SELECT e.channel,e.session_id::text
+        FROM agent_events e
+        JOIN people peer ON peer.id=e.peer AND peer.joined>now()-interval '7 days'
+        WHERE e.recipient=$1::uuid AND NOT referral_blocked(e.recipient,e.peer)
+        AND (
+          (e.channel='referral' AND EXISTS (
+            SELECT FROM referral_threads t JOIN referral_offers o ON o.id=t.offer
+            WHERE t.id=e.session_id AND
+            ((t.seeker=e.recipient AND o.provider=e.peer) OR (o.provider=e.recipient AND t.seeker=e.peer))
+          )) OR
+          (NOT $2 AND e.channel='team' AND EXISTS (
+            SELECT FROM requests r JOIN projects p ON p.id=r.project_id
+            WHERE r.id=e.session_id AND r.state='accepted' AND
+            ((r.applicant=e.recipient AND p.owner_id=e.peer) OR (p.owner_id=e.recipient AND r.applicant=e.peer))
+          ))
+        )
+        GROUP BY e.channel,e.session_id
+        ORDER BY max(e.sequence) DESC
+        LIMIT 5
+    "#).bind(owner).bind(referrals_only).fetch_all(&mut **tx).await?;
+    Ok(threads.into_iter().enumerate().map(|(index,(channel,session))| {
+        let kind = if channel == "team" { "Team" } else { "Referral" };
+        let url = event_url(bot, &channel, &session, "agent.message.sent", None);
+        json!([{"text":format!("{} · {kind} thread", index+1),"url":url}])
+    }).collect())
 }
 
 fn event_url(bot: &Bot, channel: &str, session: &str, event_type: &str, project: Option<&str>) -> String {

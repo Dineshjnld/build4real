@@ -286,6 +286,23 @@ async fn two_managed_bots() {
         format!("{}/#messages/team/{request}", bot.origin));
     dispatch(&pool, &bot).await.unwrap();
     assert!(receive.try_recv().is_err());
+    for actor in [7, 8] {
+        let link = sqlx::query_scalar::<_, String>("SELECT id::text FROM telegram_links WHERE actor=$1")
+            .bind(actor as i64).fetch_one(&pool).await.unwrap();
+        let mut headers = HeaderMap::new();
+        headers.insert("x-telegram-bot-api-secret-token", bot.hook(&link).parse().unwrap());
+        let _ = webhook(State(pool.clone()), config.clone(), Path(link), headers,
+            Json(json!({"update_id": 1000021, "message": {
+                "from": {"id": actor, "is_bot": false}, "chat": {"type": "private", "id": actor},
+                "text": "/messages"
+            }}))).await.unwrap();
+        let listing = receive.try_recv().unwrap();
+        assert_eq!(listing["chat_id"], actor);
+        assert_eq!(listing["reply_markup"]["inline_keyboard"][0][0]["url"],
+            format!("{}/#messages/team/{request}", bot.origin));
+        assert_eq!(listing["reply_markup"]["inline_keyboard"].as_array().unwrap().len(), 2);
+        assert!(!listing.to_string().contains("private member update"));
+    }
     sqlx::query("UPDATE telegram_links SET kind='shared',username='ManagerBot',bot=NULL,credential=NULL WHERE actor=7")
         .execute(&pool).await.unwrap();
     let switch = |path:&str| change(State(pool.clone()),config.clone(),Path(path.to_owned()),
