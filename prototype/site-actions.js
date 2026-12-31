@@ -1,3 +1,22 @@
+let jobsSnapshot,jobsSnapshotLoadedAt=0
+export function loadJobsSnapshot(){
+ if(!jobsSnapshot||jobsSnapshotLoadedAt&&Date.now()-jobsSnapshotLoadedAt>=15000){
+  jobsSnapshotLoadedAt=0
+  jobsSnapshot=fetch('/assets/jobs.json',{cache:'no-store',signal:AbortSignal.timeout(10000)})
+   .then(async response=>{
+    if(!response.ok)throw Error('Listings unavailable')
+    const data=await response.json()
+    if(!Array.isArray(data.jobs)||!Array.isArray(data.boards))throw Error('Invalid listing snapshot')
+    jobsSnapshotLoadedAt=Date.now()
+    return data
+   }).catch(error=>{
+    jobsSnapshot=null
+    throw error
+   })
+ }
+ return jobsSnapshot
+}
+
 // Employer boards can link to their own application flow. Never follow an
 // arbitrary URL from a job description. Match the provider and the opening ID.
 export function approvedBoardJob(row){

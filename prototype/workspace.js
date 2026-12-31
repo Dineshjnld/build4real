@@ -13,7 +13,7 @@ const browserSearch=true
 import {publicDemo,samples,directoryPlaces,browserBrief} from './assets/public-demo.js'
 import {installShortcuts} from './assets/workbench.js'
 import {selectView,viewLinks} from './assets/navigation.js'
-import {approvedBoardJob,directoryMatcher,loadTerms,original,curated,observeDirectory,clearDirectoryPreview} from './site-actions.js'
+import {approvedBoardJob,directoryMatcher,loadJobsSnapshot,loadTerms,original,curated,observeDirectory,clearDirectoryPreview} from './site-actions.js'
 import {km,withinViewport,nation} from './assets/geo.js'
 import {cityPhoto} from './assets/place-labels.js'
 import {bookmark} from './assets/plan.js'
@@ -2820,7 +2820,7 @@ async function updateRoles(){
   }
  }catch{pages=[]}
  try{
-  const feed=await fetch('/assets/jobs.json',{cache:'no-store',signal:AbortSignal.timeout(5000)}).then(r=>r.json())
+  const feed=await loadJobsSnapshot()
   const missed=feed.boards.filter(s=>!s.available).length
   if(!(Date.now()-Date.parse(feed.checked)<14*86400000))throw Error()
   jobs=feed.jobs.filter(r=>freshCheck(r.checked)&&(!r.deadline||Date.parse(r.deadline)>Date.now())&&approvedBoardJob(r))

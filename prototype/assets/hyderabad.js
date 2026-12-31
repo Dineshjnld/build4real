@@ -1,4 +1,4 @@
-import {approvedBoardJob} from '../site-actions.js'
+import {approvedBoardJob,loadJobsSnapshot} from '../site-actions.js'
 export const offices=[
  {company:'Zenoti',precision:'Building pin',building:'RMZ Futura · Block A',area:'Madhapur',point:[78.3752389655,17.4483737879],
   source:'https://www.zenoti.com/contact-us',pin:'https://myhq.in/office-space-for-rent/rmz-futura-block-a-madhapur'},
@@ -140,9 +140,7 @@ export function district(box,choose){
   feedState='loading'
   populate()
   try{
-   const response=await fetch('/assets/jobs.json',{cache:'no-store',signal:AbortSignal.timeout(15000)})
-   if(!response.ok)throw Error('Listings unavailable')
-   const data=await response.json()
+   const data=await loadJobsSnapshot()
    rows=data.jobs.filter(r=>r?.city==='Hyderabad'&&!r.cached&&approvedBoardJob(r))
    feedState='ready'
   }catch{
