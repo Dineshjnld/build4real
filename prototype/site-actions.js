@@ -77,6 +77,7 @@ export const original=[
  {city:'Vijayawada',name:'Fluentgrid',sector:'Digital infrastructure and energy',careers:'https://fluentgrid.com/jobs/database-engineer-postgresql/'},
  {city:'Visakhapatnam',name:'Miracle Software Systems',sector:'IT services',careers:'https://careers.miraclesoft.com/build-your-career-vizag'},
  {city:'Hyderabad',name:'Skyroot Aerospace',sector:'Launch vehicles',careers:'https://www.skyroot.in/careers'},
+ {city:'Hyderabad',name:'Google',sector:'Technology',careers:'https://www.google.com/about/careers/applications/jobs/results/'},
  {city:'Hyderabad',name:'Darwinbox',careers:'https://www.darwinbox.com/en-us/careers',
   district:{area:'HITEC City',point:[78.38264,17.44155],source:'https://www.darwinbox.com/en-us/contact-us',geo:'https://en.wikipedia.org/wiki/HITEC_City'}},
  {city:'Bengaluru',name:'Zerodha',careers:'https://careers.zerodha.com/',

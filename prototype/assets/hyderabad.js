@@ -13,7 +13,9 @@ export const offices=[
  {company:'Wipro',precision:'Campus pin',building:'Manikonda Development Center',area:'Gachibowli SEZ',point:[78.34324,17.42618],
   source:'https://www.wipro.com/locations/',pin:'https://mapcarta.com/W186440854'},
  {company:'Oracle',precision:'Campus pin',building:'Oracle Campus · Phase 1',area:'HITEC City, Madhapur',point:[78.3737,17.44993],
-  source:'https://www.oracle.com/apac/corporate/contact/field-offices/',pin:'https://mapcarta.com/W90465066'}
+  source:'https://www.oracle.com/apac/corporate/contact/field-offices/',pin:'https://mapcarta.com/W90465066'},
+ {company:'Google',precision:'Campus pin',building:'DivyaSree Omega · Block 1 listed by employer',area:'Kothaguda',point:[78.37302,17.45889],
+  source:'https://about.google/company-info/locations/',pin:'https://www.openstreetmap.org/way/846888935',checked:'2026-12-31'}
 ]
 export function officeFor(item){
  return item.city==='Hyderabad'&&offices.find(o=>o.company===item.label.split(' · ')[0])
@@ -137,7 +139,7 @@ export function district(box,choose){
    nav.scrollLeft=active.offsetLeft-nav.offsetLeft-(nav.clientWidth-active.offsetWidth)/2
    dock.querySelector('strong').textContent=o.building
    dock.querySelector('.hyd-address').textContent=o.area
-   dock.querySelector('.hyd-precision').textContent=o.precision
+   dock.querySelector('.hyd-precision').textContent=o.precision+(o.checked?' · Sources checked '+o.checked:'')
    source.href=o.source;geo.href=o.pin
    pin.textContent=o.company
   },

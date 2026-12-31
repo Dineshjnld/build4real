@@ -34,7 +34,7 @@ with check_wwaw.preview() as url, sync_playwright() as pw:
     expect(search).to_have_value("Hyderabad")
     early.locator("#scout-matches").click()
     expect(early.locator("#pin-breakdown button").filter(has_text="curated office")).to_have_text(
-        "7 curated office pins", timeout=25000
+        "8 curated office pins", timeout=25000
     )
     print("Hyderabad search survived delayed country initialization", flush=True)
     early.close()
@@ -74,6 +74,9 @@ with check_wwaw.preview() as url, sync_playwright() as pw:
     page.goto(url + "#world?office=Redwood+Software", wait_until="domcontentloaded")
     expect(page.locator(".hyd-pin")).to_have_text("Redwood Software")
     expect(page.locator("#hyd-dock .hyd-precision")).to_have_text("Tower pin")
+    page.locator("#hyd-dock nav").get_by_role("button", name="Google", exact=True).click()
+    expect(page.locator(".hyd-pin")).to_have_text("Google")
+    expect(page.locator("#hyd-dock .hyd-precision")).to_contain_text("Campus pin")
     page.reload(wait_until="domcontentloaded")
     expect(page.locator(".hyd-pin")).to_have_text("Redwood Software")
     browser.close()
