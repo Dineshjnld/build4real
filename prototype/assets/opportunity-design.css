@@ -130,3 +130,11 @@ body.site-view #content .inbox-overview {
   color: inherit;
 }
 #map-fallback a:focus-visible { outline: 2px solid #a2efe1; }
+#hyd-dock .hyd-expand { display: none; }
+@media (max-width: 680px) {
+  #map-work #hyd-dock .hyd-expand {
+    display: block;
+    margin-top: .35rem;
+  }
+  #hyd-dock[data-expanded="false"] #hyd-office-details { display: none; }
+}

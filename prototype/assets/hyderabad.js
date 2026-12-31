@@ -58,11 +58,27 @@ export function district(box,choose){
  dock.id='hyd-dock';dock.hidden=true
  dock.innerHTML='<div class="hyd-kicker">HYDERABAD &nbsp; / &nbsp; '+offices.length+' OFFICE PINS · SIMULATED TRAFFIC</div><nav aria-label="Hyderabad offices"></nav><strong></strong><div class="hyd-address"></div><div class="hyd-precision"></div><div class="hyd-links"><a target="_blank" rel="noopener noreferrer">Employer address ↗</a><a target="_blank" rel="noopener noreferrer">Map pin ↗</a></div><a class="hyd-directory" href="#discover">Search the city directory</a><br><small>Hyderabad openings are city-level · Confirm worksite with employer</small>'
  const pin=document.createElement('div')
+ const details=document.createElement('div')
+ details.id='hyd-office-details'
+ const heading=dock.querySelector('strong')
+ for(const child of [...dock.children].slice(3))details.append(child)
+ const toggle=document.createElement('button')
+ toggle.type='button'
+ toggle.className='hyd-expand'
+ toggle.setAttribute('aria-controls',details.id)
+ function compact(expanded){
+  dock.dataset.expanded=String(expanded)
+  toggle.setAttribute('aria-expanded',String(expanded))
+  toggle.textContent=expanded?'Hide office details':'Show office details'
+ }
+ compact(false)
+ toggle.onclick=()=>compact(dock.dataset.expanded!=='true')
+ heading.after(toggle,details)
  pin.className='hyd-pin';pin.hidden=true
  const openings=document.createElement('details')
  const label=document.createElement('summary')
  openings.append(label)
- dock.append(openings)
+ details.append(openings)
  let selected,rows=[],feedState='loading'
  const retry=document.createElement('button')
  retry.type='button'

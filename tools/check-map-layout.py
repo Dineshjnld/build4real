@@ -46,6 +46,14 @@ with check_wwaw.preview() as url, sync_playwright() as pw:
         page.evaluate("document.fonts.ready")
         page.evaluate("new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))")
         check_bounds(page)
+        toggle = page.locator("#hyd-dock .hyd-expand")
+        if width <= 680:
+            expect(toggle).to_have_attribute("aria-expanded", "false")
+            expect(page.locator("#hyd-office-details")).to_be_hidden()
+            compact_height = page.locator("#hyd-dock").bounding_box()["height"]
+            toggle.click()
+            expect(toggle).to_have_attribute("aria-expanded", "true")
+            assert page.locator("#hyd-dock").bounding_box()["height"] > compact_height
         expect(page.locator("#hyd-dock .hyd-precision")).to_have_text("Building pin")
         expect(page.locator("#hyd-dock .hyd-directory")).to_have_attribute("href", "#discover")
         summary = page.locator("#hyd-dock summary")
@@ -53,6 +61,9 @@ with check_wwaw.preview() as url, sync_playwright() as pw:
         expect(page.locator("#hyd-dock details")).to_have_attribute("open", "")
         check_bounds(page)
         summary.click()
+        if width <= 680:
+            toggle.click()
+            expect(page.locator("#hyd-office-details")).to_be_hidden()
         for label in ("Inbox", "Referrals", "My Agent"):
             page.get_by_role("navigation", name="Map shortcuts").get_by_role(
                 "link", name=label, exact=True
