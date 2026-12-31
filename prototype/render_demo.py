@@ -32,16 +32,13 @@ def main():
         raise RuntimeError("Configure B4R_DB with the restricted external Postgres role.")
     database_url = tls_database_url(database_url)
 
-    # The feed worker has a separate login and can write only referral_catalog.
-    # If it is not configured, keep serving the last imported catalog.
-    if os.environ.get("B4R_FEED_DB"):
+    # Container deployments refresh the catalog in the background worker below.
+    if os.environ.get("B4R_FEED_DB") and os.environ.get("B4R_RENDER") != "1":
         try:
             from referral_catalog import update
             update()
         except (OSError, RuntimeError, subprocess.TimeoutExpired, ValueError):
             print("Referral catalog refresh failed; existing data was retained.", flush=True)
-    else:
-        print("Referral catalog refresh skipped; B4R_FEED_DB is not configured.", flush=True)
 
     env = {
         key: os.environ[key]

@@ -19,9 +19,12 @@ if __name__=='__main__':
     while True:
         try:
             refresh()
-            if os.environ.get('B4R_FEED_DB'):
-                from referral_catalog import update
-                update()
         except Exception as exc:
             print('Employer refresh failed',type(exc).__name__,flush=True)
+        if os.environ.get('B4R_FEED_DB'):
+            try:
+                from referral_catalog import update
+                update()
+            except Exception as exc:
+                print('Referral catalog refresh failed',type(exc).__name__,flush=True)
         time.sleep(3600)
