@@ -1,9 +1,17 @@
-"""Check projected map labels during camera changes in the public export."""
+"""Check projected map labels during camera changes locally or on a deployed host."""
+import argparse
+from contextlib import nullcontext
+
 from playwright.sync_api import expect, sync_playwright
 import check_wwaw
 
 
-with check_wwaw.preview() as base, sync_playwright() as pw:
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--base", help="Deployed HTTPS origin. Defaults to the local static export.")
+args = parser.parse_args()
+target = nullcontext(args.base.rstrip("/") + "/") if args.base else check_wwaw.preview()
+
+with target as base, sync_playwright() as pw:
     browser = pw.chromium.launch(args=["--enable-unsafe-swiftshader"])
     for width, height in ((390, 844), (1440, 900)):
         page = browser.new_page(viewport={"width": width, "height": height}, reduced_motion="reduce")
@@ -37,7 +45,7 @@ with check_wwaw.preview() as base, sync_playwright() as pw:
             page.wait_for_function(check, timeout=10000)
             print("No label intersections", width, movement, flush=True)
         page.emulate_media(reduced_motion="no-preference")
-        for office in ("Zenoti", "Microsoft", "Amazon"):
+        for office in ("Zenoti", "Microsoft", "Amazon", "Infosys"):
             page.locator("#hyd-dock nav").get_by_role("button", name=office, exact=True).click()
             expect(page.locator(".hyd-pin")).to_have_text(office)
             expect(page.locator(".city-actors.models-ready")).to_be_visible(timeout=45000)
