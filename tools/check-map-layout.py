@@ -34,8 +34,17 @@ with check_wwaw.preview() as url, sync_playwright() as pw:
     expect(early.locator("#country")).to_have_value("IN")
     expect(search).to_have_value("Hyderabad")
     early.locator("#scout-matches").click()
-    expect(early.locator("#pin-breakdown button").filter(has_text="curated office")).to_have_text(
-        "9 curated office pins", timeout=25000
+    curated = early.locator("#pin-breakdown button").filter(has_text="curated office")
+    expect(curated).to_have_text("9 curated office pins", timeout=25000)
+    curated.click()
+    expect(early.locator("#company-group-note")).to_contain_text("1 building pin · 6 campus pins · 2 tower pins")
+    early.locator("#company-group-query").fill("Pocharam")
+    expect(early.locator("#company-group-count")).to_have_text("1 of 9 companies")
+    early.locator("#company-group-rows").get_by_role("button", name=re.compile("Infosys.*Campus pin")).click()
+    profile = early.locator("#company-profile")
+    expect(profile).to_contain_text("Pocharam Development Center · Campus pin")
+    expect(profile.get_by_role("link", name="View on opportunity map")).to_have_attribute(
+        "href", "#world?office=Infosys"
     )
     print("Hyderabad search survived delayed country initialization", flush=True)
     early.close()

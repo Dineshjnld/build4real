@@ -2948,16 +2948,19 @@ function showCompanyGroup(rows,title,zoom,placementNote){
  $('closer-zoom').hidden=!zoom
  $('closer-zoom').onclick=()=>{dialog.close();zoom?.()}
  search.value=''
- const sorted=[...rows].sort((a,b)=>a.name.localeCompare(b.name))
+ const sorted=[...rows].sort((a,b)=>a.name.localeCompare(b.name)).map(s=>({
+  company:s,office:officeFor({city:s.city,label:s.name})
+ }))
  search.oninput=()=>{
   const term=search.value.trim().toLowerCase()
-  const matches=sorted.filter(s=>[s.name,s.district?.area,s.lead?.area,s.city,s.sector].join(' ').toLowerCase().includes(term))
+  const matches=sorted.filter(({company:s,office})=>[s.name,office?.area,office?.building,office?.precision,
+   s.district?.area,s.lead?.area,s.city,s.sector].join(' ').toLowerCase().includes(term))
   $('company-group-count').textContent=matches.length+' of '+rows.length+(rows.length===1?' company':' companies')
   root.scrollTop=0
-  paged(root,matches,s=>{
+  paged(root,matches,({company:s,office})=>{
    const row=button('',()=>showCompany(s))
-   const area=s.district?.area||s.lead?.area||s.city
-   row.append(companyMark(s),node('strong',s.name),line([area,s.sector?.replace(/,\s*/g,', ')].filter(Boolean).join(' · ')))
+   const area=office?.area||s.district?.area||s.lead?.area||s.city
+   row.append(companyMark(s),node('strong',s.name),line([area,office?.precision,s.sector?.replace(/,\s*/g,', ')].filter(Boolean).join(' · ')))
    return row
   },24)
  }
@@ -2978,13 +2981,24 @@ function showCompany(s){
  actions.append(button('Explore referrals',()=>referralsFor(s.name,s.city)))
  const office=officeFor({city:s.city,label:s.name})
  if(office){
-  const mapLink=node('a','Open '+office.precision.toLowerCase()+' in 3D')
+  const mapLink=node('a','View on opportunity map')
   mapLink.href=officeRoute(office)
   actions.append(mapLink)
  }
  info.append(actions)
+ if(office){
+  const details=node('div',null,'district-info')
+  details.append(node('b',office.building+' · '+office.precision),line(office.area),
+   line('Hyderabad job listings may use a different worksite.'))
+  if(office.checked)details.append(line('Sources checked '+office.checked))
+  for(const [label,url] of [['Employer address ↗',office.source],['Map pin ↗',office.pin]]){
+   const a=node('a',label)
+   a.href=url;a.target='_blank';a.rel='noopener noreferrer';details.append(a)
+  }
+  info.append(details)
+ }
  if(s.summary)info.append(para(s.summary))
- if(s.district){
+ if(!office&&s.district){
   const d=s.district
   const details=node('div',null,'district-info')
   details.append(node('b',d.area+' · Neighbourhood only'))
@@ -3006,7 +3020,7 @@ function showCompany(s){
     },true))
   }
   info.append(details)
- }else if(s.lead?.point){
+ }else if(!office&&s.lead?.point){
   const details=node('div',null,'district-info')
   details.append(node('b',(s.lead.area||s.city)+' · Approximate area'),line('Directory coordinates. Confirm the office address with the company.'))
   if(screen==='discover'&&searchedCity===s.city&&$('streets').checked){
@@ -3557,9 +3571,15 @@ function renderScout(visible,counts){
    else if(companyPoint(s))mapped.push(s)
    else other.push(s)
   }
-  if(officePins.length)breakdown.append(button(officePins.length+' curated office '+(officePins.length===1?'pin':'pins'),
-   ()=>showCompanyGroup(officePins,'Hyderabad office pins',undefined,
-    'Open a company to visit its building, tower or campus. Job listings cover Hyderabad.')))
+  if(officePins.length)breakdown.append(button(officePins.length+' curated office '+(officePins.length===1?'pin':'pins'),()=>{
+   const precisionCounts=new Map()
+   for(const s of officePins){
+    const kind=officeFor({city:s.city,label:s.name}).precision.toLowerCase()
+    precisionCounts.set(kind,(precisionCounts.get(kind)||0)+1)
+   }
+   const coverage=[...precisionCounts].sort().map(([kind,count])=>count+' '+kind+(count===1?'':'s')).join(' · ')
+   showCompanyGroup(officePins,'Hyderabad office pins',undefined,coverage+'. Job listings cover Hyderabad.')
+  }))
   if(mapped.length)breakdown.append(button(mapped.length+' mapped by area',()=>showCompanyGroup(mapped,(city||'Selection')+' · Area pins')))
   if(other.length)breakdown.append(button(other.length+' city only',()=>showCompanyGroup(other,(city||'Selection')+' · City only')))
  }
