@@ -116,12 +116,12 @@ def main():
             "B4R_REVIEW_DB_PASSWORD": secrets.token_urlsafe(32),
             "B4R_FEED_DB_PASSWORD": secrets.token_urlsafe(32),
         }
-        expected = [f"{n:04}" for n in range(1, 12)]
+        expected = [f"{n:04}" for n in range(1, 13)]
         first = apply_migrations(connection, passwords)
         second = apply_migrations(connection, passwords)
         if first != expected or second != expected:
             raise AssertionError("Migration sequence was not complete and repeatable.")
-        print("Migrations 0001-0011 applied twice.", flush=True)
+        print("Migrations 0001-0012 applied twice.", flush=True)
         if "--http" in sys.argv:
             target = Path(os.environ.get("CARGO_TARGET_DIR", ROOT / "prototype/server/target"))
             binary = target / "debug/examples" / ("http_fixture.exe" if os.name == "nt" else "http_fixture")
@@ -480,7 +480,7 @@ def main():
             raise AssertionError("Restricted-role account deletion left owner data or damaged a peer project.")
         print("Restricted-role account deletion cleared owned data and WebAuthn flow while preserving login flow and peer project.", flush=True)
 
-        print("Temporary PostgreSQL integration passed: migrations 0001-0011 repeat; startup grants valid; auth flow single-use and size-limited; auth-start and GitHub quotas capped; account deletion cascades validated.")
+        print("Temporary PostgreSQL integration passed: migrations 0001-0012 repeat; startup grants valid; auth flow single-use and size-limited; auth-start and GitHub quotas capped; account deletion cascades validated.")
     finally:
         if started:
             subprocess.run(

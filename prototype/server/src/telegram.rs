@@ -638,7 +638,7 @@ async fn callback(bot: &Bot, tx: &mut Tx<'_>, id: &str, cb: &Value) -> Result<()
 fn event_url(bot: &Bot, channel: &str, session: &str, event_type: &str, project: Option<&str>) -> String {
     let path = if channel == "referral" {
         format!("messages/referrals/{session}")
-    } else if event_type == "collaboration.accepted" {
+    } else if matches!(event_type, "collaboration.accepted" | "agent.message.sent") {
         format!("messages/team/{session}")
     } else if let Some(project) = project {
         format!("workspace/projects/{project}")
@@ -680,9 +680,12 @@ async fn dispatch(pool: &PgPool, bot: &Bot) -> Result<(), Fail> {
  LEFT JOIN requests r ON e.channel='team' AND r.id=e.session_id
  WHERE e.delivery='queued' AND e.due<=now() AND e.created>now()-interval '1 day'
  AND l.active AND l.mode<>'silent' AND least(a.joined,b.joined)>now()-interval '7 days'
+ AND (e.channel<>'team' OR e.event_type<>'agent.message.sent' OR (r.state='accepted' AND l.mode='live'))
  AND NOT referral_blocked(e.recipient,e.peer)
  AND NOT EXISTS(SELECT 1 FROM agent_events p WHERE p.connection=l.id AND p.delivery='queued'
-                AND p.sequence<e.sequence AND p.created>now()-interval '1 day' AND NOT referral_blocked(p.recipient,p.peer))
+                AND p.sequence<e.sequence AND p.created>now()-interval '1 day' AND NOT referral_blocked(p.recipient,p.peer)
+                AND (p.channel<>'team' OR p.event_type<>'agent.message.sent' OR
+                     (l.mode='live' AND EXISTS(SELECT FROM requests m WHERE m.id=p.session_id AND m.state='accepted'))))
  ORDER BY e.sequence LIMIT 1 FOR UPDATE OF l,e SKIP LOCKED"#).fetch_optional(&mut *tx).await?;
     let Some((event, link, enc, actor, summary, channel, attempts, approval, session, event_type, project)) = item else {
         return Ok(());

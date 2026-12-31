@@ -270,6 +270,22 @@ async fn two_managed_bots() {
     }
     chats.sort();
     assert_eq!(chats, [7, 8]);
+    let request = sqlx::query_scalar::<_, String>("UPDATE requests SET state='accepted' WHERE project_id::text=$1 RETURNING id::text")
+        .bind(&project).fetch_one(&pool).await.unwrap();
+    for _ in 0..2 {
+        dispatch(&pool, &bot).await.unwrap();
+        let _ = receive.try_recv().unwrap();
+    }
+    sqlx::query("INSERT INTO updates(project_id,author_id,note) VALUES($1::uuid,$2::uuid,'private member update')")
+        .bind(&project).bind(&accounts[1].0).execute(&pool).await.unwrap();
+    dispatch(&pool, &bot).await.unwrap();
+    let notice = receive.try_recv().unwrap();
+    assert_eq!(notice["chat_id"], 7);
+    assert_eq!(notice["text"], "New private team update.");
+    assert_eq!(notice["reply_markup"]["inline_keyboard"][0][0]["url"],
+        format!("{}/#messages/team/{request}", bot.origin));
+    dispatch(&pool, &bot).await.unwrap();
+    assert!(receive.try_recv().is_err());
     sqlx::query("UPDATE telegram_links SET kind='shared',username='ManagerBot',bot=NULL,credential=NULL WHERE actor=7")
         .execute(&pool).await.unwrap();
     let switch = |path:&str| change(State(pool.clone()),config.clone(),Path(path.to_owned()),
