@@ -58,6 +58,8 @@ async fn two_managed_bots() {
         String,
     >::new()));
     let registry = names.clone();
+    let reject_next_delivery = Arc::new(AtomicBool::new(false));
+    let reject_delivery = reject_next_delivery.clone();
     let (send, mut receive) = tokio::sync::mpsc::channel::<Value>(20);
     let mock = Router::new().route(
         "/{token}/{method}",
@@ -65,6 +67,7 @@ async fn two_managed_bots() {
             move |Path((token, method)): Path<(String, String)>, Json(v): Json<Value>| {
                 let names = registry.clone();
                 let send = send.clone();
+                let reject = reject_delivery.clone();
                 async move {
                     let result = match method.as_str() {
                         "getManagedBotToken" => json!(format!(
@@ -78,6 +81,9 @@ async fn two_managed_bots() {
                         }
                         "getManagedBotAccessSettings" => json!({"is_access_restricted":true}),
                         "sendMessage" | "editMessageText" => {
+                            if method == "sendMessage" && reject.swap(false, Ordering::Relaxed) {
+                                return Json(json!({"ok":false,"error_code":503}));
+                            }
                             send.send(v).await.unwrap();
                             json!(true)
                         }
@@ -287,6 +293,29 @@ async fn two_managed_bots() {
         format!("{}/#messages/team/{request}", bot.origin));
     dispatch(&pool, &bot).await.unwrap();
     assert!(receive.try_recv().is_err());
+    sqlx::query("INSERT INTO updates(project_id,author_id,note) VALUES($1::uuid,$2::uuid,'retry test')")
+        .bind(&project).bind(&accounts[1].0).execute(&pool).await.unwrap();
+    let link = sqlx::query_scalar::<_, String>("SELECT id::text FROM telegram_links WHERE actor=7")
+        .fetch_one(&pool).await.unwrap();
+    let event = sqlx::query_scalar::<_, String>("SELECT event_id::text FROM agent_events WHERE connection=$1::uuid ORDER BY sequence DESC LIMIT 1")
+        .bind(&link).fetch_one(&pool).await.unwrap();
+    reject_next_delivery.store(true, Ordering::Relaxed);
+    dispatch(&pool, &bot).await.unwrap();
+    let state = sqlx::query_as::<_, (String, i32, bool)>("SELECT delivery,attempts,due>now() FROM agent_events WHERE event_id::text=$1")
+        .bind(&event).fetch_one(&pool).await.unwrap();
+    assert_eq!(state, ("queued".to_string(), 1, true));
+    dispatch(&pool, &bot).await.unwrap();
+    assert!(receive.try_recv().is_err());
+    sqlx::query("UPDATE agent_events SET due=now() WHERE event_id::text=$1")
+        .bind(&event).execute(&pool).await.unwrap();
+    let (first, second) = tokio::join!(dispatch(&pool, &bot), dispatch(&pool, &bot));
+    first.unwrap();
+    second.unwrap();
+    assert_eq!(receive.try_recv().unwrap()["chat_id"], 7);
+    assert!(receive.try_recv().is_err());
+    let state = sqlx::query_as::<_, (String, i32)>("SELECT delivery,attempts FROM agent_events WHERE event_id::text=$1")
+        .bind(&event).fetch_one(&pool).await.unwrap();
+    assert_eq!(state, ("delivered".to_string(), 2));
     for actor in [7, 8] {
         let link = sqlx::query_scalar::<_, String>("SELECT id::text FROM telegram_links WHERE actor=$1")
             .bind(actor as i64).fetch_one(&pool).await.unwrap();
