@@ -89,8 +89,15 @@ with check_wwaw.preview() as url, sync_playwright() as pw:
         id:'test-role',kind:'job',label:'Infosys · Software Engineer',city:'Hyderabad'
     }}))""")
     expect(page.locator(".city-destination")).to_contain_text("Worksite unconfirmed")
+    zoom_out = page.locator("#atlas").get_by_role("button", name="Zoom out", exact=True)
+    for _ in range(5):
+        zoom_out.click()
+        page.wait_for_timeout(350)
+    expect(page.locator("#city-tour output")).to_have_text(
+        "Zoom in to find a street approach.", timeout=10000
+    )
     page.reload(wait_until="domcontentloaded")
-    expect(page.locator(".hyd-pin")).to_have_text("Redwood Software")
+    expect(page.locator(".hyd-pin")).to_have_text("Redwood Software", timeout=20000)
     browser.close()
     browser = pw.chromium.launch(args=["--disable-webgl", "--disable-webgl2"])
     for width, height in [(320, 568), (390, 844), (844, 390), (1440, 900)]:

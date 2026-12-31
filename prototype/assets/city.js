@@ -335,7 +335,7 @@ export function installCity(map,box,streets,tilt,reset,manual){
   if(move)frame=requestAnimationFrame(render)
   if(move&&tracking&&time>=nextShot&&!map.isMoving())shot()
  }
- function place(){
+ function place(settled=false){
   if(!active||!streets.checked||map.getZoom()<14||map.isMoving())return
   if(!map.getStyle()?.layers?.length)return
   if(office)tintDistrict()
@@ -357,7 +357,9 @@ export function installCity(map,box,streets,tilt,reset,manual){
    }
   }
   if(path)render(performance.now())
-  if(!origin&&office)out.textContent=path?'Street approach · '+path.gap+' m from property pin':'Finding connected streets near '+office.company+'…'
+  if(!origin&&office)out.textContent=path?'Street approach · '+path.gap+' m from property pin'
+   :settled?'No connected street approach in view. Pan or zoom to try again.'
+   :'Finding connected streets near '+office.company+'…'
   else if(!origin)out.textContent=path?'Roaming preview · '+(placeName?'Near '+placeName:'Mapped streets'):'Loading routes · Pan or zoom if empty'
  }
  function stop(){
@@ -510,7 +512,11 @@ export function installCity(map,box,streets,tilt,reset,manual){
  }
  map.on('move',()=>{
   if(!active||!path)return
-  if(map.getZoom()<14){clear();return}
+  if(map.getZoom()<14){
+   clear()
+   if(!origin)out.textContent='Zoom in to find a street approach.'
+   return
+  }
   render(performance.now())
  })
  map.on('styledata',()=>{if(active&&!streets.checked)end()})
@@ -521,7 +527,7 @@ export function installCity(map,box,streets,tilt,reset,manual){
   }))clear()
   place()
  })
- map.on('idle',place)
+ map.on('idle',()=>place(true))
  let settle
  map.on('sourcedata',e=>{
   if(!active||path||!office||e.sourceId!=='openmaptiles')return
