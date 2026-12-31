@@ -207,6 +207,28 @@ async fn two_managed_bots() {
             assert!(reply["reply_markup"]["inline_keyboard"][0][0]["url"]
                 .as_str().unwrap().starts_with(&format!("{}/#", bot.origin)));
         }
+        start["update_id"] = json!(1000010);
+        start["message"]["text"] = json!("/stop");
+        let _ = webhook(State(pool.clone()), config.clone(), Path(link.clone()),
+            wh.clone(), Json(start.clone())).await.unwrap();
+        assert_eq!(receive.try_recv().unwrap()["chat_id"], actor);
+        let state = status(State(pool.clone()), config.clone(), h.clone()).await.unwrap();
+        assert_eq!(state["mode"], "silent");
+        assert_eq!(state["active"], true);
+        sqlx::query("UPDATE telegram_links SET active=false,failure='Bot access revoked' WHERE id::text=$1")
+            .bind(&link).execute(&pool).await.unwrap();
+        for (update_id, command) in [(1000011, "/stop"), (1000012, "/start welcome")] {
+            start["update_id"] = json!(update_id);
+            start["message"]["text"] = json!(command);
+            let _ = webhook(State(pool.clone()), config.clone(), Path(link.clone()),
+                wh.clone(), Json(start.clone())).await.unwrap();
+            assert!(receive.try_recv().is_err());
+            let state = status(State(pool.clone()), config.clone(), h.clone()).await.unwrap();
+            assert_eq!(state["active"], false);
+            assert_eq!(state["error"], "Bot access revoked");
+        }
+        sqlx::query("UPDATE telegram_links SET active=true,failure=NULL,mode='live' WHERE id::text=$1")
+            .bind(&link).execute(&pool).await.unwrap();
         accounts.push((owner, h));
     }
     let project=sqlx::query_scalar::<_,String>("INSERT INTO projects(owner_id,name,brief,first_task,skill,minutes,done) VALUES($1::uuid,'test','test','test','test',30,'test') RETURNING id::text")

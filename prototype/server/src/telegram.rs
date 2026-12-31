@@ -537,7 +537,7 @@ async fn webhook(
                     })).await?;
                 }
             } else if matches!(command, "/start" | "/start welcome" | "/stop") {
-                if let Some((link,enc))=sqlx::query_as::<_,(String,Option<Vec<u8>>)>("UPDATE telegram_links SET active=true,mode=CASE WHEN $3 THEN 'silent' ELSE mode END WHERE actor=$1 AND expires IS NULL AND ((kind='managed' AND id::text=$2) OR (kind='shared' AND $2='manager')) RETURNING id::text,credential")
+                if let Some((link,enc))=sqlx::query_as::<_,(String,Option<Vec<u8>>)>("UPDATE telegram_links SET active=active OR NOT $3,mode=CASE WHEN $3 THEN 'silent' ELSE mode END WHERE actor=$1 AND expires IS NULL AND failure IS NULL AND (active OR NOT $3) AND ((kind='managed' AND id::text=$2) OR (kind='shared' AND $2='manager')) RETURNING id::text,credential")
     .bind(actor).bind(&id).bind(command=="/stop").fetch_optional(&mut *tx).await?{
      let token=match enc{Some(e)=>bot.open(&link,&e)?,None=>bot.manager.clone()};
      bot.call(&token,"sendMessage",json!({"chat_id":actor,"text":if command=="/stop"{"Notifications muted."}else{"Build4Real is connected. Use /stop to mute. Review proposals and permissions in your web workspace."}})).await?;
