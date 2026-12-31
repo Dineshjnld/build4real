@@ -104,6 +104,8 @@ export function mountConnections(pane,{publicDemo,offline,profile,signal}){
    }))
    return
   }
+  if(status.team_updates_available===false)body.append(el('p',
+   'Telegram can open team conversations. New team messages are available in the website inbox until this server enables Telegram delivery.'))
   const chooser=el('select')
   const label=el('label','Notifications')
   for(const [id,text] of Object.entries(modes))chooser.add(new Option(text,id))

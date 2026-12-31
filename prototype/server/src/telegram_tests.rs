@@ -216,6 +216,7 @@ async fn two_managed_bots() {
         let state = status(State(pool.clone()), config.clone(), h.clone()).await.unwrap();
         assert_eq!(state["mode"], "silent");
         assert_eq!(state["active"], true);
+        assert_eq!(state["team_updates_available"], true);
         sqlx::query("UPDATE telegram_links SET active=false,failure='Bot access revoked' WHERE id::text=$1")
             .bind(&link).execute(&pool).await.unwrap();
         for (update_id, command) in [(1000011, "/stop"), (1000012, "/start welcome")] {

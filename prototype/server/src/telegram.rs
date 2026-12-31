@@ -328,6 +328,11 @@ async fn status(
     row["enabled"] = json!(cfg
         .as_ref()
         .is_some_and(|c| c.ready.load(Ordering::Relaxed)));
+    row["team_updates_available"] = json!(row["enabled"] == true
+        && sqlx::query_scalar::<_, bool>("SELECT EXISTS (
+            SELECT FROM pg_catalog.pg_trigger WHERE tgrelid='public.updates'::regclass
+              AND tgname='relay_team_update' AND tgenabled IN ('O','A')
+        )").fetch_one(&pool).await?);
     row["url"] = if let Some(name) = row["username"].as_str() {
         json!(format!("https://t.me/{name}?start=welcome"))
     } else if row["confirmed"] == true && row["kind"] == "managed" {
