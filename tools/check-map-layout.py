@@ -1,4 +1,6 @@
-"""Exercise Hyderabad controls in the public export at phone and desktop sizes."""
+"""Exercise Hyderabad map controls locally or on a deployed host."""
+import argparse
+from contextlib import nullcontext
 import re
 from playwright.sync_api import expect, sync_playwright
 import check_wwaw
@@ -18,7 +20,12 @@ def check_bounds(page):
         boxes.append((selector, x, y, right, bottom))
 
 
-with check_wwaw.preview() as url, sync_playwright() as pw:
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--base", help="Deployed HTTPS origin. Defaults to the local static export.")
+args = parser.parse_args()
+target = nullcontext(args.base.rstrip("/") + "/") if args.base else check_wwaw.preview()
+
+with target as url, sync_playwright() as pw:
     browser = pw.chromium.launch(args=["--enable-unsafe-swiftshader"])
     early = browser.new_page(viewport={"width": 390, "height": 844})
     delayed_countries = []
