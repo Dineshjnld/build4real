@@ -1,7 +1,9 @@
 FROM rust:1.95-bookworm AS build
 WORKDIR /src
-COPY prototype/server/ ./server/
-COPY prototype/assets/ ./assets/
+# Only assets embedded by Rust belong before the compiler layer.
+COPY prototype/server/Cargo.toml prototype/server/Cargo.lock ./server/
+COPY prototype/server/src/ ./server/src/
+COPY prototype/assets/hubs.json prototype/assets/roles.json ./assets/
 COPY prototype/agent-manifest.json prototype/build4real.network.json ./
 ENV CARGO_INCREMENTAL=0
 RUN cargo build --release --manifest-path server/Cargo.toml --locked -j 2
