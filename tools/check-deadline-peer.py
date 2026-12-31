@@ -1,10 +1,16 @@
 """Run the actual published Deadline Desk graph in a browser with scripted model choices."""
+import argparse
+from contextlib import nullcontext
 from datetime import datetime, timezone
 from playwright.sync_api import sync_playwright
 from check_wwaw import preview
 
 peer = 'https://deadline-desk-agent.pages.dev'
-with preview() as base, sync_playwright() as pw:
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--base", help="Deployed HTTPS origin. Defaults to the local static export.")
+args = parser.parse_args()
+target = nullcontext(args.base.rstrip("/") + "/") if args.base else preview()
+with target as base, sync_playwright() as pw:
     browser = pw.chromium.launch(channel='chrome')
     page = browser.new_page(service_workers='block')
     calls = []
