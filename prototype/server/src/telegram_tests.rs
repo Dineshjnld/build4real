@@ -303,6 +303,24 @@ async fn two_managed_bots() {
         assert_eq!(listing["reply_markup"]["inline_keyboard"].as_array().unwrap().len(), 2);
         assert!(!listing.to_string().contains("private member update"));
     }
+    sqlx::query("INSERT INTO updates(project_id,author_id,note) VALUES($1::uuid,$2::uuid,'queued before mute')")
+        .bind(&project).bind(&accounts[1].0).execute(&pool).await.unwrap();
+    let link = sqlx::query_scalar::<_, String>("SELECT id::text FROM telegram_links WHERE actor=7")
+        .fetch_one(&pool).await.unwrap();
+    let mut headers = HeaderMap::new();
+    headers.insert("x-telegram-bot-api-secret-token", bot.hook(&link).parse().unwrap());
+    let _ = webhook(State(pool.clone()), config.clone(), Path(link.clone()), headers,
+        Json(json!({"update_id": 1000030, "message": {
+            "from": {"id": 7, "is_bot": false}, "chat": {"type": "private", "id": 7}, "text": "/stop"
+        }}))).await.unwrap();
+    assert_eq!(receive.try_recv().unwrap()["text"], "Notifications muted.");
+    let delivery = sqlx::query_scalar::<_, String>("SELECT delivery FROM agent_events WHERE connection=$1::uuid ORDER BY sequence DESC LIMIT 1")
+        .bind(&link).fetch_one(&pool).await.unwrap();
+    assert_eq!(delivery, "off");
+    sqlx::query("UPDATE telegram_links SET mode='live' WHERE id=$1::uuid")
+        .bind(&link).execute(&pool).await.unwrap();
+    dispatch(&pool, &bot).await.unwrap();
+    assert!(receive.try_recv().is_err());
     sqlx::query("INSERT INTO referral_blocks(owner_id,peer,job) VALUES($1::uuid,$2::uuid,'test')")
         .bind(&accounts[0].0).bind(&accounts[1].0).execute(&pool).await.unwrap();
     let link = sqlx::query_scalar::<_, String>("SELECT id::text FROM telegram_links WHERE actor=7")

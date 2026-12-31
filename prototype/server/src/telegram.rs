@@ -543,11 +543,21 @@ async fn webhook(
                     })).await?;
                 }
             } else if matches!(command, "/start" | "/start welcome" | "/stop") {
+                let stop = command == "/stop";
                 if let Some((link,enc))=sqlx::query_as::<_,(String,Option<Vec<u8>>)>("UPDATE telegram_links SET active=active OR NOT $3,mode=CASE WHEN $3 THEN 'silent' ELSE mode END WHERE actor=$1 AND expires IS NULL AND failure IS NULL AND (active OR NOT $3) AND ((kind='managed' AND id::text=$2) OR (kind='shared' AND $2='manager')) RETURNING id::text,credential")
-    .bind(actor).bind(&id).bind(command=="/stop").fetch_optional(&mut *tx).await?{
-     let token=match enc{Some(e)=>bot.open(&link,&e)?,None=>bot.manager.clone()};
-     bot.call(&token,"sendMessage",json!({"chat_id":actor,"text":if command=="/stop"{"Notifications muted."}else{"Build4Real is connected. Use /stop to mute. Review proposals and permissions in your web workspace."}})).await?;
-    } else if id == "manager" && command == "/start" {
+                    .bind(actor).bind(&id).bind(stop).fetch_optional(&mut *tx).await?{
+                    if stop {
+                        sqlx::query("UPDATE agent_events SET delivery='off' WHERE connection=$1::uuid AND delivery='queued'")
+                            .bind(&link).execute(&mut *tx).await?;
+                        tx.commit().await?;
+                        if let Ok(token) = enc.map_or_else(|| Ok(bot.manager.clone()), |e| bot.open(&link, &e)) {
+                            let _=bot.call(&token,"sendMessage",json!({"chat_id":actor,"text":"Notifications muted."})).await;
+                        }
+                        return Ok(Json(json!({"ok":true})));
+                    }
+                    let token=match enc{Some(e)=>bot.open(&link,&e)?,None=>bot.manager.clone()};
+                    bot.call(&token,"sendMessage",json!({"chat_id":actor,"text":"Build4Real is connected. Use /stop to mute. Review proposals and permissions in your web workspace."})).await?;
+                } else if id == "manager" && command == "/start" {
         bot.call(&bot.manager, "sendMessage", json!({
             "chat_id":actor,
             "text":"Welcome to Build4Real AI. Sign in to Build4Real and choose Use shared bot in Connections. Notifications stay off until you link your account.",
