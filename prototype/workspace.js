@@ -1,5 +1,6 @@
 import {affiliation} from './assets/decision.js'
 import {installScout} from './assets/city-scout.js'
+import {officeFor,officeRoute} from './assets/hyderabad.js'
 import {teamLink as installCityLink} from './assets/city-team.js'
 const closeCityLink=installCityLink(([self,peer],sent)=>window.dispatchEvent(new CustomEvent('cityexchange',{detail:{self,peer,sent}})))
 import {mountPersonalAgent,setAgentOwner} from './assets/personal-agent.js'
@@ -2938,12 +2939,12 @@ function companyInArea(s){
  if(!point)return inArea(s.city)
  return area.radius?km(area.place,point)<=area.radius:withinViewport(point,area)
 }
-function showCompanyGroup(rows,title,zoom){
+function showCompanyGroup(rows,title,zoom,placementNote){
  const dialog=$('company-group'),search=$('company-group-query'),root=$('company-group-rows')
  $('company-group-name').textContent=title
- $('company-group-note').textContent=rows.some(companyPoint)?
+ $('company-group-note').textContent=placementNote||(rows.some(companyPoint)?
   'Pins show approximate areas. Check the office address with the company.':
-  'These companies have a city listing without a usable area pin.'
+  'These companies have a city listing without a usable area pin.')
  $('closer-zoom').hidden=!zoom
  $('closer-zoom').onclick=()=>{dialog.close();zoom?.()}
  search.value=''
@@ -2975,6 +2976,12 @@ function showCompany(s){
  info.replaceChildren(line([s.city,s.sector,s.work_mode].filter(Boolean).join(' · ')),para(source))
  const actions=node('div',null,'profile-actions')
  actions.append(button('Explore referrals',()=>referralsFor(s.name,s.city)))
+ const office=officeFor({city:s.city,label:s.name})
+ if(office){
+  const mapLink=node('a','Open '+office.precision.toLowerCase()+' in 3D')
+  mapLink.href=officeRoute(office)
+  actions.append(mapLink)
+ }
  info.append(actions)
  if(s.summary)info.append(para(s.summary))
  if(s.district){
@@ -3544,8 +3551,15 @@ function renderScout(visible,counts){
  breakdown.replaceChildren()
  breakdown.hidden=!active||!n
  if(!breakdown.hidden){
-  const mapped=[],other=[]
-  for(const {s} of companies)(companyPoint(s)?mapped:other).push(s)
+  const mapped=[],other=[],officePins=[]
+  for(const {s} of companies){
+   if(officeFor({city:s.city,label:s.name}))officePins.push(s)
+   else if(companyPoint(s))mapped.push(s)
+   else other.push(s)
+  }
+  if(officePins.length)breakdown.append(button(officePins.length+' curated office '+(officePins.length===1?'pin':'pins'),
+   ()=>showCompanyGroup(officePins,'Hyderabad office pins',undefined,
+    'Open a company to visit its building, tower or campus. Job listings cover Hyderabad.')))
   if(mapped.length)breakdown.append(button(mapped.length+' mapped by area',()=>showCompanyGroup(mapped,(city||'Selection')+' · Area pins')))
   if(other.length)breakdown.append(button(other.length+' city only',()=>showCompanyGroup(other,(city||'Selection')+' · City only')))
  }
@@ -3905,7 +3919,8 @@ function navigate(){
  applyOpening=true
  leadSection=''
  deskQuery=''
- const rawHash=location.hash.slice(1)||'world'
+ const fragment=location.hash.slice(1)||'world'
+ const rawHash=fragment.startsWith('world?')?'world':fragment
  document.body.toggleAttribute('data-world',rawHash==='world')
  if(rawHash!=='world'){closeCityLink();cityScout.stop()}
  else{

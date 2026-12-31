@@ -41,6 +41,11 @@ with check_wwaw.preview() as url, sync_playwright() as pw:
         print("Map controls and office sheet passed", width, height, flush=True)
     page.locator("#hyd-dock .hyd-directory").click()
     expect(page.locator("body")).to_have_attribute("data-screen", "discover")
+    page.goto(url + "#world?office=Redwood+Software", wait_until="domcontentloaded")
+    expect(page.locator(".hyd-pin")).to_have_text("Redwood Software")
+    expect(page.locator("#hyd-dock .hyd-precision")).to_have_text("Tower pin")
+    page.reload(wait_until="domcontentloaded")
+    expect(page.locator(".hyd-pin")).to_have_text("Redwood Software")
     browser.close()
     browser = pw.chromium.launch(args=["--disable-webgl", "--disable-webgl2"])
     for width, height in [(320, 568), (390, 844), (844, 390), (1440, 900)]:

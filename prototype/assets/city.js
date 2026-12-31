@@ -426,6 +426,12 @@ export function installCity(map,box,streets,tilt,reset,manual){
  }
  function route(){
   const was=active
+  const [view,query]=location.hash.slice(1).split('?')
+  if(view==='world'&&query){
+   const name=new URLSearchParams(query).get('office')
+   const selected=offices.find(item=>item.company===name)
+   if(selected){city.value='Hyderabad';office=selected}
+  }
   start()
   if(was&&!active){map.jumpTo({pitch:0,bearing:0});tilt.setAttribute('aria-pressed','false');reset()}
  }
@@ -515,5 +521,5 @@ export function installCity(map,box,streets,tilt,reset,manual){
  }).observe(chat,{attributes:true,attributeFilter:['open']})
  document.addEventListener('visibilitychange',()=>{last=0;if(path)render(performance.now());else place()})
  reduce.addEventListener('change',()=>render(performance.now()))
- start()
+ route()
 }

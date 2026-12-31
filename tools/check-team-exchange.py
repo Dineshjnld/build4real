@@ -57,6 +57,27 @@ with sync_playwright() as pw:
         row=project(host)
         request=row['requests'][0]
         assert request['note']=='QA request only' and request['state']=='pending'
+        application = origin + '/#workspace/projects/' + item['id']
+        for page in (host, guest):
+            page.goto(application, wait_until='domcontentloaded')
+            expect(page.locator('.lead-projects')).to_contain_text('pending')
+            expect(page.locator('.lead-projects')).to_contain_text('QA request only')
+        outsider = browser.new_page()
+        try:
+            outsider.goto(application, wait_until='domcontentloaded')
+            expect(outsider.locator('.lead-projects')).to_contain_text('This application is unavailable.')
+            expect(outsider.locator('#content')).not_to_contain_text('QA request only')
+            action(outsider, 'start', alias='QA Bystander', adult=True, consent=True)
+            try:
+                outsider.reload(wait_until='domcontentloaded')
+                expect(outsider.locator('.lead-projects')).to_contain_text('This application is unavailable.')
+                expect(outsider.locator('#content')).not_to_contain_text('QA request only')
+            finally:
+                action(outsider, 'delete')
+                assert outsider.request.get(base+'agents/events?after=0').status in (401,403)
+        finally:
+            outsider.close()
+        print('Application link opens for participants and hides details from guests', flush=True)
         action(host,'accept',id=row['id'],revision=row['revision'],request=request['id'])
         for page in [host,guest]:
             events=page.request.get(base+'agents/events?after=0').json()['events']

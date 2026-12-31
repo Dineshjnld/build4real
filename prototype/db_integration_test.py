@@ -23,11 +23,27 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def check_http(binary, connection, child_env, passwords):
+    db = f"postgres://b4r_app:{passwords['B4R_APP_DB_PASSWORD']}@127.0.0.1:{connection['PGPORT']}/postgres"
+    servers = []
+    try:
+        for _ in range(2):
+            servers.append(start_http(binary, child_env, db))
+        # Preserve Python's per-user package location without passing provider settings.
+        env = dict(child_env, B4R_PORT=str(servers[0][1]), B4R_PEER_PORT=str(servers[1][1]))
+        env.update({k: os.environ[k] for k in ("APPDATA", "USERPROFILE", "HOME") if k in os.environ})
+        subprocess.run([sys.executable, "referrals_check.py"], cwd=ROOT / "prototype",
+                       env=env, check=True, timeout=90)
+    finally:
+        for server, _ in reversed(servers):
+            server.terminate()
+            server.wait(timeout=10)
+
+
+def start_http(binary, child_env, db):
     with socket.socket() as listener:
         listener.bind(("127.0.0.1", 0))
         port = listener.getsockname()[1]
     env = dict(child_env, B4R_PORT=str(port))
-    db = f"postgres://b4r_app:{passwords['B4R_APP_DB_PASSWORD']}@127.0.0.1:{connection['PGPORT']}/postgres"
     for attempt in range(31):
         try:
             server = subprocess.Popen([str(binary)], cwd=ROOT / "prototype", env=dict(env, B4R_DB=db))
@@ -48,13 +64,11 @@ def check_http(binary, connection, child_env, passwords):
                 time.sleep(.1)
         else:
             raise RuntimeError("Test server did not become ready.")
-        # Preserve Python's per-user package location without passing provider settings.
-        env.update({k: os.environ[k] for k in ("APPDATA", "USERPROFILE", "HOME") if k in os.environ})
-        subprocess.run([sys.executable, "referrals_check.py"], cwd=ROOT / "prototype",
-                       env=env, check=True, timeout=90)
-    finally:
+        return server, port
+    except BaseException:
         server.terminate()
         server.wait(timeout=10)
+        raise
 
 
 def main():
@@ -368,6 +382,42 @@ def main():
             "now()+interval '120 seconds',NULL)",
             "b4r_app",
         )
+
+        if "--restore" in sys.argv:
+            from time import perf_counter
+
+            pg_dump, pg_restore = (shutil.which(name) for name in ("pg_dump", "pg_restore"))
+            if not all((pg_dump, pg_restore)):
+                raise SystemExit("The restore drill requires pg_dump and pg_restore on PATH.")
+            archive = base / "restore-drill.dump"
+            snapshot = """
+              SELECT jsonb_build_object(
+                'referrals',(SELECT jsonb_agg(to_jsonb(t) ORDER BY id) FROM referral_threads t),
+                'messages',(SELECT jsonb_agg(to_jsonb(n) ORDER BY thread,created,author,body) FROM referral_notes n),
+                'projects',(SELECT jsonb_agg(to_jsonb(p) ORDER BY id) FROM projects p),
+                'applications',(SELECT jsonb_agg(to_jsonb(r) ORDER BY id) FROM requests r),
+                'updates',(SELECT jsonb_agg(to_jsonb(u) ORDER BY id) FROM updates u),
+                'events',(SELECT jsonb_agg(to_jsonb(e) ORDER BY sequence) FROM agent_events e))
+            """
+            before = query(snapshot)
+            started_backup = perf_counter()
+            subprocess.run([pg_dump, "--format=custom", "--file", str(archive), "postgres"],
+                           env=child_env, check=True, timeout=60)
+            backup_seconds = perf_counter() - started_backup
+            query("CREATE DATABASE b4r_restore_drill TEMPLATE template0")
+            restore_env = dict(child_env, PGDATABASE="b4r_restore_drill")
+            started_restore = perf_counter()
+            subprocess.run([pg_restore, "--exit-on-error", "--single-transaction",
+                            "--dbname", "b4r_restore_drill", str(archive)],
+                           env=restore_env, check=True, timeout=60)
+            restored = subprocess.check_output(
+                [psql, "-X", "-q", "-A", "-t", "-v", "ON_ERROR_STOP=1", "-c", snapshot],
+                env=dict(restore_env, PGUSER="b4r_app", PGPASSWORD=passwords["B4R_APP_DB_PASSWORD"]),
+                timeout=30, text=True,
+            ).strip()
+            assert restored == before, "Restored collaboration records differ from the source"
+            print(f"Restore drill passed in {perf_counter()-started_restore:.2f}s; "
+                  f"backup {backup_seconds:.2f}s, {archive.stat().st_size} bytes.", flush=True)
 
         api_source = (ROOT / "prototype/server/src/api.rs").read_text(encoding="utf-8")
         reopen_match = re.search(

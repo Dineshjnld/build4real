@@ -18,6 +18,9 @@ export const offices=[
 export function officeFor(item){
  return item.city==='Hyderabad'&&offices.find(o=>o.company===item.label.split(' · ')[0])
 }
+export function officeRoute(office){
+ return '#world?'+new URLSearchParams({office:office.company})
+}
 
 // Reverse shortest-path search from a street near the property pin. Only
 // connected map vertices are traversed. This is not a pedestrian-access audit.
