@@ -1,5 +1,6 @@
 let engine,idle,loading,notice,download,stopDownload
 const modelBytes=91893088
+const hostedWeights='https://huggingface.co/bartowski/SmolLM2-135M-Instruct-GGUF/resolve/09816acd5d99df7be770d85ea30822623dab342c/SmolLM2-135M-Instruct-Q4_0.gguf'
 function report(text){if(notice)notice.textContent=text}
 async function release(){
  clearTimeout(idle)
@@ -7,15 +8,15 @@ async function release(){
  engine=null
  if(old)await old.exit().catch(()=>{})
 }
-async function fetchWeights(signal){
+async function fetchWeights(signal,remote){
  const controller=new AbortController()
  download?.abort()
  download=controller
  if(stopDownload)stopDownload.hidden=false
  try{
   report('Downloading SmolLM2 · 0%')
-  const response=await fetch(new URL('./smollm2.gguf',import.meta.url),{
-   credentials:'omit',mode:'same-origin',
+  const response=await fetch(remote?hostedWeights:new URL('./smollm2.gguf',import.meta.url),{
+   credentials:'omit',referrerPolicy:'no-referrer',mode:remote?'cors':'same-origin',
    signal:signal?AbortSignal.any([signal,controller.signal]):controller.signal
   })
   if(!response.ok||!response.body)throw Error('Choose SmolLM2 weights in Browser AI first.')
@@ -39,11 +40,11 @@ async function fetchWeights(signal){
   if(stopDownload)stopDownload.hidden=true
  }
 }
-async function initialize(cpu,signal){
+async function initialize(cpu,signal,remote){
  let blob=await savedModel().catch(()=>null)
  signal?.throwIfAborted()
  if(!blob){
-  blob=await fetchWeights(signal)
+  blob=await fetchWeights(signal,remote)
   if(blob.size!==modelBytes||await blob.slice(0,4).text()!=='GGUF')throw Error('Choose SmolLM2 weights in Browser AI first.')
   await save(blob).catch(()=>{})
  }
@@ -63,10 +64,10 @@ async function initialize(cpu,signal){
   throw e
  }
 }
-async function ready(signal){
+async function ready(signal,remote=false){
  clearTimeout(idle)
  if(engine)return engine
- loading??=initialize(false,signal).finally(()=>{loading=null})
+ loading??=initialize(false,signal,remote).finally(()=>{loading=null})
  return loading
 }
 function cool(){
@@ -159,6 +160,18 @@ export function installAdvisor(root){
  details.id='browser-advisor'
  details.innerHTML='<summary>Browser AI</summary><p>SmolLM2 · 135M · 92 MB · Runs on this device. Loads automatically when opened. The file picker is optional. Only model weights are saved here.</p><a href="https://huggingface.co/bartowski/SmolLM2-135M-Instruct-GGUF/blob/main/SmolLM2-135M-Instruct-Q4_0.gguf" target="_blank" rel="noopener noreferrer">Model source ↗</a><input aria-label="SmolLM2 GGUF" type="file" accept=".gguf"><button>Remove model</button><p role="status"></p>'
  const file=details.querySelector('input'),status=details.lastChild
+ const remove=details.querySelector('button')
+ const getWeights=document.createElement('button')
+ getWeights.type='button'
+ getWeights.textContent='Download SmolLM2 · 92 MB'
+ getWeights.onclick=async()=>{
+  if(loading||running)return
+  getWeights.disabled=true
+  try{await ready(undefined,true);cool()}
+  catch(error){report(error.name==='AbortError'?'Download cancelled.':'Download unavailable. Select the model file instead.')}
+  finally{getWeights.disabled=false}
+ }
+ status.before(getWeights)
  const cancel=document.createElement('button')
  cancel.type='button'
  cancel.textContent='Cancel download'
@@ -184,7 +197,7 @@ export function installAdvisor(root){
   try{await save(blob.slice());status.textContent='SmolLM2 ready on this device'}
   catch{status.textContent='Using model for this tab only.'}
  }
- details.querySelector('button').onclick=async()=>{
+ remove.onclick=async()=>{
   if(loading||running){status.textContent='Wait for the current operation to finish.';return}
   await release()
   try{await save(null);file.value='';status.textContent='Model removed from this browser.'}
