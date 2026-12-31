@@ -1,0 +1,3 @@
+[mcp_servers.build4real]
+command = "node"
+args = ["deploy/mcp-worker/stdio.mjs"]

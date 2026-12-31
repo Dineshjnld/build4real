@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { test } from "node:test";
+import { fileURLToPath } from "node:url";
 import worker from "./worker.js";
 
 const endpoint = "https://mcp.example.test/mcp";
@@ -66,4 +68,35 @@ test("prompt arguments are validated and JSON-escaped as literal filters", async
   }));
   assert.equal(injected.status, 400);
   assert.equal((await injected.json()).error.code, -32602);
+});
+test("directory searches the published startup snapshot rows", async context => {
+  const startup = { name: "Fixture Studio", city: "Hyderabad" };
+  context.mock.method(globalThis, "fetch", async url => Response.json(
+    url.endsWith("/startup-index.json") ? { sources: {}, rows: [startup] } : []
+  ));
+  const response = await worker.fetch(rpc("tools/call", {
+    name: "read_directory",
+    arguments: { kind: "companies", city: "Hyderabad", keyword: "Any" },
+  }));
+  const { result } = await response.json();
+  assert.deepEqual(JSON.parse(result.content[0].text).results, [startup]);
+});
+
+test("stdio clients can initialize, list tools and read a sample task", () => {
+  const input = [
+    { id: 1, method: "initialize", params: { protocolVersion: "2025-11-25" } },
+    { method: "notifications/initialized" },
+    { id: 2, method: "tools/list" },
+    { id: 3, method: "tools/call", params: { name: "read_project_brief", arguments: { id: 1 } } },
+  ].map(message => JSON.stringify({ jsonrpc: "2.0", ...message })).join("\n") + "\n";
+  const run = spawnSync(process.execPath, [fileURLToPath(new URL("./stdio.mjs", import.meta.url))], {
+    input, encoding: "utf8", timeout: 10000,
+  });
+  assert.equal(run.status, 0, run.stderr);
+  const [initialized, discovery, brief, ...unexpected] = run.stdout.trim().split("\n").map(JSON.parse);
+  assert.deepEqual([initialized.id, discovery.id, brief.id], [1, 2, 3]);
+  assert.equal(initialized.result.serverInfo.name, "build4real-mcp");
+  assert.equal(discovery.result.tools.length, 4);
+  assert.match(brief.result.content[0].text, /Fix the seed exchange date filter/);
+  assert.deepEqual(unexpected, []);
 });

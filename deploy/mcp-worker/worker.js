@@ -251,7 +251,8 @@ async function runTool(name, args = {}) {
       ]);
       const startups = Array.isArray(startupsData)
         ? startupsData
-        : (Array.isArray(startupsData?.startups) ? startupsData.startups : []);
+        : Array.isArray(startupsData?.rows) ? startupsData.rows
+        : Array.isArray(startupsData?.startups) ? startupsData.startups : [];
       list = [
         ...(Array.isArray(employersData) ? employersData : []),
         ...startups,
