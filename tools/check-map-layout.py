@@ -19,6 +19,25 @@ def check_bounds(page):
 
 with check_wwaw.preview() as url, sync_playwright() as pw:
     browser = pw.chromium.launch(args=["--enable-unsafe-swiftshader"])
+    early = browser.new_page(viewport={"width": 390, "height": 844})
+    delayed_countries = []
+    early.route("**/assets/countries.json", lambda route: delayed_countries.append(route))
+    early.goto(url + "#discover", wait_until="domcontentloaded")
+    search = early.locator("#city-query")
+    if not search.is_visible():
+        early.locator("#scout-location").click()
+    search.fill("Hyderabad")
+    search.press("Enter")
+    assert len(delayed_countries) == 1
+    delayed_countries.pop().continue_()
+    expect(early.locator("#country")).to_have_value("IN")
+    expect(search).to_have_value("Hyderabad")
+    early.locator("#scout-matches").click()
+    expect(early.locator("#pin-breakdown button").filter(has_text="curated office")).to_have_text(
+        "7 curated office pins", timeout=25000
+    )
+    print("Hyderabad search survived delayed country initialization", flush=True)
+    early.close()
     page = browser.new_page(reduced_motion="reduce")
     page.goto(url + "#world", wait_until="domcontentloaded")
     page.locator("#hyd-dock").wait_for()

@@ -4043,11 +4043,12 @@ countries.then(list=>{
  $('country-info').textContent=Object.keys(list).length+' countries and territories'
  if(list.IN&&!$('country').value){
   $('country').value='IN'
-  changeCountry()
+  changeCountry({initial:true})
  }
 })
-async function changeCountry(){
+async function changeCountry({initial=false}={}){
  const list=await countries
+ const preserveCity=initial&&Boolean($('city-query').value.trim()||searchedCity)
  scoutMode('matches')
  $('compare-picker').open=false
  country=$('country').value
@@ -4061,6 +4062,7 @@ async function changeCountry(){
  updateFilterState()
  for(const el of document.querySelectorAll('.partner,#count,#count+span,#status,.split'))el.hidden=!!country
  if(publicDemo||browserSearch)document.querySelector('.partner').hidden=true
+ if(preserveCity){if(screen==='discover')showOpenings();return}
  toggleIndia(!browserSearch&&!publicDemo&&country==='IN')
  if(country==='IN')focusCountry(null)
  else focusCountry(entry||null)
