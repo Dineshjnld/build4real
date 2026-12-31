@@ -442,7 +442,8 @@ export function installCity(map,box,streets,tilt,reset,manual){
   tilt.setAttribute('aria-pressed','true')
   office=city.value==='Hyderabad'?(office||offices[0]):null
   districtUI.show(office)
-  map.jumpTo({center:office?.point||sites[city.value],zoom:office?(innerWidth<680?17.1:17.72):16.35,pitch:office?61:53,bearing:-24})
+  const officeZoom=innerWidth<680?(office?.compactZoom??17.1):(office?.zoom??17.72)
+  map.jumpTo({center:office?.point||sites[city.value],zoom:office?officeZoom:16.35,pitch:office?61:53,bearing:-24})
   map.dragRotate.enable()
   map.touchZoomRotate.enableRotation()
   place()

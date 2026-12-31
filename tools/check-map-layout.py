@@ -116,6 +116,17 @@ with target as url, sync_playwright() as pw:
     )
     page.reload(wait_until="domcontentloaded")
     expect(page.locator(".hyd-pin")).to_have_text("Redwood Software", timeout=20000)
+    page.goto(url + "#world?office=Tata+Consultancy+Services", wait_until="domcontentloaded")
+    expect(page.locator(".hyd-pin")).to_have_text("Tata Consultancy Services", timeout=20000)
+    expect(page.locator("#city-tour output")).to_have_text(
+        re.compile(r"Street approach · \d+ m from property pin"), timeout=45000
+    )
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.reload(wait_until="domcontentloaded")
+    expect(page.locator(".hyd-pin")).to_have_text("Tata Consultancy Services", timeout=20000)
+    expect(page.locator("#city-tour output")).to_have_text(
+        re.compile(r"Street approach · \d+ m from property pin"), timeout=45000
+    )
     browser.close()
     browser = pw.chromium.launch(args=["--disable-webgl", "--disable-webgl2"])
     for width, height in [(320, 568), (390, 844), (844, 390), (1440, 900)]:

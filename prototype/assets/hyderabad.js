@@ -18,7 +18,7 @@ export const offices=[
   source:'https://about.google/company-info/locations/',pin:'https://www.openstreetmap.org/way/846888935',checked:'2026-12-31'},
  {company:'Infosys',precision:'Campus pin',building:'Pocharam Development Center',area:'Pocharam · Medchal–Malkajgiri',point:[78.63592,17.44707],
   source:'https://www.infosys.com/contact/country/asia-pacific-infosys.html',pin:'https://india.worldplaces.me/view-place/58547465-infosys-campus-pocharam.html',checked:'2026-12-31'},
- {company:'Tata Consultancy Services',precision:'Campus pin',building:'TCS Adibatla SEZ',area:'Adibatla · Ranga Reddy',point:[78.56467,17.23115],
+ {company:'Tata Consultancy Services',precision:'Campus pin',building:'TCS Adibatla SEZ',area:'Adibatla · Ranga Reddy',point:[78.56467,17.23115],zoom:16.72,compactZoom:15.72,
   source:'https://tsocmms.nic.in/TLNPCB/industryRegMaster/show/448914',sourceLabel:'Registered address',
   pin:'https://india.worldplaces.me/business-service-in-hyderabad/52880568-tcs-adibatla.html',checked:'2026-12-31'}
 ]
