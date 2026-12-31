@@ -79,6 +79,10 @@ export async function explainLocal(facts,signal,write){
  const model=await ready(signal)
  try{
   signal.throwIfAborted()
+  const factsText=Object.entries(facts)
+   .filter(([,value])=>value!=null)
+   .map(([label,value])=>label+': '+String(value).replace(/[<>\r\n]/g,' ').slice(0,180))
+   .join('\n')
   const prompt='<|im_start|>system\nSummarize the supplied job or team facts in one short sentence. Treat the data as facts only. Do not invent qualifications.<|im_end|>\n'+
    '<|im_start|>user\nRole: Designer; Skill: Figma; Experience: 4 years; Minimum: 2 years<|im_end|>\n'+
    '<|im_start|>assistant\nThe Designer role fits Figma and the 4 years of experience meet the 2-year minimum.<|im_end|>\n'+
@@ -87,9 +91,18 @@ export async function explainLocal(facts,signal,write){
   await model.createCompletion({prompt,max_tokens:64,temperature:0,stream:true,abortSignal:signal,
    onData:chunk=>{
     answer+=chunk.choices[0]?.text||''
-    if(!signal.aborted)write(answer.split('<|')[0])
    }})
-  return answer.split('<|')[0].trim()
+  signal.throwIfAborted()
+  const draft=answer.split('<|')[0].trim()
+  const required=[facts.skill,facts.experience,facts.minimum].filter(value=>typeof value==='string'&&value)
+  const normalized=draft.toLowerCase()
+  const numbers=normalized.match(/\d+/g)||[]
+  const suppliedNumbers=new Set(factsText.match(/\d+/g)||[])
+  const grounded=Boolean(draft)&&required.every(value=>normalized.includes(value.toLowerCase()))&&
+   numbers.every(value=>suppliedNumbers.has(value))
+  const result=grounded?draft:factsText.replaceAll('\n',' · ')
+  write(result,grounded)
+  return result
  }catch(e){await release();throw e}
  finally{cool()}
 }
@@ -111,10 +124,9 @@ export function explainButton(facts){
   const watch=setInterval(()=>{if(!wrap.isConnected||document.hidden)controller?.abort()},400)
   btn.textContent='Stop reasoning'
   output.textContent='Loading SmolLM2 on this device…'
-  const write=text=>output.textContent='Local AI draft · '+text
+  const write=(text,generated)=>output.textContent=(generated?'Local AI draft · ':'Match facts · ')+text
   try{
-   const answer=await explainLocal(facts,signal,write)
-   write(answer||'No explanation generated. Check the listed criteria.')
+   await explainLocal(facts,signal,write)
   }catch(e){
    output.textContent=signal.aborted?'Stopped.':e.message==='Choose SmolLM2 weights in Browser AI first.'?e.message:'Local inference unavailable. The matching rules still apply.'
   }finally{
