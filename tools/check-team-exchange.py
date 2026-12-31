@@ -6,6 +6,8 @@ from playwright.sync_api import expect, sync_playwright
 
 parser = argparse.ArgumentParser()
 parser.add_argument('--publish-temporary-test-on-render', action='store_true')
+parser.add_argument('--require-team-relay', action='store_true',
+                    help='Require recipient-only team update events for Telegram relay.')
 args = parser.parse_args()
 origin = 'https://build4real-app.onrender.com' if args.publish_temporary_test_on_render else 'http://127.0.0.1:8746'
 base = origin + '/api/'
@@ -104,6 +106,20 @@ with sync_playwright() as pw:
         reply_seconds = perf_counter() - started
         for page in (host, guest):
             expect(page.locator('.tr-thread li')).to_have_count(2)
+        if args.require_team_relay:
+            for page in (host, guest):
+                response = page.request.get(base+'agents/events?after=0')
+                assert response.ok, response.status
+                updates = [event for event in response.json()['events']
+                           if event['event_type'] == 'agent.message.sent']
+                assert len(updates) == 1, 'Expected one incoming team update. Verify database migration 0012.'
+                update = updates[0]
+                assert update['session_id'] == request['id']
+                assert update['channel'] == 'team'
+                assert (update['source_agent_id'], update['target_agent_id']) == ('peer', 'self')
+                assert update['message'] == 'New private team update.'
+                assert 'Signal received' not in str(update)
+            print('Both accounts received one private team update relay event', flush=True)
         print(f'Desktop-to-mobile question {question_seconds:.2f}s, mobile-to-desktop reply '
               f'{reply_seconds:.2f}s, both without reload', flush=True)
     finally:
