@@ -10,11 +10,11 @@ with check_wwaw.preview() as url, sync_playwright() as pw:
         const original = window.fetch;
         let attempts = 0;
         window.fetch = (resource, options) => {
-            if (!String(resource).endsWith('/assets/qwen.gguf')) return original(resource, options);
+            if (!String(resource).endsWith('/assets/smollm2.gguf')) return original(resource, options);
             if (++attempts > 1) return Promise.resolve(new Response(null, {status: 404}));
             const body = new ReadableStream({
                 start(stream) {
-                    stream.enqueue(new Uint8Array(5_000_000));
+                    stream.enqueue(new Uint8Array(1_000_000));
                     options.signal.addEventListener('abort', () => stream.error(options.signal.reason), {once:true});
                 }
             });
@@ -28,7 +28,7 @@ with check_wwaw.preview() as url, sync_playwright() as pw:
     summary.click()
     status = panel.get_by_role("status")
     cancel = panel.get_by_role("button", name="Cancel download")
-    expect(status).to_have_text("Downloading Qwen · 1%")
+    expect(status).to_have_text("Downloading SmolLM2 · 1%")
     cancel.click()
     expect(status).to_contain_text("Download cancelled")
     expect(cancel).to_be_hidden()

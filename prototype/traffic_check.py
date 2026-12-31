@@ -10,7 +10,7 @@ with sync_playwright() as pw:
     fixture="""const catalog=[{company:'Microsoft',city:'Hyderabad',role:'Synthetic test engineer',id:'test-only',skills:['Python'],years:[3,5],url:'https://example.invalid/'}]"""
     assert 'const catalog=roles()' in source
     p.route('**/assets/city-scout.js*',lambda r:r.fulfill(body=source.replace('const catalog=roles()',fixture),content_type='text/javascript'))
-    p.route('**/qwen.gguf',lambda r:r.abort())
+    p.route('**/smollm2.gguf',lambda r:r.abort())
     p.goto('http://127.0.0.1:8746/#world',wait_until='domcontentloaded')
     actors=p.locator('.city-actors.models-ready')
     expect(actors).to_be_visible(timeout=90000)

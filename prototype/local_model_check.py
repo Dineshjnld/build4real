@@ -8,13 +8,13 @@ with sync_playwright() as pw:
     page.on("console",lambda m:print(ascii(m.text[:170]),flush=True) if m.type in ("error","warning") else None)
     page.goto('http://127.0.0.1:8746/#workspace',wait_until='domcontentloaded')
     picker=page.locator('#browser-advisor input[type=file]')
-    picker.set_input_files(str(Path(os.environ['LOCALAPPDATA'])/'Build4Real/models/qwen.gguf'),timeout=60000)
+    picker.set_input_files(str(Path(os.environ['LOCALAPPDATA'])/'Build4Real/models/smollm2.gguf'),timeout=60000)
     page.wait_for_timeout(3500)
     print(ascii(page.locator('#browser-advisor [role=status]').text_content()),page.evaluate('navigator.storage.estimate()'),flush=True)
-    expect(page.locator('#browser-advisor [role=status]')).to_contain_text('Qwen ready',timeout=30000)
+    expect(page.locator('#browser-advisor [role=status]')).to_contain_text('SmolLM2 ready',timeout=30000)
     print('Model stored',flush=True)
     page.reload(wait_until='domcontentloaded')
-    expect(page.locator('#browser-advisor [role=status]')).to_contain_text('Qwen ready',timeout=60000)
+    expect(page.locator('#browser-advisor [role=status]')).to_contain_text('SmolLM2 ready',timeout=60000)
     page.context.set_offline(False)
     page.route('**/*',lambda r:r.continue_() if r.request.url.startswith('http://127.0.0.1:8746/assets/') and r.request.method=='GET' else r.abort())
     result=page.evaluate("""async()=>{
@@ -22,5 +22,5 @@ with sync_playwright() as pw:
       return await explainLocal({role:'Mobile app developer',skill:'Flutter',experience:'3 years',minimum:'2 years'},new AbortController().signal,()=>{})
     }""")
     print(ascii(result[:260]),flush=True)
-    assert len(result)>25
+    assert 'Flutter' in result and '3 years' in result and '2 years' in result, result
     browser.close()
