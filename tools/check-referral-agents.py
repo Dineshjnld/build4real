@@ -1,4 +1,5 @@
-"""Exercise a consented referral between two disposable profiles on the local app."""
+"""Exercise a consented referral between two disposable profiles."""
+import argparse
 from contextlib import ExitStack
 from urllib.parse import urlsplit
 from uuid import uuid4
@@ -6,7 +7,10 @@ from uuid import uuid4
 from playwright.sync_api import expect, sync_playwright
 
 
-ORIGIN = "http://127.0.0.1:8746"
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--publish-temporary-test-on-render", action="store_true")
+args = parser.parse_args()
+ORIGIN = "https://build4real-app.onrender.com" if args.publish_temporary_test_on_render else "http://127.0.0.1:8746"
 API = ORIGIN + "/api/workspace"
 TOKEN = uuid4().hex[:12]
 SEEKER, REFERRER = "QA Fern " + TOKEN, "QA Cedar " + TOKEN
