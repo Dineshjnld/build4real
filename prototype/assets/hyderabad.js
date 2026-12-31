@@ -17,7 +17,10 @@ export const offices=[
  {company:'Google',precision:'Campus pin',building:'DivyaSree Omega · Block 1 listed by employer',area:'Kothaguda',point:[78.37302,17.45889],
   source:'https://about.google/company-info/locations/',pin:'https://www.openstreetmap.org/way/846888935',checked:'2026-12-31'},
  {company:'Infosys',precision:'Campus pin',building:'Pocharam Development Center',area:'Pocharam · Medchal–Malkajgiri',point:[78.63592,17.44707],
-  source:'https://www.infosys.com/contact/country/asia-pacific-infosys.html',pin:'https://india.worldplaces.me/view-place/58547465-infosys-campus-pocharam.html',checked:'2026-12-31'}
+  source:'https://www.infosys.com/contact/country/asia-pacific-infosys.html',pin:'https://india.worldplaces.me/view-place/58547465-infosys-campus-pocharam.html',checked:'2026-12-31'},
+ {company:'Tata Consultancy Services',precision:'Campus pin',building:'TCS Adibatla SEZ',area:'Adibatla · Ranga Reddy',point:[78.56467,17.23115],
+  source:'https://tsocmms.nic.in/TLNPCB/industryRegMaster/show/448914',sourceLabel:'Registered address',
+  pin:'https://india.worldplaces.me/business-service-in-hyderabad/52880568-tcs-adibatla.html',checked:'2026-12-31'}
 ]
 export function officeFor(item){
  return item.city==='Hyderabad'&&offices.find(o=>o.company===item.label.split(' · ')[0])
@@ -37,6 +40,7 @@ export function installOfficeList(panel){
   evidence.querySelector('p').textContent=[office.building,office.area,office.precision,
    office.checked&&'Sources checked '+office.checked].filter(Boolean).join(' · ')
   const [employer,map]=evidence.querySelectorAll('a')
+  employer.textContent=office.sourceLabel||'Employer address'
   employer.href=office.source
   map.href=office.pin
  }
@@ -167,6 +171,7 @@ export function district(box,choose){
    dock.querySelector('strong').textContent=o.building
    dock.querySelector('.hyd-address').textContent=o.area
    dock.querySelector('.hyd-precision').textContent=o.precision+(o.checked?' · Sources checked '+o.checked:'')
+   source.textContent=(o.sourceLabel||'Employer address')+' ↗'
    source.href=o.source;geo.href=o.pin
    pin.textContent=o.company
   },

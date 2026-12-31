@@ -79,6 +79,7 @@ export const original=[
  {city:'Hyderabad',name:'Skyroot Aerospace',sector:'Launch vehicles',careers:'https://www.skyroot.in/careers'},
  {city:'Hyderabad',name:'Google',sector:'Technology',careers:'https://www.google.com/about/careers/applications/jobs/results/'},
  {city:'Hyderabad',name:'Infosys',sector:'IT services',careers:'https://www.infosys.com/careers/'},
+ {city:'Hyderabad',name:'Tata Consultancy Services',sector:'IT services',careers:'https://www.tcs.com/careers'},
  {city:'Hyderabad',name:'Darwinbox',careers:'https://www.darwinbox.com/en-us/careers',
   district:{area:'HITEC City',point:[78.38264,17.44155],source:'https://www.darwinbox.com/en-us/contact-us',geo:'https://en.wikipedia.org/wiki/HITEC_City'}},
  {city:'Bengaluru',name:'Zerodha',careers:'https://careers.zerodha.com/',

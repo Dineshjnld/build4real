@@ -2991,7 +2991,7 @@ function showCompany(s){
   details.append(node('b',office.building+' · '+office.precision),line(office.area),
    line('Hyderabad job listings may use a different worksite.'))
   if(office.checked)details.append(line('Sources checked '+office.checked))
-  for(const [label,url] of [['Employer address ↗',office.source],['Map pin ↗',office.pin]]){
+  for(const [label,url] of [[(office.sourceLabel||'Employer address')+' ↗',office.source],['Map pin ↗',office.pin]]){
    const a=node('a',label)
    a.href=url;a.target='_blank';a.rel='noopener noreferrer';details.append(a)
   }
