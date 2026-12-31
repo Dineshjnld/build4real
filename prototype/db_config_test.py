@@ -39,7 +39,7 @@ class DatabaseConfigurationTests(unittest.TestCase):
 
     def test_migration_history_has_ordered_unique_versions(self):
         files = _migration_files()
-        self.assertEqual([version for version, _ in files], ["0001", "0002", "0003", "0004", "0005", "0006", "0007", "0008","0009"])
+        self.assertEqual([version for version, _ in files], [f"{number:04}" for number in range(1, 13)])
 
     def test_web_authn_state_is_stored_server_side_with_a_hashed_lookup_key(self):
         migration = next(path for version, path in _migration_files() if version == "0003")

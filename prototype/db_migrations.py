@@ -40,10 +40,10 @@ def _migration_files():
     return versions
 
 
-def apply_migrations(database_env, role_passwords, *, timeout=60):
+def apply_migrations(database_env, role_passwords=None, *, timeout=60):
     """Create restricted roles and apply pending migrations in one transaction."""
-    missing = [name for name in ROLE_PASSWORDS.values()
-               if not isinstance(role_passwords.get(name), str) or len(role_passwords[name]) < 32]
+    missing = [name for name in ROLE_PASSWORDS.values() if role_passwords is not None
+               and (not isinstance(role_passwords.get(name), str) or len(role_passwords[name]) < 32)]
     if missing:
         raise ValueError("All database role passwords must be provided with at least 32 characters.")
     psql = shutil.which("psql")
@@ -56,6 +56,13 @@ def apply_migrations(database_env, role_passwords, *, timeout=60):
         "SET LOCAL search_path=public,pg_catalog;",
     ]
     for role, variable in ROLE_PASSWORDS.items():
+        if role_passwords is None:
+            script.append(f"""DO $$ BEGIN
+ IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname='{role}' AND rolcanlogin
+   AND NOT (rolsuper OR rolcreatedb OR rolcreaterole OR rolinherit OR rolreplication OR rolbypassrls))
+ THEN RAISE EXCEPTION 'Missing or unrestricted database role: {role}'; END IF;
+END $$;""")
+            continue
         psql_name = role.removeprefix("b4r_")
         psql_var = f"password_{psql_name}"
         script.extend([
@@ -91,7 +98,7 @@ CREATE TABLE IF NOT EXISTS public.build4real_schema_migrations (
     result = subprocess.run(
         [psql, "-X", "-q", "-v", "ON_ERROR_STOP=1"],
         input="\n".join(script).encode("utf-8"),
-        env=_process_environment(database_env, role_passwords),
+        env=_process_environment(database_env, role_passwords or {}),
         capture_output=True,
         timeout=timeout,
     )

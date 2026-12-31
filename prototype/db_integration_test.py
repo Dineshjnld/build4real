@@ -118,7 +118,7 @@ def main():
         }
         expected = [f"{n:04}" for n in range(1, 13)]
         first = apply_migrations(connection, passwords)
-        second = apply_migrations(connection, passwords)
+        second = apply_migrations(connection)
         if first != expected or second != expected:
             raise AssertionError("Migration sequence was not complete and repeatable.")
         print("Migrations 0001-0012 applied twice.", flush=True)
