@@ -1,4 +1,5 @@
 import {installCity} from './assets/city.js'
+import {installOfficeList} from './assets/hyderabad.js'
 import {placeLabels,cityPhoto} from './assets/place-labels.js'
 import {companyIcon} from './assets/company-icon.js'
 let refreshLabels=()=>{}
@@ -750,7 +751,9 @@ function unavailable(){
  box.dispatchEvent(new Event('atlasready'))
  document.getElementById('map-controls').hidden=true
  document.getElementById('map-state').textContent='Map unavailable'
- document.getElementById('map-fallback').hidden=false
+ const fallback=document.getElementById('map-fallback')
+ if(fallback.hidden)installOfficeList(document.getElementById('fallback-offices'))
+ fallback.hidden=false
  document.getElementById('city-tour').hidden=true
 }
 // A direct visit to a non-map route needs no WebGL context or world geometry.

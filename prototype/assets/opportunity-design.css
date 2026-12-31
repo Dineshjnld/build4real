@@ -130,6 +130,10 @@ body.site-view #content .inbox-overview {
   color: inherit;
 }
 #map-fallback a:focus-visible { outline: 2px solid #a2efe1; }
+#fallback-offices { margin-top: 1rem; }
+#fallback-offices label { display: block; margin-bottom: .35rem; }
+#fallback-office-select { width: 100%; min-height: 44px; }
+.fallback-office-evidence small { display: block; margin-top: .5rem; }
 #hyd-dock .hyd-expand { display: none; }
 @media (max-width: 680px) {
   #map-work #hyd-dock .hyd-expand {

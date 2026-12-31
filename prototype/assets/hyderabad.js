@@ -26,6 +26,31 @@ export function officeRoute(office){
  return '#world?'+new URLSearchParams({office:office.company})
 }
 
+export function installOfficeList(panel){
+ const select=panel.querySelector('select')
+ const evidence=panel.querySelector('.fallback-office-evidence')
+ for(const office of offices)select.add(new Option(office.company,office.company))
+ function show(){
+  const office=offices.find(item=>item.company===select.value)
+  evidence.hidden=!office
+  if(!office)return
+  evidence.querySelector('p').textContent=[office.building,office.area,office.precision,
+   office.checked&&'Sources checked '+office.checked].filter(Boolean).join(' · ')
+  const [employer,map]=evidence.querySelectorAll('a')
+  employer.href=office.source
+  map.href=office.pin
+ }
+ function fromRoute(){
+  const [route,query]=location.hash.split('?')
+  const office=route==='#world'&&new URLSearchParams(query).get('office')
+  select.value=offices.some(item=>item.company===office)?office:''
+  show()
+ }
+ select.addEventListener('change',show)
+ window.addEventListener('hashchange',fromRoute)
+ fromRoute()
+}
+
 // Reverse shortest-path search from a street near the property pin. Only
 // connected map vertices are traversed. This is not a pedestrian-access audit.
 export function approach(nodes,distance,wanted){
