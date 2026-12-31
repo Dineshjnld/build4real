@@ -297,13 +297,31 @@ export function installCity(map,box,streets,tilt,reset,manual){
     adjusted.z=geo.z
     feet.push(adjusted)
    }else feet.push(geo)
-   bot.dataset.ground=String(y)
+   bot.dataset.ground=String(Math.round(y))
    bot.dataset.anchor=geo.x.toFixed(9)+','+geo.y.toFixed(9)
    anchors.push([x,y-18])
    bot.style.transform='translate3d('+Math.round(x)+'px,'+Math.round(y)+'px,0) translate(-50%,-100%)'
    bot.style.zIndex=Math.round(y)
    bot.classList.toggle('walking',move&&mix<1&&!(i===0&&visit?.arrivedAt!=null))
    bot.classList.toggle('meeting',mix>.85||!!(live?.ready&&i!==1&&visit?.arrivedAt!=null))
+  }
+  const taken=[]
+  const pin=layer.parentElement.querySelector('.hyd-pin:not([hidden])')
+  if(pin){
+   const rect=pin.getBoundingClientRect(),frame=layer.getBoundingClientRect()
+   taken.push({x:(rect.left+rect.right)/2-frame.left,width:rect.width,
+    top:rect.top-frame.top,bottom:rect.bottom-frame.top})
+  }
+  for(const [i,bot] of bots.entries()){
+   const tag=bot.firstChild,x=Math.round(spaced[i].x),ground=Number(bot.dataset.ground)
+   const width=tag.offsetWidth||84,height=tag.offsetHeight||24
+   let bottom=ground-(layer.classList.contains('models-ready')&&Number(bot.dataset.labelLift)||bot.offsetHeight+6)
+   for(const previous of taken.sort((a,b)=>b.bottom-a.bottom)){
+    if(Math.abs(previous.x-x)<(width+previous.width)/2+6&&bottom>previous.top-6&&bottom-height<previous.bottom+6)
+     bottom=previous.top-6
+   }
+   taken.push({x,width,top:bottom-height,bottom})
+   tag.style.bottom=(ground-bottom)+'px'
   }
   layer.classList.toggle('in-conversation',!!live?.ready)
   const talking=live?.ready&&visit?.arrivedAt!=null&&Math.abs(positions[2]-positions[0])<=65

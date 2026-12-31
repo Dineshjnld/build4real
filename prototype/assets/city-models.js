@@ -130,21 +130,10 @@ export function createWalkers(map,layer,colors){
     // The map owns both buffers. Keep building depth for occlusion.
     renderer.render(scene,camera)
     const height=map.getCanvas().clientHeight
-    const placed=[]
     crowns.forEach((crown,i)=>{
      crown.getWorldPosition(screen).project(camera)
      const gap=Number(labels[i].dataset.ground)-(1-screen.y)*height/2
-     const tag=labels[i].firstChild
-     const x=(screen.x+1)*map.getCanvas().clientWidth/2
-     let bottom=Math.max(24,Math.round(gap)+5)
-     const ground=Number(labels[i].dataset.ground)
-     const width=Math.min(180,tag.offsetWidth||84)
-     for(const prev of placed.sort((a,b)=>b.y-a.y)){
-      if(Math.abs(prev.x-x)<(width+prev.width)/2+6&&Math.abs(prev.y-(ground-bottom))<28)
-       bottom=ground-prev.y+28
-     }
-     placed.push({x,y:ground-bottom,width})
-     tag.style.bottom=bottom+'px'
+     labels[i].dataset.labelLift=String(Math.max(24,Math.round(gap)+5))
     })
     layer.classList.add('models-ready')
    }catch(error){
@@ -158,6 +147,7 @@ export function createWalkers(map,layer,colors){
    renderer=null
    visible=false
    layer.classList.remove('models-ready')
+   for(const label of labels)delete label.dataset.labelLift
   }
  }
  let origin,units,blocks,street
