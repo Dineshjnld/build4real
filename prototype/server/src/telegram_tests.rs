@@ -77,11 +77,12 @@ async fn two_managed_bots() {
                             json!({"id":id,"is_bot":true,"username":names.lock().unwrap()[&id]})
                         }
                         "getManagedBotAccessSettings" => json!({"is_access_restricted":true}),
-                        "sendMessage" => {
+                        "sendMessage" | "editMessageText" => {
                             send.send(v).await.unwrap();
                             json!(true)
                         }
-                        "setMyCommands"
+                        "answerCallbackQuery"
+                        | "setMyCommands"
                         | "setWebhook"
                         | "setManagedBotAccessSettings"
                         | "deleteWebhook" => json!(true),
@@ -242,6 +243,22 @@ async fn two_managed_bots() {
             format!("{}/#workspace/projects/{project}", bot.origin));
         chats.push(notice["chat_id"].as_i64().unwrap());
         assert!(!notice.to_string().contains("secret payload"));
+        let actor = notice["chat_id"].as_i64().unwrap();
+        let link = sqlx::query_scalar::<_, String>("SELECT id::text FROM telegram_links WHERE actor=$1")
+            .bind(actor).fetch_one(&pool).await.unwrap();
+        let mut callback_headers = HeaderMap::new();
+        callback_headers.insert("x-telegram-bot-api-secret-token", bot.hook(&link).parse().unwrap());
+        let _ = webhook(State(pool.clone()), config.clone(), Path(link), callback_headers,
+            Json(json!({"update_id": 1000020, "callback_query": {
+                "id": "read", "from": {"id": actor, "is_bot": false},
+                "message": {"chat": {"type": "private", "id": actor}, "message_id": 10},
+                "data": notice["reply_markup"]["inline_keyboard"][1][0]["callback_data"]
+            }}))).await.unwrap();
+        let edited = receive.try_recv().unwrap();
+        assert_eq!(edited["chat_id"], actor);
+        assert_eq!(edited["reply_markup"]["inline_keyboard"][0][0]["url"],
+            notice["reply_markup"]["inline_keyboard"][0][0]["url"]);
+        assert_eq!(edited["reply_markup"]["inline_keyboard"].as_array().unwrap().len(), 1);
         let page = events(
             State(pool.clone()),
             headers.clone(),

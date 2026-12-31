@@ -618,17 +618,34 @@ async fn callback(bot: &Bot, tx: &mut Tx<'_>, id: &str, cb: &Value) -> Result<()
     let Some(event) = cb["data"].as_str().and_then(|s| s.strip_prefix("seen:")) else {
         return Ok(());
     };
-    let link=sqlx::query_as::<_,(String,Option<Vec<u8>>,String)>("UPDATE agent_events e SET acknowledged=now() FROM telegram_links l WHERE e.event_id::text=$1 AND e.connection=l.id AND l.actor=$2 AND l.active AND e.recipient=l.owner_id AND e.acknowledged IS NULL AND e.created>now()-interval '1 hour' AND ((l.kind='shared' AND $3='manager') OR l.id::text=$3) RETURNING l.id::text,l.credential,e.summary")
+    let link=sqlx::query_as::<_,(String,Option<Vec<u8>>,String,String,String,String,Option<String>)>("UPDATE agent_events e SET acknowledged=now() FROM telegram_links l WHERE e.event_id::text=$1 AND e.connection=l.id AND l.actor=$2 AND l.active AND e.recipient=l.owner_id AND e.acknowledged IS NULL AND e.created>now()-interval '1 hour' AND ((l.kind='shared' AND $3='manager') OR l.id::text=$3)
+ RETURNING l.id::text,l.credential,e.summary,e.channel,e.session_id::text,e.event_type,
+ (SELECT r.project_id::text FROM requests r WHERE e.channel='team' AND r.id=e.session_id)")
  .bind(event).bind(actor).bind(id).fetch_optional(&mut **tx).await?;
-    if let Some((link, enc, summary)) = link {
+    if let Some((link, enc, summary, channel, session, event_type, project)) = link {
         let token = match enc {
             Some(e) => bot.open(&link, &e)?,
             None => bot.manager.clone(),
         };
         let _=bot.call(&token,"answerCallbackQuery",json!({"callback_query_id":cb["id"],"text":"Read receipt recorded. No decision made."})).await;
-        let _=bot.call(&token,"editMessageText",json!({"chat_id":actor,"message_id":cb["message"]["message_id"],"text":format!("{summary} Marked read. Review in Build4Real.")})).await;
+        let url = event_url(bot, &channel, &session, &event_type, project.as_deref());
+        let _=bot.call(&token,"editMessageText",json!({"chat_id":actor,"message_id":cb["message"]["message_id"],"text":format!("{summary} Marked read. Review in Build4Real."),
+            "reply_markup":{"inline_keyboard":[[{"text":"Open Build4Real","url":url}]]}})).await;
     }
     Ok(())
+}
+
+fn event_url(bot: &Bot, channel: &str, session: &str, event_type: &str, project: Option<&str>) -> String {
+    let path = if channel == "referral" {
+        format!("messages/referrals/{session}")
+    } else if event_type == "collaboration.accepted" {
+        format!("messages/team/{session}")
+    } else if let Some(project) = project {
+        format!("workspace/projects/{project}")
+    } else {
+        "workspace/projects".to_string()
+    };
+    format!("{}/#{path}", bot.origin)
 }
 
 async fn worker(pool: PgPool, bot: Arc<Bot>) {
@@ -674,17 +691,9 @@ async fn dispatch(pool: &PgPool, bot: &Bot) -> Result<(), Fail> {
         Some(e) => bot.open(&link, &e)?,
         None => bot.manager.clone(),
     };
-    let path = if channel == "referral" {
-        format!("messages/referrals/{session}")
-    } else if event_type == "collaboration.accepted" {
-        format!("messages/team/{session}")
-    } else if let Some(project) = project {
-        format!("workspace/projects/{project}")
-    } else {
-        "workspace/projects".to_string()
-    };
+    let url = event_url(bot, &channel, &session, &event_type, project.as_deref());
     let response=bot.call(&token,"sendMessage",json!({"chat_id":actor,"text":summary,
- "reply_markup":{"inline_keyboard":[[{"text":if approval{"Review in browser"}else{"Open Build4Real"},"url":format!("{}/#{path}",bot.origin)}],
+ "reply_markup":{"inline_keyboard":[[{"text":if approval{"Review in browser"}else{"Open Build4Real"},"url":url}],
  [{"text":"Mark read","callback_data":format!("seen:{event}")}]]}})).await;
     let revoked = matches!(response, Err(Fail(StatusCode::FORBIDDEN, _)));
     let outcome = if response.is_ok() {
