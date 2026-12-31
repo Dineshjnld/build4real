@@ -15,7 +15,9 @@ export const offices=[
  {company:'Oracle',precision:'Campus pin',building:'Oracle Campus · Phase 1',area:'HITEC City, Madhapur',point:[78.3737,17.44993],
   source:'https://www.oracle.com/apac/corporate/contact/field-offices/',pin:'https://mapcarta.com/W90465066'},
  {company:'Google',precision:'Campus pin',building:'DivyaSree Omega · Block 1 listed by employer',area:'Kothaguda',point:[78.37302,17.45889],
-  source:'https://about.google/company-info/locations/',pin:'https://www.openstreetmap.org/way/846888935',checked:'2026-12-31'}
+  source:'https://about.google/company-info/locations/',pin:'https://www.openstreetmap.org/way/846888935',checked:'2026-12-31'},
+ {company:'Infosys',precision:'Campus pin',building:'Pocharam Development Center',area:'Pocharam · Medchal–Malkajgiri',point:[78.63592,17.44707],
+  source:'https://www.infosys.com/contact/country/asia-pacific-infosys.html',pin:'https://india.worldplaces.me/view-place/58547465-infosys-campus-pocharam.html',checked:'2026-12-31'}
 ]
 export function officeFor(item){
  return item.city==='Hyderabad'&&offices.find(o=>o.company===item.label.split(' · ')[0])
