@@ -781,12 +781,9 @@ export function startMap(){
  {id:'coast',type:'line',source:'land',paint:{'line-width':0.65,'line-color':coast}},
  {id:'boundaries',type:'line',source:'borders',paint:{'line-width':0.9,'line-color':'#c6d3e0'}}
  ]}
- // Mercator bounds of the local Natural Earth relief, rivers and state lines.
- const relief={type:'image',url:new URL('assets/south-asia.webp',location.href).href,coordinates:[[40,52],[124,52],[124,-10],[40,-10]]}
  const base=localStyle.layers.map(layer=>({...layer,id:'overview-'+layer.id}))
- base.splice(2,0,{id:'overview-relief',type:'raster',source:'relief',paint:{'raster-fade-duration':0,'raster-opacity':['interpolate',['linear'],['zoom'],4.6,1,streetZoom,0]}})
  base.at(-1).paint={'line-width':1.1,'line-color':'#98a5ac','line-opacity':.8}
- overviewStyle={version:8,sources:{...localStyle.sources,relief},layers:base}
+ overviewStyle={version:8,sources:localStyle.sources,layers:base}
  map=new maplibregl.Map({container:box,style:overviewStyle,...home,renderWorldCopies:false,dragRotate:true,pitchWithRotate:true,attributionControl:false,maxZoom:9,scrollZoom:false,
  transformRequest(url){
   const u=new URL(url,location.href)
@@ -812,6 +809,14 @@ export function startMap(){
   })
  })
  map.on('idle',()=>{scan.disabled=!detail})
+ map.on('idle',()=>{
+  if(map.getZoom()>=streetZoom||map.getSource('relief')||!map.getLayer('overview-coast'))return
+  // Load the Natural Earth relief only after the camera settles in the overview.
+  map.addSource('relief',{type:'image',url:new URL('assets/south-asia.webp',location.href).href,
+   coordinates:[[40,52],[124,52],[124,-10],[40,-10]]})
+  map.addLayer({id:'overview-relief',type:'raster',source:'relief',maxzoom:streetZoom,
+   paint:{'raster-fade-duration':0,'raster-opacity':['interpolate',['linear'],['zoom'],4.6,1,streetZoom,0]}},'overview-coast')
+ })
  map.on('moveend',paintDistricts)
  map.on('idle',paintDistricts)
  map.on('resize',paintDistricts)

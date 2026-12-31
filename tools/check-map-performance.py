@@ -19,11 +19,13 @@ def measure(page, metrics, route):
     current = {item["name"]: item["value"] for item in after}
     resources = page.evaluate("""() => {
         const entries = performance.getEntriesByType('resource');
+        const sameOrigin = entries.filter(entry => new URL(entry.name).origin === location.origin);
         return {
             resources: entries.length,
-            same_origin_transfer_bytes: entries
-                .filter(entry => new URL(entry.name).origin === location.origin)
-                .reduce((bytes, entry) => bytes + entry.transferSize, 0)
+            same_origin_transfer_bytes: sameOrigin.reduce((bytes, entry) => bytes + entry.transferSize, 0),
+            largest_same_origin_transfers: sameOrigin.filter(entry => entry.transferSize > 0)
+                .sort((a, b) => b.transferSize - a.transferSize).slice(0, 5)
+                .map(entry => ({path: new URL(entry.name).pathname, bytes: entry.transferSize}))
         };
     }""")
     return {
