@@ -2431,7 +2431,7 @@ function draw(){
   if(!publicDemo)teamSyncControls(root)
   return
  }
- if(screen==='profile')return showProfile(root,data,{profile,join,account:()=>accountButton.click()})
+ if(screen==='profile')return showProfile(root,data,{profile,join,account:()=>accountButton.click(),read:()=>request(null,true,8000)})
  if(screen==='workspace'){
   applyPreference()
   if(location.hash==='#workspace/projects'||location.hash.startsWith('#workspace/projects/'))leadSection='projects'

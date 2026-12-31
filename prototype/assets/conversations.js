@@ -90,7 +90,7 @@ export function showMessages(root,data,{act,referrals,retry}){
  }
 }
 
-export function showProfile(root,data,{profile,join,account}){
+export function showProfile(root,data,{profile,join,account,read}){
  const page=el('section',null,'profile-page')
  const identity=el('div',null,'profile-identity')
  const user=data.profile
@@ -103,6 +103,39 @@ export function showProfile(root,data,{profile,join,account}){
     publicDemo?link('Open account site','https://build4real-app.onrender.com/#profile','b4-cta'):control('Create profile',()=>join(),'b4-cta'))
  }else identity.append(profile())
  if(!publicDemo)identity.append(control(user?'Account and security':'Sign in with a passkey',account,'profile-account'))
+ if(!publicDemo&&user&&read){
+  const privacy=el('details')
+  const status=el('p')
+  status.setAttribute('role','status')
+  const download=control('Download profile JSON',async()=>{
+   download.disabled=true
+   try{
+    const current=await read()
+    if(!download.isConnected)return
+    if(!current.profile||current.profile.expires!==user.expires)throw Error('Your session changed. Reopen My profile.')
+    const {alias,skills,availability,sharing,expires}=current.profile
+    const memory=current.referrals?.memory
+    const matching=memory?{
+     skill:memory.skill,years:memory.years,interest:memory.interest,project:memory.project,
+     paused:memory.paused,tools:memory.tools,
+     skills:memory.skills?.map(({skill,years,enabled,source})=>({skill,years,enabled,source}))
+    }:null
+    const exportData={version:1,profile:{alias,skills,availability,sharing,expires},matching}
+    const url=URL.createObjectURL(new Blob([JSON.stringify(exportData,null,2)],{type:'application/json'}))
+    const file=link('',url)
+    file.download='build4real-profile.json'
+    privacy.append(file)
+    file.click()
+    file.remove()
+    setTimeout(()=>URL.revokeObjectURL(url),1000)
+    status.textContent='Profile export downloaded. Keep it private.'
+   }catch{
+    if(download.isConnected)status.textContent='Profile export unavailable. Check your session and try again.'
+   }finally{download.disabled=false}
+  },'profile-account')
+  privacy.append(el('summary','Your profile data'),el('p','Download your profile and agent matching preferences. This file can contain private project text.'),download,status)
+  identity.append(privacy)
+ }
  const details=el('div',null,'profile-work')
  const work=el('section')
  const heading=el('div',null,'inbox-section')
