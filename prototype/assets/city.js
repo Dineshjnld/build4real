@@ -151,7 +151,9 @@ export function installCity(map,box,streets,tilt,reset,manual){
   const code=[...item.id].reduce((n,c)=>(31*n+c.charCodeAt(0))>>>0,0)
   const mapped=office&&officeFor(item)===office
   visit={item,automatic,mapped,ratio:mapped?1:.31+(code%39)/100,arrivedAt:null}
-  destination.textContent=(mapped?'Office approach · ':'Virtual stop · ')+item.label
+  destination.textContent=mapped
+   ?'Company location preview · '+office.company+(item.kind==='job'?' · Worksite unconfirmed':'')
+   :'Virtual stop · '+item.label
   destination.hidden=false
   if(mapped)layer.dataset.destination=office.company
   bots[0].firstChild.textContent='My agent'
@@ -231,6 +233,7 @@ export function installCity(map,box,streets,tilt,reset,manual){
    visit.arrivedAt??=time
    bots[0].firstChild.textContent=live?.ready?'In discussion':'At stop'
    if(visit.mapped)destination.textContent='Street arrival · '+office.company+' · '+path.gap+' m to pin'
+    +(visit.item.kind==='job'?' · Worksite unconfirmed':'')
    if(visit.automatic&&time-visit.arrivedAt>4000)leave()
   }
  }

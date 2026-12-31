@@ -85,6 +85,10 @@ with check_wwaw.preview() as url, sync_playwright() as pw:
     expect(page.locator("#city-tour output")).to_have_text(
         re.compile(r"Street approach · \d+ m from property pin"), timeout=45000
     )
+    page.evaluate("""window.dispatchEvent(new CustomEvent('cityvisit',{detail:{
+        id:'test-role',kind:'job',label:'Infosys · Software Engineer',city:'Hyderabad'
+    }}))""")
+    expect(page.locator(".city-destination")).to_contain_text("Worksite unconfirmed")
     page.reload(wait_until="domcontentloaded")
     expect(page.locator(".hyd-pin")).to_have_text("Redwood Software")
     browser.close()

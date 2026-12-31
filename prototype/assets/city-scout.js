@@ -91,8 +91,9 @@ export function installScout({read,roles,events,review,apply,group,team,demo}){
     routeMatches([])
     stopWalk.replaceWith(el('small','Local office visits stopped.'))
    })
-   localResults.append(el('p',mapped.length+' mapped Hyderabad matches · First stop: '+mapped[0].label),stopWalk)
-  }else localResults.append(el('small','No mapped Hyderabad office matches.'))
+   localResults.append(el('p',mapped.length+' matches at companies with Hyderabad map pins. Worksites are unconfirmed.'),
+    el('small','First company visit: '+officeFor(mapped[0]).company),stopWalk)
+  }else localResults.append(el('small','No matches at companies with Hyderabad map pins.'))
   for(const j of result.jobs.slice(0,5)){
    const fit=decision(j,null,j.affinity)
    const item=el('article','')
