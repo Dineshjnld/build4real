@@ -10,4 +10,4 @@ Users can link the shared Telegram bot to check role matches, find team tasks, a
 
 The screenshot package includes the live 3D Pocharam campus and a local preview of the updated mobile experience with WebGL disabled. [Desktop map](screenshots/hyderabad-desktop.png) · [Mobile office evidence](screenshots/hyderabad-mobile.png)
 
-See the [published test results](release-7bc0d44.md) and [105-second recording plan](demo-script.md). Before submission confirm licensing, attach screenshots and add the entrant’s public YouTube demonstration under two minutes. If claiming Otari usage supply the entrant's account email and genuine feedback privately in Devpost. No entry has been submitted.
+See the [published test results](release-7bc0d44.md) and [105-second recording plan](demo-script.md). Original code is available under [Apache 2.0](../LICENSE). Before submission attach screenshots and add the entrant’s public YouTube demonstration under two minutes. If claiming Otari usage supply the entrant's account email and genuine feedback privately in Devpost. No entry has been submitted.

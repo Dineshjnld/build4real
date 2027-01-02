@@ -148,7 +148,7 @@ export function mountConnections(pane,{publicDemo,offline,profile,signal}){
       buttons.append(button('Create personal Telegram bot',()=>refresh('upgrade',{})))
      }
     }
-    if(active)body.append(el('p','Use /research for role matches, /teams for projects, /referrals for introductions and /messages for conversations.'))
+    if(active)body.append(el('p','Use /research for role matches, /teams for projects, /referrals for introductions and /messages for conversations. Send /testalert to check delivery without changing your settings.'))
     body.append(label)
     buttons.append(button('Save preferences',()=>refresh('preferences',{mode:chooser.value}),true))
     if(kind==='managed')buttons.append(button('Rotate bot token',()=>{

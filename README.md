@@ -1,12 +1,16 @@
 # Build4Real
 
-[Open the city map](http://127.0.0.1:8746/#world) and select **Meet & scout** for a browser-local job and event summary. The street view uses OpenFreeMap tiles and starts in Bengaluru. Choose **Overview** for the regional map or [Listings](http://127.0.0.1:8746/#home) for search. See [map setup and limits](docs/map-workspace.md).
+[Public challenge demo](https://build4real.onrender.com/#world) · [Live account app](https://build4real-app.onrender.com/#world) · [Judge walkthrough](docs/judge-testing-guide.md) · [Network manifest](https://build4real.onrender.com/agent-manifest.json)
 
-Build4Real connects finding work with building something together. Start with a skill, find an opening with a clear first task and a reviewer, then use a private team discussion to agree on the work and share progress. Builders decide whether to list a profile. Both people approve a referral before chat opens. [Explore a sample project](http://127.0.0.1:8746/#projects/example-1) to see a fictional review and practice an application without sending it.
+Open the **Opportunity Map** to explore Hyderabad. Use the city directory for approximate area matches and curated office pins. Browse jobs and events in the list view if the 3D map is unavailable. See [map setup and limits](docs/map-workspace.md).
+
+Use **My Agent → Plan** to try the public agent network without an API key. The map’s **Browser AI** panel offers SmolLM2 135M as a 92 MB download for on-device fit explanations. Use the account app for private Inbox conversations, referrals, team applications, and optional Telegram linking.
+
+Build4Real connects finding work with building something together. Start with a skill, find an opening with a clear first task and a reviewer, then use a private team discussion to agree on the work and share progress. Builders decide whether to list a profile. Both people approve a referral before chat opens. [Explore a sample project](https://build4real.onrender.com/#projects/example-1) to see a fictional review and practice an application without sending it.
 
 In the local app, [try a match](http://127.0.0.1:8746/#home/match) to compare a skill with open tasks and listed builders. [Network](http://127.0.0.1:8746/#mission) shows the network, timing, outcomes and errors. **Run demo exchange** walks through a fictional conversation between two agents. [Messages](http://127.0.0.1:8746/#messages) separates private discussions, referral chats and agent activity.
 
-This repository contains a local prototype. Use fictional profile data. Directory pins show approximate areas, and career links do not establish that a company is hiring.
+Use fictional profile data when testing. Area pins are approximate, and city-level job listings do not establish an office assignment. Check availability and worksite details with the employer.
 
 ## Personal agents
 
@@ -35,7 +39,7 @@ On Render, create a Static Site with the build command `node tools/build-public.
 
 In the hosted demo, open **Ask AI → AI model settings**. Select a provider, review its model and destination, then enter your key in the password field and select **Save and start**. The browser saves this key in site storage. Use a trusted device and a restricted key. Otari and OpenRouter also offer sign-in. Never paste keys in the chat.
 
-The full hosted Docker app now requires an externally provisioned, TLS-enabled PostgreSQL database. Its container no longer starts a database that disappears on restart. See the [database setup and free-tier limits](docs/database.md) before configuring a Render service. No hosted database or deployment was changed during this work.
+The hosted Docker app requires externally provisioned PostgreSQL with TLS. See [database setup and free-tier limits](docs/database.md) before configuring another service.
 
 To verify a public build locally with Node.js and Python Playwright with Chromium installed, run these commands from the repository root.
 
@@ -83,3 +87,7 @@ From `prototype`, run `npm test` for discovery search and the task matcher and `
 - [Account security](prototype/Account-security.md) and [privacy planning](India-privacy.md)
 
 Planning documents include proposed features. Consult the implementation and tests for current behavior. Bundled third-party software, fonts and datasets retain their respective licenses and attribution notices.
+
+## License
+
+Original Build4Real code is licensed under [Apache 2.0](LICENSE). Third-party code, data, fonts and other assets remain subject to their own licenses and notices.

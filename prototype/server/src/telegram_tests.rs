@@ -221,6 +221,20 @@ async fn two_managed_bots() {
         assert_eq!(receive.try_recv().unwrap()["chat_id"], actor);
         let state = status(State(pool.clone()), config.clone(), h.clone()).await.unwrap();
         assert_eq!(state["mode"], "silent");
+        let mut preview = start.clone();
+        preview["update_id"] = json!(1000009);
+        preview["message"]["text"] = json!("/testalert");
+        for _ in 0..2 {
+            let _ = webhook(State(pool.clone()), config.clone(), Path(link.clone()),
+                wh.clone(), Json(preview.clone())).await.unwrap();
+        }
+        let notice = receive.try_recv().unwrap();
+        assert_eq!(notice["chat_id"], actor);
+        assert!(notice["text"].as_str().unwrap().contains("test alert"));
+        assert_eq!(notice["reply_markup"]["inline_keyboard"].as_array().unwrap().len(), 1);
+        assert!(receive.try_recv().is_err());
+        let after = status(State(pool.clone()), config.clone(), h.clone()).await.unwrap();
+        assert_eq!(after["mode"], "silent");
         assert_eq!(state["active"], true);
         assert_eq!(state["team_updates_available"], true);
         sqlx::query("UPDATE telegram_links SET active=false,failure='Bot access revoked' WHERE id::text=$1")

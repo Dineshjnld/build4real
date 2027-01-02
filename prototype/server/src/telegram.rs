@@ -495,7 +495,7 @@ async fn webhook(
                 if linked.rows_affected() == 1 {
                     bot.call(&bot.manager,"sendMessage",json!({"chat_id":actor,"text":format!("Only enter {code} in the Build4Real workspace where you requested this link. Do not share it. Ignore unexpected requests.")})).await?;
                 }
-            } else if matches!(command, "/help" | "/privacy" | "/activity" | "/status" | "/research" | "/teams" | "/referrals" | "/messages") {
+            } else if matches!(command, "/help" | "/testalert" | "/privacy" | "/activity" | "/status" | "/research" | "/teams" | "/referrals" | "/messages") {
                 let linked = sqlx::query_as::<_,(String,Option<Vec<u8>>,String,String)>(
                     "SELECT id::text,credential,mode,owner_id::text FROM telegram_links
                      WHERE actor=$1 AND active AND expires IS NULL AND EXISTS
@@ -507,6 +507,14 @@ async fn webhook(
                         Some(e) => bot.open(&link, &e)?,
                         None => bot.manager.clone(),
                     };
+                    if command == "/testalert" {
+                        // A single, explicitly requested preview. Never unmute another event
+                        // or attach a read receipt to a nonexistent conversation.
+                        send_alert(&bot, &token, actor, "Build4Real test alert. Your notification settings are unchanged.",
+                            &format!("{}/#agent/connections", bot.origin), false, None).await?;
+                        tx.commit().await?;
+                        return Ok(Json(json!({"ok":true})));
+                    }
                     let (text,path) = match command {
                         "/research" | "/teams" => {
                             let teams = command == "/teams";
@@ -535,7 +543,7 @@ async fn webhook(
                         "/status" => (format!("Notification mode: {mode}. Change it in Connections."), "agent/connections"),
                         "/activity" => ("Open session activity in your signed-in browser. No decision has been made.".into(), "mission"),
                         "/privacy" => ("Build4Real stores your Telegram link and delivery settings. Disconnect in Connections to remove the link. Delete past messages separately in Telegram.".into(), "agent/connections"),
-                        _ => ("Find roles with /research and projects with /teams. Open /messages, /referrals or /activity. Use /status for settings, /privacy for data controls and /stop to mute.".into(), "agent")
+                        _ => ("Find roles with /research and projects with /teams. Open /messages, /referrals or /activity. Use /testalert for one test notification, /status for settings, /privacy for data controls and /stop to mute.".into(), "agent")
                     };
                     let mut buttons = if matches!(command, "/messages" | "/referrals") {
                         thread_buttons(&bot, &mut tx, &owner, command == "/referrals").await?
@@ -724,6 +732,17 @@ async fn worker(pool: PgPool, bot: Arc<Bot>) {
     }
 }
 
+async fn send_alert(bot: &Bot, token: &str, actor: i64, summary: &str, url: &str,
+                    approval: bool, event: Option<&str>) -> Result<Value, Fail> {
+    let label = if approval { "Review in browser" } else { "Open Build4Real" };
+    let mut rows = vec![json!([{"text":label,"url":url}])];
+    if let Some(id) = event {
+        rows.push(json!([{"text":"Mark read","callback_data":format!("seen:{id}")}]));
+    }
+    bot.call(token, "sendMessage", json!({"chat_id":actor,"text":summary,
+        "reply_markup":{"inline_keyboard":rows}})).await
+}
+
 async fn dispatch(pool: &PgPool, bot: &Bot) -> Result<(), Fail> {
     // Claim one owner's oldest item, lock across delivery so a disconnect
     // cannot race an already-authorized notification. HTTP has a hard timeout.
@@ -750,9 +769,7 @@ async fn dispatch(pool: &PgPool, bot: &Bot) -> Result<(), Fail> {
         None => bot.manager.clone(),
     };
     let url = event_url(bot, &channel, &session, &event_type, project.as_deref());
-    let response=bot.call(&token,"sendMessage",json!({"chat_id":actor,"text":summary,
- "reply_markup":{"inline_keyboard":[[{"text":if approval{"Review in browser"}else{"Open Build4Real"},"url":url}],
- [{"text":"Mark read","callback_data":format!("seen:{event}")}]]}})).await;
+    let response = send_alert(bot, &token, actor, &summary, &url, approval, Some(&event)).await;
     let revoked = matches!(response, Err(Fail(StatusCode::FORBIDDEN, _)));
     let outcome = if response.is_ok() {
         "delivered"
