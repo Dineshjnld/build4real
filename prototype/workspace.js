@@ -3196,7 +3196,7 @@ function renderOpportunities(){
 function directorySummary(root,total,indexed,samples){
  const separator=()=>node('span',' · ','count-gap')
  root.replaceChildren(node('strong',total.toLocaleString('en-IN')),' ',total===1?'company':'companies',
-  separator(),node('strong',indexed.toLocaleString('en-IN')),' ',indexed===1?'open job':'open jobs')
+  separator(),node('strong',indexed.toLocaleString('en-IN')),' ',publicDemo?'jobs in snapshot':indexed===1?'open job':'open jobs')
  if(samples&&$('layer-demo')?.checked)root.append(separator(),node('strong',samples.toLocaleString('en-IN')),samples===1?' sample role':' sample roles')
 }
 function rankCompanies(items){
@@ -3645,7 +3645,7 @@ function cityRanking(counts,roleCounts,samples,showRoles){
  if(!showRoles&&sort.value==='roles')sort.value='listings'
  const byRoles=sort.value==='roles',alphabetical=sort.value==='name',directoryMode=!browseKind()
  const unitOne=directoryMode?'company':'listing',unitMany=directoryMode?'companies':'listings'
- const jobOne=directoryMode?'open job':'role',jobMany=directoryMode?'open jobs':'roles'
+ const jobOne=directoryMode&&!publicDemo?'open job':'role',jobMany=directoryMode&&!publicDemo?'open jobs':'roles'
  const cities=Array.from(counts,([city,total])=>{
   const jobs=showRoles?roleCounts.get(city)||0:0
   const examples=showRoles?samples.get(city)||0:0

@@ -182,17 +182,17 @@ function jobRow(row,options,index){
 }
 const roles={scout:'Job scout',reviewer:'Project lead',referrer:'Referrer'}
 const allTasks={
- jobs:['jobs','Search open roles','Platform 1 · Map & live employer listings','scout'],
- referral:['referral','Ask for a referral','Platform 1 · Talk to a referrer agent with consent','referrer'],
- events:['events','Check hackathon eligibility','Platform 2 · Scan active competitions & deadlines','scout'],
- project:['project','Team up on open source','Platform 3 · Year-round repos & org challenges','reviewer'],
- screen:['screen','Screen a referral request','Platform 1 · Review proof as an employee referrer','referrer']
+ jobs:['jobs','Search open roles','Compare listed roles with your skills','scout'],
+ referral:['referral','Ask for a referral','Review what you share with a referrer','referrer'],
+ events:['events','Check hackathon eligibility','Check requirements and deadlines','scout'],
+ project:['project','Team up on open source','Find a project and a first task','reviewer'],
+ screen:['screen','Screen a referral request','Review a candidate’s project evidence','referrer']
 }
 const tasks=Object.values(allTasks)
 const roleProfiles=[
  ['student','Student',['jobs','referral','events','project']],
- ['pro','Working Pro',['jobs','screen','events','project']],
- ['org','Org / Govt',['project','events']]
+ ['pro','Professional',['jobs','screen','events','project']],
+ ['org','Organizer',['project','events']]
 ]
 function runPanel(scenario,room,state,done){
  const {signal,options,move,name}=room
@@ -292,7 +292,7 @@ function runPanel(scenario,room,state,done){
     if(scenario==='referral'||scenario==='screen'){
      const tracker=el('div',null,'own-tracker')
      tracker.dataset.state=phase
-     tracker.append(el('strong',phase==='completed'?(screening?'Tracker: Referral approved (demo)':'Tracker: Proof shared · Awaiting human approval'):'Tracker: '+(screening?'Declined · Feedback logged (try Platform 3 task)':'Skipped · Private note stayed local')))
+     tracker.append(el('strong',phase==='completed'?(screening?'Tracker: Referral approved (demo)':'Tracker: Proof shared · Awaiting human approval'):'Tracker: '+(screening?'Declined · Feedback logged · Try a project task':'Skipped · Private note stayed local')))
      turn.append(tracker)
      if(phase==='declined'&&screening)links.append(link('Close gap in Open Source →','#projects'))
     }
@@ -374,9 +374,9 @@ function renderChat(pane,data,state,room){
   clear.hidden=!state.messages.length
   provider.hidden=!clear.hidden
   if(!state.messages.length){
-   welcome.append(el('h2','What can I do for you?'))
+   welcome.append(el('h2','Choose a task'))
    if(needs)welcome.append(link('Review '+qty(needs,'referral question')+' →','#messages/referrals'))
-   else welcome.append(el('p','Choose a task to watch the agents work, or ask me a question below.'))
+   else welcome.append(el('p',document.documentElement.hasAttribute('data-public-demo')?'Public demo · Try a task with sample data. No messages are sent to other users.':'Pick a task or ask your agent a question.'))
    const roleBar=el('div',null,'own-roles')
    roleBar.setAttribute('role','group');roleBar.setAttribute('aria-label','Choose perspective')
    const activeRole=state.role||'student'
@@ -403,11 +403,6 @@ function renderChat(pane,data,state,room){
     const post=link('Post a challenge or open-source brief →','#projects','own-link')
     welcome.append(starters,post)
    }else welcome.append(starters)
-   const tools=el('nav',null,'own-agent-tools')
-   tools.setAttribute('aria-label','Personal agent shortcuts')
-   tools.append(link('Research jobs','#opportunities'),link('Referrals','#referrals'),
-    link('Find a team','#projects'),link('Messages','#messages'),link('Telegram',routes.connections))
-   welcome.append(tools)
    feed.append(welcome)
   }
   for(const {query,reply} of state.messages){
