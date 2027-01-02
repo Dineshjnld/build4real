@@ -40,10 +40,10 @@ with sync_playwright() as pw:
             page.evaluate("async()=>{window.policy=(await import('/assets/city-meetings.js')).negotiate}")
             action(page,'start',alias=name,adult=True,consent=True)
             created.append(page)
-        action(guest,'agent_memory',skill='Flutter',interest='Developer',years=1,
+        action(guest,'agent_memory',skill='Python',interest='Developer',years=1,
                project='QA test only',testing='QA test only',debugging='Private QA note')
         action(host,'create',name='Build4Real QA test — no applications',brief='Temporary integration check only.',
-               task='Check a test signal',skill='Flutter',minutes=30,done='Signal received',publish=True)
+               task='Check a test signal',skill='Python',minutes=30,done='Signal received',publish=True)
         item=project(host)
         assert exchange(host).ok
         for page in [guest, host, guest]:
